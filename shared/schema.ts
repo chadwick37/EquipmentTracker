@@ -16,37 +16,63 @@ export const insertSalespersonSchema = createInsertSchema(salespersons).omit({
   id: true,
 });
 
-// Lead table
-export const leads = pgTable("leads", {
+// People table (renamed from Leads)
+export const people = pgTable("people", {
   id: serial("id").primaryKey(),
   company: text("company").notNull(),
   contactName: text("contact_name").notNull(),
   phone: text("phone"),
   email: text("email"),
-  source: text("source"),
   notes: text("notes"),
   address: text("address"),
   city: text("city"),
   state: text("state"),
   zip: text("zip"),
   type: text("type"), // Agriculture or Equipment
-  status: text("status").notNull().default("New"), // New, Contacted, Qualified, Disqualified
+  status: text("status").notNull().default("Active"), // Active, Inactive
   assignedTo: integer("assigned_to").references(() => salespersons.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const insertLeadSchema = createInsertSchema(leads).omit({
+export const insertPersonSchema = createInsertSchema(people).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+// Lead Source table
+export const leadSources = pgTable("lead_sources", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertLeadSourceSchema = createInsertSchema(leadSources).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Deal People junction table (for many-to-many relationship)
+export const dealPeople = pgTable("deal_people", {
+  id: serial("id").primaryKey(),
+  dealId: integer("deal_id").notNull().references(() => deals.id),
+  personId: integer("person_id").notNull().references(() => people.id),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertDealPersonSchema = createInsertSchema(dealPeople).omit({
+  id: true,
+  createdAt: true,
 });
 
 // Deal table
 export const deals = pgTable("deals", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
-  leadId: integer("lead_id").references(() => leads.id),
+  sourceId: integer("source_id").notNull().references(() => leadSources.id),
   amount: real("amount"),
   product: text("product").notNull(),
   stage: text("stage").notNull().default("Lead"), // Lead, Contacted, Demo Scheduled, Proposal, Negotiation, Won, Lost
@@ -73,7 +99,7 @@ export const tasks = pgTable("tasks", {
   dueDate: timestamp("due_date"),
   completed: boolean("completed").notNull().default(false),
   dealId: integer("deal_id").references(() => deals.id),
-  leadId: integer("lead_id").references(() => leads.id),
+  personId: integer("person_id").references(() => people.id),
   assignedTo: integer("assigned_to").references(() => salespersons.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
@@ -87,8 +113,14 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
 export type Salesperson = typeof salespersons.$inferSelect;
 export type InsertSalesperson = z.infer<typeof insertSalespersonSchema>;
 
-export type Lead = typeof leads.$inferSelect;
-export type InsertLead = z.infer<typeof insertLeadSchema>;
+export type Person = typeof people.$inferSelect;
+export type InsertPerson = z.infer<typeof insertPersonSchema>;
+
+export type LeadSource = typeof leadSources.$inferSelect;
+export type InsertLeadSource = z.infer<typeof insertLeadSourceSchema>;
+
+export type DealPerson = typeof dealPeople.$inferSelect;
+export type InsertDealPerson = z.infer<typeof insertDealPersonSchema>;
 
 export type Deal = typeof deals.$inferSelect;
 export type InsertDeal = z.infer<typeof insertDealSchema>;
@@ -97,15 +129,28 @@ export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 
 // Extended schemas with relationships
-export const leadWithDealsSchema = z.object({
-  ...createInsertSchema(leads).shape,
+export const personWithDealsSchema = z.object({
+  ...createInsertSchema(people).shape,
   deals: z.array(createInsertSchema(deals)).optional(),
 });
 
 export const dealWithTasksSchema = z.object({
   ...createInsertSchema(deals).shape,
   tasks: z.array(createInsertSchema(tasks)).optional(),
+  people: z.array(z.object({
+    ...createInsertSchema(people).shape,
+    isPrimary: z.boolean().optional(),
+  })).optional(),
 });
 
-export type LeadWithDeals = z.infer<typeof leadWithDealsSchema>;
+export const dealWithPeopleSchema = z.object({
+  ...createInsertSchema(deals).shape,
+  people: z.array(z.object({
+    ...createInsertSchema(people).shape,
+    isPrimary: z.boolean().optional(),
+  })),
+});
+
+export type PersonWithDeals = z.infer<typeof personWithDealsSchema>;
 export type DealWithTasks = z.infer<typeof dealWithTasksSchema>;
+export type DealWithPeople = z.infer<typeof dealWithPeopleSchema>;

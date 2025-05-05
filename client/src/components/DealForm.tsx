@@ -22,6 +22,9 @@ const formSchema = insertDealSchema.extend({
   title: z.string().min(2, { message: "Deal title is required" }),
   product: z.string().min(2, { message: "Product name is required" }),
   amount: z.string().transform((val) => (val === "" ? null : parseFloat(val))).optional(),
+  sourceId: z.number({ required_error: "Lead source is required" }),
+  people: z.array(z.number()).min(1, { message: "At least one person must be selected" }),
+  notes: z.string().optional().or(z.literal('')),
 });
 
 interface DealFormProps {
@@ -30,30 +33,65 @@ interface DealFormProps {
   salespersons: any[];
 }
 
+interface DealPerson {
+  personId: number;
+  dealId: number;
+  isPrimary: boolean;
+}
+
+interface Person {
+  id: number;
+  company: string;
+  contactName: string;
+}
+
+interface LeadSource {
+  id: number;
+  name: string;
+}
+
 export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps) {
-  const { data: leads } = useQuery({ queryKey: ["/api/leads"] });
+  const { data: people = [] } = useQuery<Person[]>({ queryKey: ["/api/people"] });
+  const { data: leadSources = [] } = useQuery<LeadSource[]>({ queryKey: ["/api/lead-sources"] });
+  const { data: dealPeople = [] } = useQuery<DealPerson[]>(
+    deal ? { 
+      queryKey: ["/api/deals", deal.id, "people"],
+      enabled: !!deal?.id
+    } : { 
+      queryKey: ["skip-query"],
+      enabled: false
+    }
+  );
+  
+  // Extract the selected people IDs from the dealPeople data
+  const selectedPeopleIds = dealPeople.map(dp => dp.personId);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: deal 
-      ? { ...deal, amount: deal.amount?.toString() } 
+      ? { 
+          ...deal, 
+          amount: deal.amount?.toString(),
+          people: selectedPeopleIds
+        } 
       : {
           title: "",
-          leadId: undefined,
+          sourceId: undefined,
           amount: "",
           product: "",
           stage: "Lead",
           type: "Equipment",
           notes: "",
           assignedTo: salespersons?.[0]?.id,
+          people: []
         },
   });
 
-  const handleSubmit = (data) => {
+  const handleSubmit = (values: z.infer<typeof formSchema>) => {
     // Convert amount string to number
     const formattedData = {
-      ...data,
-      amount: data.amount ? parseFloat(data.amount) : null,
+      ...values,
+      amount: values.amount ? parseFloat(values.amount as unknown as string) : null,
     };
     
     onSubmit(formattedData);
@@ -75,7 +113,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
                 <FormItem>
                   <FormLabel>Deal Title*</FormLabel>
                   <FormControl>
-                    <Input placeholder="Deal title" {...field} />
+                    <Input placeholder="Deal title" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -89,7 +127,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
                 <FormItem>
                   <FormLabel>Product/Service*</FormLabel>
                   <FormControl>
-                    <Input placeholder="Product or service name" {...field} />
+                    <Input placeholder="Product or service name" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -106,7 +144,8 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
                     <Input 
                       type="number" 
                       placeholder="Deal value" 
-                      {...field} 
+                      {...field}
+                      value={field.value || ''}
                     />
                   </FormControl>
                   <FormMessage />
@@ -120,7 +159,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Deal Stage</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select deal stage" />
@@ -145,7 +184,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Business Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select business type" />
@@ -166,27 +205,75 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
             
             <FormField
               control={form.control}
-              name="leadId"
+              name="sourceId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Associated Lead</FormLabel>
+                  <FormLabel>Lead Source*</FormLabel>
                   <Select 
                     onValueChange={(value) => field.onChange(parseInt(value))} 
                     defaultValue={field.value?.toString()}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select lead" />
+                        <SelectValue placeholder="Select lead source" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {(leads || []).map((lead) => (
-                        <SelectItem key={lead.id} value={lead.id.toString()}>
-                          {lead.company} - {lead.contactName}
+                      {leadSources.map((source) => (
+                        <SelectItem key={source.id} value={source.id.toString()}>
+                          {source.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="people"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Associated People*</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      const currentValues = field.value || [];
+                      const valueNum = parseInt(value);
+                      
+                      // If already selected, remove it; otherwise add it
+                      if (currentValues.includes(valueNum)) {
+                        field.onChange(currentValues.filter(v => v !== valueNum));
+                      } else {
+                        field.onChange([...currentValues, valueNum]);
+                      }
+                    }}
+                    defaultValue=""
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={field.value?.length ? `${field.value.length} people selected` : "Select people"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {people.map((person) => (
+                        <SelectItem 
+                          key={person.id} 
+                          value={person.id.toString()}
+                          className={field.value?.includes(person.id) ? "bg-primary/10" : ""}
+                        >
+                          {person.company} - {person.contactName}
+                          {field.value?.includes(person.id) && " ✓"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <div className="text-sm text-muted-foreground mt-1">
+                    {field.value?.length 
+                      ? `Selected: ${field.value.length} ${field.value.length === 1 ? 'person' : 'people'}`
+                      : 'No people selected'}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -228,7 +315,12 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
               <FormItem>
                 <FormLabel>Notes</FormLabel>
                 <FormControl>
-                  <Textarea placeholder="Additional information about this deal" className="h-20" {...field} />
+                  <Textarea 
+                    placeholder="Additional information about this deal" 
+                    className="h-20" 
+                    {...field}
+                    value={field.value || ''}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

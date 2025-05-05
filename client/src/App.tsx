@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
-import Leads from "@/pages/Leads";
+import People from "@/pages/People";
 import Deals from "@/pages/Deals";
 import Pipeline from "@/pages/Pipeline";
 import Reports from "@/pages/Reports";
@@ -20,7 +20,7 @@ function App() {
           <Layout>
             <Switch>
               <Route path="/" component={Dashboard} />
-              <Route path="/leads" component={Leads} />
+              <Route path="/people" component={People} />
               <Route path="/deals" component={Deals} />
               <Route path="/pipeline" component={Pipeline} />
               <Route path="/reports" component={Reports} />

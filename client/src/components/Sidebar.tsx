@@ -13,16 +13,25 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: HomeIcon },
-  { name: "Leads", href: "/leads", icon: UsersIcon },
+  { name: "People", href: "/people", icon: UsersIcon },
   { name: "Deals", href: "/deals", icon: Store },
   { name: "Pipeline", href: "/pipeline", icon: LayoutListIcon },
   { name: "Reports", href: "/reports", icon: ChartBarIcon },
   { name: "Settings", href: "/settings", icon: Heading6 },
 ];
 
+interface SalespersonData {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  phone?: string;
+  avatarUrl?: string;
+}
+
 export default function Sidebar() {
   const [location] = useLocation();
-  const { data: currentUser } = useQuery({
+  const { data: currentUser } = useQuery<SalespersonData>({
     queryKey: ["/api/salespersons/1"],
   });
 
@@ -42,7 +51,7 @@ export default function Sidebar() {
           const Icon = item.icon;
           return (
             <Link key={item.name} href={item.href}>
-              <a
+              <div
                 className={cn(
                   "flex items-center px-6 py-3 text-sm font-medium",
                   location === item.href
@@ -52,7 +61,7 @@ export default function Sidebar() {
               >
                 <Icon className="h-5 w-5 mr-3" />
                 {item.name}
-              </a>
+              </div>
             </Link>
           );
         })}
@@ -64,7 +73,7 @@ export default function Sidebar() {
             <Avatar className="h-8 w-8">
               <AvatarImage src={currentUser.avatarUrl || ""} alt={currentUser.name} />
               <AvatarFallback>
-                {currentUser.name.split(" ").map(n => n[0]).join("").toUpperCase()}
+                {currentUser.name.split(" ").map((n: string) => n[0]).join("").toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <div className="ml-3">

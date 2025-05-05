@@ -13,15 +13,20 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { insertLeadSchema } from "@shared/schema";
+import { insertPersonSchema } from "@shared/schema";
 import { leadStatuses, businessTypes } from "@/lib/utils";
 
 // Extend the schema with validation
-const formSchema = insertLeadSchema.extend({
+const formSchema = insertPersonSchema.extend({
   company: z.string().min(2, { message: "Company name is required" }),
   contactName: z.string().min(2, { message: "Contact name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
+  address: z.string().optional().or(z.literal('')),
+  city: z.string().optional().or(z.literal('')),
+  state: z.string().optional().or(z.literal('')),
+  zip: z.string().optional().or(z.literal('')),
+  notes: z.string().optional().or(z.literal('')),
 });
 
 interface LeadFormProps {
@@ -38,7 +43,6 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
       contactName: "",
       email: "",
       phone: "",
-      source: "",
       notes: "",
       address: "",
       city: "",
@@ -50,8 +54,8 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
     },
   });
 
-  const handleSubmit = (data) => {
-    onSubmit(data);
+  const handleSubmit = (values: z.infer<typeof formSchema>) => {
+    onSubmit(values);
   };
 
   return (
@@ -70,7 +74,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                 <FormItem>
                   <FormLabel>Company Name*</FormLabel>
                   <FormControl>
-                    <Input placeholder="Company name" {...field} />
+                    <Input placeholder="Company name" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -84,7 +88,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                 <FormItem>
                   <FormLabel>Contact Name*</FormLabel>
                   <FormControl>
-                    <Input placeholder="Contact name" {...field} />
+                    <Input placeholder="Contact name" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -98,7 +102,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="Email address" {...field} />
+                    <Input placeholder="Email address" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -112,21 +116,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                 <FormItem>
                   <FormLabel>Phone</FormLabel>
                   <FormControl>
-                    <Input placeholder="Phone number" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="source"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Lead Source</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Where did this lead come from?" {...field} />
+                    <Input placeholder="Phone number" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -139,7 +129,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Business Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select business type" />
@@ -164,7 +154,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select lead status" />
@@ -217,7 +207,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                 <FormItem>
                   <FormLabel>Address</FormLabel>
                   <FormControl>
-                    <Input placeholder="Street address" {...field} />
+                    <Input placeholder="Street address" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -232,7 +222,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                   <FormItem>
                     <FormLabel>City</FormLabel>
                     <FormControl>
-                      <Input placeholder="City" {...field} />
+                      <Input placeholder="City" {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -246,7 +236,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                   <FormItem>
                     <FormLabel>State</FormLabel>
                     <FormControl>
-                      <Input placeholder="State" {...field} />
+                      <Input placeholder="State" {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -260,7 +250,7 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
                   <FormItem>
                     <FormLabel>ZIP</FormLabel>
                     <FormControl>
-                      <Input placeholder="ZIP code" {...field} />
+                      <Input placeholder="ZIP code" {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -276,7 +266,12 @@ export default function LeadForm({ lead, onSubmit, salespersons }: LeadFormProps
               <FormItem>
                 <FormLabel>Notes</FormLabel>
                 <FormControl>
-                  <Textarea placeholder="Additional information about this lead" className="h-20" {...field} />
+                  <Textarea 
+                    placeholder="Additional information about this lead" 
+                    className="h-20" 
+                    {...field} 
+                    value={field.value || ''}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

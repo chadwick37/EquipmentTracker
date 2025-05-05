@@ -2,10 +2,12 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { 
-  insertLeadSchema, 
+  insertPersonSchema, 
   insertDealSchema, 
   insertTaskSchema, 
-  insertSalespersonSchema 
+  insertSalespersonSchema,
+  insertLeadSourceSchema,
+  insertDealPersonSchema 
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -70,69 +72,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(204).end();
   });
   
-  // Lead routes
-  app.get("/api/leads", async (req, res) => {
+  // People routes (formerly Lead routes)
+  app.get("/api/people", async (req, res) => {
     const assignedTo = req.query.assignedTo ? parseInt(req.query.assignedTo as string) : undefined;
     
-    let leads;
+    let people;
     if (assignedTo) {
-      leads = await storage.getLeadsByAssignee(assignedTo);
+      people = await storage.getPeopleByAssignee(assignedTo);
     } else {
-      leads = await storage.getLeads();
+      people = await storage.getPeople();
     }
     
-    res.json(leads);
+    res.json(people);
   });
   
-  app.get("/api/leads/:id", async (req, res) => {
+  app.get("/api/people/:id", async (req, res) => {
     const id = parseInt(req.params.id);
-    const lead = await storage.getLead(id);
+    const person = await storage.getPerson(id);
     
-    if (!lead) {
-      return res.status(404).json({ message: "Lead not found" });
+    if (!person) {
+      return res.status(404).json({ message: "Person not found" });
     }
     
-    res.json(lead);
+    res.json(person);
   });
   
-  app.post("/api/leads", async (req, res) => {
+  app.get("/api/people/:id/deals", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const deals = await storage.getPersonDeals(id);
+    
+    res.json(deals);
+  });
+  
+  app.post("/api/people", async (req, res) => {
     try {
-      const data = insertLeadSchema.parse(req.body);
-      const lead = await storage.createLead(data);
-      res.status(201).json(lead);
+      const data = insertPersonSchema.parse(req.body);
+      const person = await storage.createPerson(data);
+      res.status(201).json(person);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid lead data", errors: error.errors });
+        return res.status(400).json({ message: "Invalid person data", errors: error.errors });
       }
-      res.status(500).json({ message: "Failed to create lead" });
+      res.status(500).json({ message: "Failed to create person" });
     }
   });
   
-  app.put("/api/leads/:id", async (req, res) => {
+  app.put("/api/people/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const data = insertLeadSchema.partial().parse(req.body);
-      const lead = await storage.updateLead(id, data);
+      const data = insertPersonSchema.partial().parse(req.body);
+      const person = await storage.updatePerson(id, data);
       
-      if (!lead) {
-        return res.status(404).json({ message: "Lead not found" });
+      if (!person) {
+        return res.status(404).json({ message: "Person not found" });
       }
       
-      res.json(lead);
+      res.json(person);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid lead data", errors: error.errors });
+        return res.status(400).json({ message: "Invalid person data", errors: error.errors });
       }
-      res.status(500).json({ message: "Failed to update lead" });
+      res.status(500).json({ message: "Failed to update person" });
     }
   });
   
-  app.delete("/api/leads/:id", async (req, res) => {
+  app.delete("/api/people/:id", async (req, res) => {
     const id = parseInt(req.params.id);
-    const success = await storage.deleteLead(id);
+    const success = await storage.deletePerson(id);
     
     if (!success) {
-      return res.status(404).json({ message: "Lead not found" });
+      return res.status(404).json({ message: "Person not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // Lead Sources routes
+  app.get("/api/lead-sources", async (req, res) => {
+    const leadSources = await storage.getLeadSources();
+    res.json(leadSources);
+  });
+  
+  app.get("/api/lead-sources/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const leadSource = await storage.getLeadSource(id);
+    
+    if (!leadSource) {
+      return res.status(404).json({ message: "Lead source not found" });
+    }
+    
+    res.json(leadSource);
+  });
+  
+  app.post("/api/lead-sources", async (req, res) => {
+    try {
+      const data = insertLeadSourceSchema.parse(req.body);
+      const leadSource = await storage.createLeadSource(data);
+      res.status(201).json(leadSource);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid lead source data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create lead source" });
+    }
+  });
+  
+  app.put("/api/lead-sources/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertLeadSourceSchema.partial().parse(req.body);
+      const leadSource = await storage.updateLeadSource(id, data);
+      
+      if (!leadSource) {
+        return res.status(404).json({ message: "Lead source not found" });
+      }
+      
+      res.json(leadSource);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid lead source data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update lead source" });
+    }
+  });
+  
+  app.delete("/api/lead-sources/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const success = await storage.deleteLeadSource(id);
+    
+    if (!success) {
+      return res.status(404).json({ message: "Lead source not found" });
     }
     
     res.status(204).end();
@@ -141,14 +210,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Deal routes
   app.get("/api/deals", async (req, res) => {
     const assignedTo = req.query.assignedTo ? parseInt(req.query.assignedTo as string) : undefined;
-    const leadId = req.query.leadId ? parseInt(req.query.leadId as string) : undefined;
     const stage = req.query.stage as string | undefined;
     
     let deals;
     if (assignedTo) {
       deals = await storage.getDealsByAssignee(assignedTo);
-    } else if (leadId) {
-      deals = await storage.getDealsByLead(leadId);
     } else if (stage) {
       deals = await storage.getDealsByStage(stage);
     } else {
@@ -169,10 +235,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(deal);
   });
   
+  app.get("/api/deals/:id/people", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const dealPeople = await storage.getDealPeopleWithDetails(id);
+    
+    res.json(dealPeople);
+  });
+  
   app.post("/api/deals", async (req, res) => {
     try {
       const data = insertDealSchema.parse(req.body);
+      const people = req.body.people;
+
+      // Create the deal first
       const deal = await storage.createDeal(data);
+      
+      // If people were provided, add them to the deal
+      if (people && Array.isArray(people) && people.length > 0) {
+        // Add the first person as primary
+        const personId = people[0];
+        await storage.addPersonToDeal({
+          dealId: deal.id,
+          personId,
+          isPrimary: true
+        });
+        
+        // Add any additional people
+        for (let i = 1; i < people.length; i++) {
+          await storage.addPersonToDeal({
+            dealId: deal.id,
+            personId: people[i],
+            isPrimary: false
+          });
+        }
+      }
+      
       res.status(201).json(deal);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -212,11 +309,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(204).end();
   });
   
+  // Deal-Person routes
+  app.post("/api/deals/:dealId/people", async (req, res) => {
+    try {
+      const dealId = parseInt(req.params.dealId);
+      const data = insertDealPersonSchema.parse({
+        ...req.body,
+        dealId
+      });
+      
+      const dealPerson = await storage.addPersonToDeal(data);
+      res.status(201).json(dealPerson);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid deal-person data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to add person to deal" });
+    }
+  });
+  
+  app.delete("/api/deals/:dealId/people/:personId", async (req, res) => {
+    const dealId = parseInt(req.params.dealId);
+    const personId = parseInt(req.params.personId);
+    
+    const success = await storage.removePersonFromDeal(dealId, personId);
+    
+    if (!success) {
+      return res.status(404).json({ message: "Deal-person relationship not found" });
+    }
+    
+    res.status(204).end();
+  });
+  
+  app.put("/api/deals/:dealId/people/:personId/primary", async (req, res) => {
+    const dealId = parseInt(req.params.dealId);
+    const personId = parseInt(req.params.personId);
+    
+    const success = await storage.setPersonAsPrimary(dealId, personId);
+    
+    if (!success) {
+      return res.status(404).json({ message: "Deal-person relationship not found" });
+    }
+    
+    res.status(200).json({ success: true });
+  });
+  
   // Task routes
   app.get("/api/tasks", async (req, res) => {
     const assignedTo = req.query.assignedTo ? parseInt(req.query.assignedTo as string) : undefined;
     const dealId = req.query.dealId ? parseInt(req.query.dealId as string) : undefined;
-    const leadId = req.query.leadId ? parseInt(req.query.leadId as string) : undefined;
+    const personId = req.query.personId ? parseInt(req.query.personId as string) : undefined;
     const upcoming = req.query.upcoming ? parseInt(req.query.upcoming as string) : undefined;
     
     let tasks;
@@ -224,8 +366,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       tasks = await storage.getTasksByAssignee(assignedTo);
     } else if (dealId) {
       tasks = await storage.getTasksByDeal(dealId);
-    } else if (leadId) {
-      tasks = await storage.getTasksByLead(leadId);
+    } else if (personId) {
+      tasks = await storage.getTasksByPerson(personId);
     } else if (upcoming) {
       tasks = await storage.getUpcomingTasks(upcoming);
     } else {
@@ -291,11 +433,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Dashboard stats
   app.get("/api/stats/dashboard", async (req, res) => {
-    const leads = await storage.getLeads();
+    const people = await storage.getPeople();
     const deals = await storage.getDeals();
     const tasks = await storage.getTasks();
     
-    const totalLeads = leads.length;
+    const totalLeads = people.length;
     
     const activeDeals = deals.filter(deal => 
       deal.stage !== 'Won' && deal.stage !== 'Lost'
@@ -339,6 +481,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       dealsByStage,
       recentDeals
     });
+  });
+
+  // Admin routes
+  app.get("/api/admin/lead-sources", async (req, res) => {
+    const leadSources = await storage.getLeadSources();
+    res.json(leadSources);
   });
 
   const httpServer = createServer(app);
