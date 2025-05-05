@@ -2,11 +2,11 @@ import { ReactNode } from "react";
 import Sidebar from "@/components/Sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { PlusIcon, BellIcon, FolderPlusIcon, SearchIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import LeadForm from "@/components/LeadForm";
+import PersonForm from "@/components/PersonForm";
 import DealForm from "@/components/DealForm";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,7 +22,7 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
-  const { data: salespersons } = useQuery({
+  const { data: salespersons = [] } = useQuery({
     queryKey: ["/api/salespersons"],
   });
 
@@ -31,8 +31,8 @@ export default function Layout({ children }: LayoutProps) {
     switch (location) {
       case "/":
         return "Dashboard";
-      case "/leads":
-        return "Leads";
+      case "/people":
+        return "People";
       case "/deals":
         return "Deals";
       case "/pipeline":
@@ -46,14 +46,14 @@ export default function Layout({ children }: LayoutProps) {
     }
   };
 
-  const handleCreateLead = async (data) => {
-    await apiRequest("POST", "/api/leads", data);
-    queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+  const handleCreatePerson = async (values: any) => {
+    await apiRequest("POST", "/api/people", values);
+    queryClient.invalidateQueries({ queryKey: ["/api/people"] });
     queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
   };
 
-  const handleCreateDeal = async (data) => {
-    await apiRequest("POST", "/api/deals", data);
+  const handleCreateDeal = async (values: any) => {
+    await apiRequest("POST", "/api/deals", values);
     queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
     queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
   };
@@ -81,13 +81,13 @@ export default function Layout({ children }: LayoutProps) {
                   <Dialog>
                     <DialogTrigger asChild>
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        New Lead
+                        New Person
                       </DropdownMenuItem>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[600px]">
-                      <LeadForm
-                        onSubmit={handleCreateLead}
-                        salespersons={salespersons || []}
+                      <PersonForm
+                        onSubmit={handleCreatePerson}
+                        salespersons={salespersons}
                       />
                     </DialogContent>
                   </Dialog>
@@ -101,7 +101,7 @@ export default function Layout({ children }: LayoutProps) {
                     <DialogContent className="sm:max-w-[600px]">
                       <DealForm
                         onSubmit={handleCreateDeal}
-                        salespersons={salespersons || []}
+                        salespersons={salespersons}
                       />
                     </DialogContent>
                   </Dialog>
