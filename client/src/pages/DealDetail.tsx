@@ -40,34 +40,49 @@ export default function DealDetail() {
   const handleSubmit = async (values: any) => {
     try {
       if (isEditing) {
-        await apiRequest("PUT", `/api/deals/${id}`, values);
+        // Extract people IDs from values for separate processing
+        const peopleIds = Array.isArray(values.people) ? values.people : [];
         
-        // Handle people associations
-        if (values.people && Array.isArray(values.people)) {
-          // Get current associations
-          const response = await apiRequest("GET", `/api/deals/${id}/people`);
-          const currentDealPeople = response as unknown as any[];
-          const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
-          
-          // Add new associations
-          const peopleToAdd = values.people.filter((personId: number) => 
-            !currentPeopleIds.includes(personId)
-          );
-          
-          for (const personId of peopleToAdd) {
-            await apiRequest("POST", `/api/deals/${id}/people`, { 
-              personId, 
-              isPrimary: currentDealPeople.length === 0 // First person is primary
-            });
-          }
-          
-          // Remove old associations
-          const peopleToRemove = currentPeopleIds.filter((personId: number) => 
-            !values.people.includes(personId)
-          );
-          
-          for (const personId of peopleToRemove) {
-            await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+        // Make a copy of values without the people property
+        const dealData = { ...values };
+        delete dealData.people;
+        
+        // Update the deal (without people data)
+        await apiRequest("PUT", `/api/deals/${id}`, dealData);
+        
+        // Now handle people associations
+        if (peopleIds.length > 0) {
+          try {
+            // Get current associations 
+            const response = await apiRequest("GET", `/api/deals/${id}/people`);
+            const currentDealPeople = response as unknown as any[];
+            const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
+            
+            console.log("Updating people for deal:", id, "with people:", peopleIds);
+            console.log("Existing people IDs:", currentPeopleIds);
+            
+            // Add new associations
+            const peopleToAdd = peopleIds.filter((personId: number) => 
+              !currentPeopleIds.includes(personId)
+            );
+            
+            for (const personId of peopleToAdd) {
+              await apiRequest("POST", `/api/deals/${id}/people`, { 
+                personId, 
+                isPrimary: currentDealPeople.length === 0 // First person is primary
+              });
+            }
+            
+            // Remove old associations
+            const peopleToRemove = currentPeopleIds.filter((personId: number) => 
+              !peopleIds.includes(personId)
+            );
+            
+            for (const personId of peopleToRemove) {
+              await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+            }
+          } catch (peopleError) {
+            console.error("Error handling people associations:", peopleError);
           }
         }
         
@@ -76,17 +91,28 @@ export default function DealDetail() {
           description: "The deal has been successfully updated.",
         });
       } else {
-        // Create new deal
-        const response = await apiRequest("POST", "/api/deals", values);
+        // Extract people IDs from values for separate processing
+        const peopleIds = Array.isArray(values.people) ? values.people : [];
+        
+        // Make a copy of values without the people property
+        const dealData = { ...values };
+        delete dealData.people;
+        
+        // Create the new deal without people data
+        const response = await apiRequest("POST", "/api/deals", dealData);
         const newDeal = response as any;
         
         // Add people associations if any
-        if (values.people && Array.isArray(values.people) && values.people.length > 0) {
-          for (let i = 0; i < values.people.length; i++) {
-            await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
-              personId: values.people[i],
-              isPrimary: i === 0 // First person is primary
-            });
+        if (peopleIds.length > 0) {
+          try {
+            for (let i = 0; i < peopleIds.length; i++) {
+              await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
+                personId: peopleIds[i],
+                isPrimary: i === 0 // First person is primary
+              });
+            }
+          } catch (peopleError) {
+            console.error("Error handling people associations:", peopleError);
           }
         }
         

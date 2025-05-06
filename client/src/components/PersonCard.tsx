@@ -101,12 +101,12 @@ export default function PersonCard({
               <StarOff className="h-4 w-4" />
             </Button>
           )}
-          {/* Navigate to people page instead since edit page doesn't exist */}
-          <Link href="/people">
+          {/* Navigate to edit page for this specific person */}
+          <Link href={`/people/${person.id}/edit`}>
             <Button 
               variant="ghost" 
               size="sm"
-              title="View all people"
+              title="Edit this person"
               onClick={(e) => {
                 e.stopPropagation();
               }}

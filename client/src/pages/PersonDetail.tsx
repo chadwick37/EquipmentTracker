@@ -32,18 +32,22 @@ export default function PersonDetail() {
       if (isEditing) {
         // Check for duplicate email if editing
         if (values.email) {
-          const response = await apiRequest("GET", "/api/people");
-          const people = response as unknown as any[];
-          const existingPerson = people.find((p: any) => 
-            p.email === values.email && p.id !== parseInt(id));
-          
-          if (existingPerson) {
-            toast({
-              title: "Duplicate email",
-              description: "A person with this email address already exists.",
-              variant: "destructive",
-            });
-            return;
+          try {
+            const response = await apiRequest("GET", "/api/people");
+            const people = Array.isArray(response) ? response : [];
+            const existingPerson = people.find((p: any) => 
+              p.email === values.email && p.id !== parseInt(id));
+            
+            if (existingPerson) {
+              toast({
+                title: "Duplicate email",
+                description: "A person with this email address already exists.",
+                variant: "destructive",
+              });
+              return;
+            }
+          } catch (error) {
+            console.error("Error checking for duplicate email:", error);
           }
         }
         
@@ -55,17 +59,21 @@ export default function PersonDetail() {
       } else {
         // Check for duplicate email if creating
         if (values.email) {
-          const response = await apiRequest("GET", "/api/people");
-          const people = response as unknown as any[];
-          const existingPerson = people.find((p: any) => p.email === values.email);
-          
-          if (existingPerson) {
-            toast({
-              title: "Duplicate email",
-              description: "A person with this email address already exists.",
-              variant: "destructive",
-            });
-            return;
+          try {
+            const response = await apiRequest("GET", "/api/people");
+            const people = Array.isArray(response) ? response : [];
+            const existingPerson = people.find((p: any) => p.email === values.email);
+            
+            if (existingPerson) {
+              toast({
+                title: "Duplicate email",
+                description: "A person with this email address already exists.",
+                variant: "destructive",
+              });
+              return;
+            }
+          } catch (error) {
+            console.error("Error checking for duplicate email:", error);
           }
         }
         
