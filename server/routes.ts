@@ -1,5 +1,6 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
+import crypto from "crypto";
 import { storage } from "./storage";
 import { 
   insertPersonSchema, 
@@ -12,6 +13,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth } from "./auth";
+import { sendInvitationEmail } from "./email";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication

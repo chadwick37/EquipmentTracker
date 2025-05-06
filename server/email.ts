@@ -7,6 +7,7 @@ if (process.env.SENDGRID_API_KEY) {
 
 interface EmailParams {
   to: string;
+  from?: string;
   subject: string;
   text?: string;
   html?: string;
@@ -48,19 +49,16 @@ export async function sendEmail({
  * Send an invitation email
  */
 export async function sendInvitationEmail({
-  email,
+  to,
   inviterName,
-  role,
-  token
+  inviteUrl,
+  role
 }: {
-  email: string;
+  to: string;
   inviterName: string;
+  inviteUrl: string;
   role: string;
-  token: string;
 }): Promise<boolean> {
-  // Generate the invitation URL
-  const baseUrl = process.env.BASE_URL || 'http://localhost:5000';
-  const inviteUrl = `${baseUrl}/auth?token=${token}`;
 
   const subject = `You're invited to join BRIM CRM as a ${role}`;
   
@@ -108,7 +106,7 @@ export async function sendInvitationEmail({
   `;
   
   return sendEmail({
-    to: email,
+    to,
     subject,
     text,
     html
