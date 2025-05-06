@@ -351,6 +351,114 @@ export class DatabaseStorage implements IStorage {
         )
       );
   }
+  
+  // Activity methods
+  async getActivities(): Promise<Activity[]> {
+    return await db
+      .select()
+      .from(schema.activities)
+      .orderBy(desc(schema.activities.createdAt));
+  }
+
+  async getActivity(id: number): Promise<Activity | undefined> {
+    const [activity] = await db
+      .select()
+      .from(schema.activities)
+      .where(eq(schema.activities.id, id));
+    return activity;
+  }
+
+  async createActivity(activity: InsertActivity): Promise<Activity> {
+    const [newActivity] = await db
+      .insert(schema.activities)
+      .values(activity)
+      .returning();
+    return newActivity;
+  }
+
+  async updateActivity(id: number, activity: Partial<InsertActivity>): Promise<Activity | undefined> {
+    const [updatedActivity] = await db
+      .update(schema.activities)
+      .set(activity)
+      .where(eq(schema.activities.id, id))
+      .returning();
+    return updatedActivity;
+  }
+
+  async deleteActivity(id: number): Promise<boolean> {
+    const result = await db
+      .delete(schema.activities)
+      .where(eq(schema.activities.id, id));
+    return !!result;
+  }
+
+  async getActivitiesByDeal(dealId: number): Promise<Activity[]> {
+    return await db
+      .select()
+      .from(schema.activities)
+      .where(eq(schema.activities.dealId, dealId))
+      .orderBy(desc(schema.activities.createdAt));
+  }
+
+  async getActivitiesByPerson(personId: number): Promise<Activity[]> {
+    return await db
+      .select()
+      .from(schema.activities)
+      .where(eq(schema.activities.personId, personId))
+      .orderBy(desc(schema.activities.createdAt));
+  }
+
+  async getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: Salesperson } | undefined> {
+    const [result] = await db
+      .select({
+        activity: schema.activities,
+        person: schema.people,
+        salesperson: schema.salespersons,
+      })
+      .from(schema.activities)
+      .where(eq(schema.activities.id, id))
+      .leftJoin(schema.people, eq(schema.activities.personId, schema.people.id))
+      .leftJoin(schema.salespersons, eq(schema.activities.createdBy, schema.salespersons.id));
+    
+    if (!result) return undefined;
+    
+    // Fix TypeScript issues with complex joins
+    return {
+      ...result.activity,
+      person: result.person || undefined,
+      createdBy: result.salesperson || undefined,
+    };
+  }
+
+  async getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: Salesperson }>> {
+    const results = await db
+      .select({
+        activity: schema.activities,
+        person: schema.people,
+        salesperson: schema.salespersons,
+      })
+      .from(schema.activities)
+      .where(eq(schema.activities.dealId, dealId))
+      .leftJoin(schema.people, eq(schema.activities.personId, schema.people.id))
+      .leftJoin(schema.salespersons, eq(schema.activities.createdBy, schema.salespersons.id))
+      .orderBy(desc(schema.activities.createdAt));
+    
+    // Fix TypeScript issues with complex joins
+    return results.map(result => ({
+      ...result.activity,
+      person: result.person || undefined,
+      createdBy: result.salesperson || undefined,
+    }));
+  }
+
+  async markEmailAsSent(id: number): Promise<Activity | undefined> {
+    const [updatedActivity] = await db
+      .update(schema.activities)
+      .set({ emailSent: true })
+      .where(eq(schema.activities.id, id))
+      .returning();
+    return updatedActivity;
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -7,7 +7,8 @@ import {
   insertTaskSchema, 
   insertSalespersonSchema,
   insertLeadSourceSchema,
-  insertDealPersonSchema 
+  insertDealPersonSchema,
+  insertActivitySchema
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -527,6 +528,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     res.status(204).end();
+  });
+  
+  // Activity routes
+  app.get("/api/activities", async (req, res) => {
+    const activities = await storage.getActivities();
+    res.json(activities);
+  });
+  
+  app.get("/api/activities/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const activity = await storage.getActivityWithDetails(id);
+    
+    if (!activity) {
+      return res.status(404).json({ message: "Activity not found" });
+    }
+    
+    res.json(activity);
+  });
+  
+  app.get("/api/deals/:id/activities", async (req, res) => {
+    const dealId = parseInt(req.params.id);
+    const activities = await storage.getActivitiesByDealWithDetails(dealId);
+    res.json(activities);
+  });
+  
+  app.get("/api/people/:id/activities", async (req, res) => {
+    const personId = parseInt(req.params.id);
+    const activities = await storage.getActivitiesByPerson(personId);
+    res.json(activities);
+  });
+  
+  app.post("/api/activities", async (req, res) => {
+    try {
+      const data = insertActivitySchema.parse(req.body);
+      const activity = await storage.createActivity(data);
+      
+      // If email notification is requested, we'll handle it separately when we set up SendGrid
+      
+      res.status(201).json(activity);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid activity data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create activity" });
+    }
+  });
+  
+  app.put("/api/activities/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertActivitySchema.partial().parse(req.body);
+      const activity = await storage.updateActivity(id, data);
+      
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      
+      res.json(activity);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid activity data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update activity" });
+    }
+  });
+  
+  app.delete("/api/activities/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const success = await storage.deleteActivity(id);
+    
+    if (!success) {
+      return res.status(404).json({ message: "Activity not found" });
+    }
+    
+    res.status(204).end();
+  });
+  
+  app.post("/api/activities/:id/mark-email-sent", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const activity = await storage.markEmailAsSent(id);
+    
+    if (!activity) {
+      return res.status(404).json({ message: "Activity not found" });
+    }
+    
+    res.json(activity);
   });
   
   // Dashboard stats
