@@ -402,6 +402,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
               <PersonSearchDialog 
                 selectedPeople={selectedPeopleIds} 
                 onSelect={handleUpdatePeople} 
+                people={allPeople}
                 trigger={
                   <Button variant="outline" size="sm" className="whitespace-nowrap">
                     <UserPlus className="mr-2 h-4 w-4" />
