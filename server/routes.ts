@@ -52,6 +52,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // User Management and Invitation routes
+  app.get("/api/users", isManager, async (req, res) => {
+    try {
+      const users = await storage.getUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/invitations", isManager, async (req, res) => {
+    try {
+      const invitations = await storage.getInvitations();
+      res.json(invitations);
+    } catch (error) {
+      console.error("Error fetching invitations:", error);
+      res.status(500).json({ message: "Failed to fetch invitations" });
+    }
+  });
+
+  app.post("/api/invitations", isManager, async (req, res) => {
+    try {
+      const { email, role } = req.body;
+      
+      // Check if email is already registered
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "Email is already registered as a user" });
+      }
+      
+      // Check if there's already a pending invitation
+      const existingInvitation = await storage.getInvitationByEmail(email);
+      if (existingInvitation && existingInvitation.status === "pending") {
+        return res.status(400).json({ message: "An invitation has already been sent to this email" });
+      }
+      
+      // Generate a random token
+      const token = crypto.randomBytes(32).toString('hex');
+      
+      // Set expiration to 7 days from now
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+      
+      // Create the invitation
+      const invitation = await storage.createInvitation({
+        email,
+        role,
+        invitedBy: req.user.id,
+        token,
+        expiresAt
+      });
+      
+      // Send invitation email
+      const inviteUrl = `${req.protocol}://${req.get('host')}/auth?token=${token}`;
+      await sendInvitationEmail({
+        to: email,
+        inviterName: `${req.user.firstName} ${req.user.lastName}`,
+        inviteUrl,
+        role
+      });
+      
+      res.status(201).json(invitation);
+    } catch (error) {
+      console.error("Error creating invitation:", error);
+      res.status(500).json({ message: "Failed to create invitation" });
+    }
+  });
+
   // Protect all API routes except auth routes
   app.use("/api", (req: Request, res: Response, next: NextFunction) => {
     // Allow auth routes without authentication
