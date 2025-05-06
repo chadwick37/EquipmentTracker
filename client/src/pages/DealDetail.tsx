@@ -21,17 +21,17 @@ export default function DealDetail() {
   });
   
   // Fetch lead sources
-  const { data: leadSources = [], isLoading: isSourcesLoading } = useQuery({
+  const { data: leadSources = [], isLoading: isSourcesLoading } = useQuery<any[]>({
     queryKey: ["/api/lead-sources"],
   });
   
   // Fetch salespersons for assignment dropdown
-  const { data: salespersons = [], isLoading: isSalespersonsLoading } = useQuery({
+  const { data: salespersons = [], isLoading: isSalespersonsLoading } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
   });
   
   // Fetch all people for the person selection
-  const { data: people = [], isLoading: isPeopleLoading } = useQuery({
+  const { data: people = [], isLoading: isPeopleLoading } = useQuery<any[]>({
     queryKey: ["/api/people"],
   });
   
@@ -171,9 +171,9 @@ export default function DealDetail() {
             <DealForm
               deal={deal}
               onSubmit={handleSubmit}
-              salespersons={salespersons}
-              leadSources={leadSources}
-              allPeople={people}
+              salespersons={salespersons as any[]}
+              leadSources={leadSources as any[]}
+              allPeople={people as any[]}
             />
           )}
         </CardContent>
