@@ -564,7 +564,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = insertActivitySchema.parse(req.body);
       const activity = await storage.createActivity(data);
       
-      // If email notification is requested, we'll handle it separately when we set up SendGrid
+      // If this is an email activity and notification is requested
+      if (data.type === 'Email' && data.notifyOwner && data.personId) {
+        try {
+          // Import the email service at the top level
+          const { sendEmail } = await import('./email');
+          
+          // Get the person's details to get their email
+          const person = await storage.getPerson(data.personId);
+          
+          // Get the salesperson details
+          const salesperson = data.createdBy 
+            ? await storage.getSalesperson(data.createdBy) 
+            : null;
+          
+          // Only send if the person has an email
+          if (person && person.email) {
+            const emailSent = await sendEmail({
+              to: person.email,
+              subject: data.title,
+              html: data.description || '',
+              text: data.description || '',
+              from: salesperson?.email || 'noreply@brimcrm.com'
+            });
+            
+            if (emailSent) {
+              // Update the activity to mark email as sent
+              await storage.markEmailAsSent(activity.id);
+              activity.emailSent = true;
+            }
+          }
+        } catch (emailError) {
+          console.error('Error sending email notification:', emailError);
+          // We still return success for the activity creation even if email fails
+        }
+      }
       
       res.status(201).json(activity);
     } catch (error) {

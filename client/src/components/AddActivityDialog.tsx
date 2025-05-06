@@ -41,13 +41,7 @@ export default function AddActivityDialog({
 
   const handleSubmit = async (data: any) => {
     try {
-      await apiRequest("/api/activities", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      await apiRequest("POST", "/api/activities", data);
 
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}/activities`] });

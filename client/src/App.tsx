@@ -8,7 +8,7 @@ import Dashboard from "@/pages/Dashboard";
 import People from "@/pages/People";
 import PersonDetail from "@/pages/PersonDetail";
 import Deals from "@/pages/Deals";
-import DealDetail from "@/pages/DealDetail";
+import DealDetail from "@/pages/DealDetail_new";
 import Pipeline from "@/pages/Pipeline";
 import Reports from "@/pages/Reports";
 import Settings from "@/pages/Settings";
