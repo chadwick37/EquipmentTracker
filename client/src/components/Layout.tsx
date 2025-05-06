@@ -72,9 +72,8 @@ export default function Layout({ children }: LayoutProps) {
             <div className="flex items-center space-x-4">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="flex items-center text-sm px-3 py-2 rounded-md bg-primary text-white hover:bg-blue-600">
-                    <PlusIcon className="h-4 w-4 mr-1" />
-                    Create New
+                  <Button className="flex items-center text-sm rounded-md bg-primary text-white hover:bg-blue-600" size="icon">
+                    <PlusIcon className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
