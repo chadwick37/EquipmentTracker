@@ -1,6 +1,17 @@
-import { pgTable, text, serial, integer, boolean, jsonb, timestamp, real } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, jsonb, timestamp, real, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Activity Type Enum
+export const activityTypeEnum = pgEnum('activity_type', [
+  'Appointment',
+  'Cold Call', 
+  'Phone Call',
+  'Voicemail',
+  'Text Message',
+  'Note',
+  'Email'
+]);
 
 // Salesperson table
 export const salespersons = pgTable("salespersons", {
@@ -109,6 +120,26 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   createdAt: true,
 });
 
+// Activities table
+export const activities = pgTable("activities", {
+  id: serial("id").primaryKey(),
+  type: activityTypeEnum("type").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  dealId: integer("deal_id").notNull().references(() => deals.id),
+  personId: integer("person_id").references(() => people.id),
+  createdBy: integer("created_by").references(() => salespersons.id),
+  notifyOwner: boolean("notify_owner").default(false),
+  emailSent: boolean("email_sent").default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertActivitySchema = createInsertSchema(activities).omit({
+  id: true,
+  createdAt: true,
+  emailSent: true,
+});
+
 // Types
 export type Salesperson = typeof salespersons.$inferSelect;
 export type InsertSalesperson = z.infer<typeof insertSalespersonSchema>;
@@ -127,6 +158,9 @@ export type InsertDeal = z.infer<typeof insertDealSchema>;
 
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
+
+export type Activity = typeof activities.$inferSelect;
+export type InsertActivity = z.infer<typeof insertActivitySchema>;
 
 // Extended schemas with relationships
 export const personWithDealsSchema = z.object({
@@ -151,6 +185,17 @@ export const dealWithPeopleSchema = z.object({
   })),
 });
 
+// Deal with activities schema
+export const dealWithActivitiesSchema = z.object({
+  ...createInsertSchema(deals).shape,
+  activities: z.array(z.object({
+    ...createInsertSchema(activities).shape,
+    createdByName: z.string().optional(),
+    personName: z.string().optional(),
+  })).optional(),
+});
+
 export type PersonWithDeals = z.infer<typeof personWithDealsSchema>;
 export type DealWithTasks = z.infer<typeof dealWithTasksSchema>;
 export type DealWithPeople = z.infer<typeof dealWithPeopleSchema>;
+export type DealWithActivities = z.infer<typeof dealWithActivitiesSchema>;

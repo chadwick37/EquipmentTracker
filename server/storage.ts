@@ -7,7 +7,8 @@ import {
   LeadSource, InsertLeadSource,
   Deal, InsertDeal,
   DealPerson, InsertDealPerson,
-  Task, InsertTask
+  Task, InsertTask,
+  Activity, InsertActivity
 } from "@shared/schema";
 
 export interface IStorage {
@@ -60,6 +61,18 @@ export interface IStorage {
   getTasksByDeal(dealId: number): Promise<Task[]>;
   getTasksByPerson(personId: number): Promise<Task[]>;
   getUpcomingTasks(days: number): Promise<Task[]>;
+  
+  // Activity methods
+  getActivities(): Promise<Activity[]>;
+  getActivity(id: number): Promise<Activity | undefined>;
+  createActivity(activity: InsertActivity): Promise<Activity>;
+  updateActivity(id: number, activity: Partial<InsertActivity>): Promise<Activity | undefined>;
+  deleteActivity(id: number): Promise<boolean>;
+  getActivitiesByDeal(dealId: number): Promise<Activity[]>;
+  getActivitiesByPerson(personId: number): Promise<Activity[]>;
+  getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: Salesperson } | undefined>;
+  getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: Salesperson }>>;
+  markEmailAsSent(id: number): Promise<Activity | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
