@@ -50,10 +50,10 @@ export default function PersonCard({
 
   // Format full address if available
   const fullAddress = [
-    person.address,
-    person.city,
-    person.state,
-    person.zip
+    person.address || '',
+    person.city || '',
+    person.state || '',
+    person.zip || ''
   ].filter(Boolean).join(', ');
 
   return (

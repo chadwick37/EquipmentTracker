@@ -87,10 +87,10 @@ export default function PersonSearchDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[600px]" aria-describedby="dialog-description">
         <DialogHeader>
           <DialogTitle>Search and Select People</DialogTitle>
-          <DialogDescription>
+          <DialogDescription id="dialog-description">
             Search for people to associate with this deal. You can select multiple people.
           </DialogDescription>
         </DialogHeader>
