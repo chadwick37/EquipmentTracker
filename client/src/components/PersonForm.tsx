@@ -18,7 +18,7 @@ import { businessTypes } from "@/lib/utils";
 
 // Extend the schema with validation
 const formSchema = insertPersonSchema.extend({
-  company: z.string().min(2, { message: "Company name is required" }),
+  company: z.string().optional().or(z.literal('')),
   contactName: z.string().min(2, { message: "Contact name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
@@ -72,7 +72,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
               name="company"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company Name*</FormLabel>
+                  <FormLabel>Company Name</FormLabel>
                   <FormControl>
                     <Input placeholder="Company name" {...field} value={field.value || ''} />
                   </FormControl>
@@ -129,7 +129,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Business Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select business type" />
@@ -154,7 +154,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />

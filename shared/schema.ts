@@ -19,7 +19,7 @@ export const insertSalespersonSchema = createInsertSchema(salespersons).omit({
 // People table (renamed from Leads)
 export const people = pgTable("people", {
   id: serial("id").primaryKey(),
-  company: text("company").notNull(),
+  company: text("company"),
   contactName: text("contact_name").notNull(),
   phone: text("phone"),
   email: text("email"),
