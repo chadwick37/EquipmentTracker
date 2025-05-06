@@ -1,13 +1,15 @@
-import sgMail from '@sendgrid/mail';
+import { MailService } from '@sendgrid/mail';
 
-// Initialize SendGrid with API key
+// Create a mail service
+const mailService = new MailService();
+
+// Initialize SendGrid with API key if available
 if (process.env.SENDGRID_API_KEY) {
-  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+  mailService.setApiKey(process.env.SENDGRID_API_KEY);
 }
 
 interface EmailParams {
   to: string;
-  from?: string;
   subject: string;
   text?: string;
   html?: string;
@@ -16,31 +18,42 @@ interface EmailParams {
 /**
  * Send an email using SendGrid
  */
-export async function sendEmail({
-  to,
-  subject,
-  text,
-  html
-}: EmailParams): Promise<boolean> {
+export async function sendEmail(params: EmailParams): Promise<boolean> {
   if (!process.env.SENDGRID_API_KEY) {
     console.warn('SENDGRID_API_KEY is not set. Email delivery is disabled.');
     return false;
   }
 
-  // The from email should be verified in SendGrid
-  const from = process.env.EMAIL_FROM || 'noreply@brimcrm.com';
+  // The from email MUST be verified in SendGrid
+  // Using our verified sender email for this application
+  const from = 'notifications@brimtractorcrm.com';
+  const { to, subject, text, html } = params;
 
   try {
-    await sgMail.send({
+    console.log(`Attempting to send email to ${to} with subject: ${subject}`);
+    
+    // Format the email data according to SendGrid requirements
+    await mailService.send({
       to,
       from,
       subject,
-      text,
-      html
+      text: text || ' ', // SendGrid requires at least empty string
+      html: html || ' '  // SendGrid requires at least empty string
     });
+    
+    console.log('Email sent successfully');
     return true;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error sending email:', error);
+    
+    // Enhanced error logging for SendGrid errors
+    if (error.response) {
+      console.error('SendGrid error details:', {
+        status: error.code,
+        body: error.response?.body
+      });
+    }
+    
     return false;
   }
 }

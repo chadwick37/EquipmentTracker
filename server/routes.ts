@@ -114,13 +114,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate the invitation URL
       const inviteUrl = `${req.protocol}://${req.get('host')}/auth?token=${invitation.token}`;
       
+      // Get the inviter's name
+      const inviterName = req.user && req.user.firstName && req.user.lastName 
+        ? `${req.user.firstName} ${req.user.lastName}` 
+        : "A manager";
+      
       // Send the invitation email
-      await sendInvitationEmail({
+      const emailSent = await sendInvitationEmail({
         to: invitation.email,
-        inviterName: `${req.user.firstName} ${req.user.lastName}`,
+        inviterName,
         inviteUrl,
         role: invitation.role
       });
+      
+      if (!emailSent && process.env.NODE_ENV === "development") {
+        console.log("Email would have been sent in production with the following details:");
+        console.log(`- To: ${invitation.email}`);
+        console.log(`- Invite URL: ${inviteUrl}`);
+        
+        // Still return success in development for testing purposes
+        return res.status(200).json({ 
+          message: "Development mode: Email would have been sent in production",
+          inviteUrl
+        });
+      }
       
       res.status(200).json({ message: "Invitation email has been resent" });
     } catch (error) {
@@ -156,19 +173,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const invitation = await storage.createInvitation({
         email,
         role,
-        invitedBy: req.user.id,
+        invitedBy: req.user?.id || 0,
         token,
         expiresAt
       });
       
-      // Send invitation email
+      // Get the inviter's name
+      const inviterName = req.user && req.user.firstName && req.user.lastName 
+        ? `${req.user.firstName} ${req.user.lastName}` 
+        : "A manager";
+      
+      // Generate the invitation URL  
       const inviteUrl = `${req.protocol}://${req.get('host')}/auth?token=${token}`;
-      await sendInvitationEmail({
+      
+      // Send invitation email
+      const emailSent = await sendInvitationEmail({
         to: email,
-        inviterName: `${req.user.firstName} ${req.user.lastName}`,
+        inviterName,
         inviteUrl,
         role
       });
+      
+      if (!emailSent && process.env.NODE_ENV === "development") {
+        console.log("Email would have been sent in production with the following details:");
+        console.log(`- To: ${email}`);
+        console.log(`- Invite URL: ${inviteUrl}`);
+      }
       
       res.status(201).json(invitation);
     } catch (error) {
