@@ -2,11 +2,14 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChevronLeft, Save } from "lucide-react";
+import { ChevronLeft, FileEdit, DollarSign, CalendarDays } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import PersonForm from "@/components/PersonForm";
-import { Person } from "@shared/schema";
+import { Person, Deal } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
+import { formatCurrency, formatDate, getStageBackgroundColor } from "@/lib/utils";
+import { Link } from "wouter";
 
 export default function PersonDetail() {
   const [, setLocation] = useLocation();
@@ -21,11 +24,17 @@ export default function PersonDetail() {
   });
   
   // Fetch salespersons for assignment dropdown
-  const { data: salespersons = [], isLoading: isSalespersonsLoading } = useQuery({
+  const { data: salespersons = [], isLoading: isSalespersonsLoading } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
   });
   
-  const isLoading = isPersonLoading || isSalespersonsLoading;
+  // Fetch deals associated with this person (where the person is included in deal-people)
+  const { data: personDeals = [], isLoading: isDealsLoading } = useQuery<Deal[]>({
+    queryKey: isEditing ? [`/api/people/${id}/deals`] : ["skip-deals-query"],
+    enabled: isEditing,
+  });
+  
+  const isLoading = isPersonLoading || isSalespersonsLoading || isDealsLoading;
   
   const handleSubmit = async (values: any) => {
     try {
@@ -111,21 +120,78 @@ export default function PersonDetail() {
         </h1>
       </div>
       
-      <Card>
-        <CardContent className="pt-6">
-          {isLoading ? (
-            <div className="h-96 flex items-center justify-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-            </div>
-          ) : (
-            <PersonForm
-              person={person}
-              onSubmit={handleSubmit}
-              salespersons={salespersons}
-            />
-          )}
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="pt-6">
+            {isLoading ? (
+              <div className="h-96 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              </div>
+            ) : (
+              <PersonForm
+                person={person}
+                onSubmit={handleSubmit}
+                salespersons={salespersons as any[]}
+              />
+            )}
+          </CardContent>
+        </Card>
+        
+        {/* Associated Deals Section - Only show if editing */}
+        {isEditing && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="mb-4">
+                <h2 className="text-xl font-semibold text-[#1E293B]">Associated Deals</h2>
+                <p className="text-gray-500 text-sm mt-1">
+                  Deals this person is involved with
+                </p>
+              </div>
+              
+              {isDealsLoading ? (
+                <div className="h-24 flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+                </div>
+              ) : personDeals && personDeals.length > 0 ? (
+                <div className="space-y-4 divide-y divide-gray-100">
+                  {personDeals.map((deal) => (
+                    <div key={deal.id} className="pt-4 first:pt-0">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <Link href={`/deals/${deal.id}`} className="text-lg font-medium hover:text-primary hover:underline flex items-center">
+                            {deal.title}
+                            <FileEdit className="ml-2 h-4 w-4" />
+                          </Link>
+                          <div className="flex mt-2 space-x-4">
+                            <div className="flex items-center text-gray-500 text-sm">
+                              <DollarSign className="h-4 w-4 mr-1" />
+                              {formatCurrency(deal.amount)}
+                            </div>
+                            <div className="flex items-center text-gray-500 text-sm">
+                              <CalendarDays className="h-4 w-4 mr-1" />
+                              {formatDate(deal.closedAt || '')}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge 
+                          className="font-normal"
+                          style={{ backgroundColor: getStageBackgroundColor(deal.stage) }}
+                        >
+                          {deal.stage}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-6 text-center text-gray-500">
+                  No deals associated with this person yet.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
