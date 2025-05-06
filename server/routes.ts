@@ -74,6 +74,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch invitations" });
     }
   });
+  
+  // Delete invitation (manager only)
+  app.delete("/api/invitations/:id", isManager, async (req, res) => {
+    try {
+      const invitationId = parseInt(req.params.id);
+      const success = await storage.deleteInvitation(invitationId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+      
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting invitation:", error);
+      res.status(500).json({ message: "Failed to delete invitation" });
+    }
+  });
+  
+  // Resend invitation email (manager only)
+  app.post("/api/invitations/:id/resend", isManager, async (req, res) => {
+    try {
+      const invitationId = parseInt(req.params.id);
+      const invitation = await storage.getInvitation(invitationId);
+      
+      if (!invitation) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+      
+      // Check if invitation is expired or already accepted
+      if (invitation.status !== "pending") {
+        return res.status(400).json({ 
+          message: invitation.status === "accepted" 
+            ? "Invitation has already been accepted" 
+            : "Invitation has expired" 
+        });
+      }
+      
+      // Generate the invitation URL
+      const inviteUrl = `${req.protocol}://${req.get('host')}/auth?token=${invitation.token}`;
+      
+      // Send the invitation email
+      await sendInvitationEmail({
+        to: invitation.email,
+        inviterName: `${req.user.firstName} ${req.user.lastName}`,
+        inviteUrl,
+        role: invitation.role
+      });
+      
+      res.status(200).json({ message: "Invitation email has been resent" });
+    } catch (error) {
+      console.error("Error resending invitation:", error);
+      res.status(500).json({ message: "Failed to resend invitation" });
+    }
+  });
 
   app.post("/api/invitations", isManager, async (req, res) => {
     try {

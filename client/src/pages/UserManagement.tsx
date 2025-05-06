@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,8 +16,20 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { User } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, CheckIcon, ClockIcon, MailIcon, XIcon } from "lucide-react";
+import { 
+  AlertTriangleIcon, 
+  CalendarIcon, 
+  CheckIcon, 
+  ClockIcon, 
+  MailIcon, 
+  MoreVerticalIcon, 
+  RefreshCwIcon, 
+  SendIcon,
+  TrashIcon, 
+  XIcon 
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Form schema for invitations
 const invitationSchema = z.object({
@@ -40,6 +52,8 @@ interface Invitation {
 
 export default function UserManagement() {
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedInvitation, setSelectedInvitation] = useState<Invitation | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -86,9 +100,72 @@ export default function UserManagement() {
     },
   });
 
+  // Delete invitation mutation
+  const deleteInvitationMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/invitations/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
+      setIsDeleteDialogOpen(false);
+      setSelectedInvitation(null);
+      toast({
+        title: "Invitation deleted",
+        description: "The invitation has been successfully removed.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to delete invitation",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Resend invitation mutation
+  const resendInvitationMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("POST", `/api/invitations/${id}/resend`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
+      toast({
+        title: "Invitation resent",
+        description: "The invitation email has been sent again.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to resend invitation",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Handle invitation form submit
   const onSubmit = (values: z.infer<typeof invitationSchema>) => {
     createInvitationMutation.mutate(values);
+  };
+  
+  // Handle delete invitation
+  const handleDeleteInvitation = (invitation: Invitation) => {
+    setSelectedInvitation(invitation);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  // Handle confirm delete
+  const confirmDeleteInvitation = () => {
+    if (selectedInvitation) {
+      deleteInvitationMutation.mutate(selectedInvitation.id);
+    }
+  };
+  
+  // Handle resend invitation
+  const handleResendInvitation = (id: number) => {
+    resendInvitationMutation.mutate(id);
   };
 
   // Function to get the status badge style
@@ -121,175 +198,244 @@ export default function UserManagement() {
   };
 
   return (
-    <Tabs defaultValue="users" className="space-y-6">
-      <div className="flex justify-between items-center">
-        <TabsList>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="invitations">Invitations</TabsTrigger>
-        </TabsList>
+    <div>
+      <Tabs defaultValue="users" className="space-y-6">
+        <div className="flex justify-between items-center">
+          <TabsList>
+            <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="invitations">Invitations</TabsTrigger>
+          </TabsList>
 
-        <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <MailIcon className="h-4 w-4 mr-2" />
-              Invite User
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Invite a new user</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input placeholder="user@example.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="role"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Role</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+          <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <MailIcon className="h-4 w-4 mr-2" />
+                Invite User
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Invite a new user</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a role" />
-                          </SelectTrigger>
+                          <Input placeholder="user@example.com" {...field} />
                         </FormControl>
-                        <SelectContent>
-                          <SelectItem value="salesperson">Salesperson</SelectItem>
-                          <SelectItem value="manager">Manager</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Role</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="salesperson">Salesperson</SelectItem>
+                            <SelectItem value="manager">Manager</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsInviteDialogOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={createInvitationMutation.isPending}
+                    >
+                      {createInvitationMutation.isPending ? "Sending..." : "Send Invitation"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <TabsContent value="users" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>User Management</CardTitle>
+              <CardDescription>Manage access to your BRIM CRM platform</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingUsers ? (
+                <div className="text-center py-4">Loading users...</div>
+              ) : (
+                <div className="space-y-2">
+                  {users.length === 0 ? (
+                    <div className="text-center py-4 text-muted-foreground">No users found</div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {users.map((user) => (
+                        <Card key={user.id} className="overflow-hidden">
+                          <CardContent className="p-0">
+                            <div className="flex items-center p-4">
+                              <Avatar className="h-10 w-10 mr-4">
+                                <AvatarImage src={user.avatarUrl} />
+                                <AvatarFallback>
+                                  {user.firstName.charAt(0)}{user.lastName.charAt(0)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1">
+                                <div className="font-medium">{user.firstName} {user.lastName}</div>
+                                <div className="text-sm text-muted-foreground">{user.email}</div>
+                              </div>
+                              <Badge 
+                                variant={user.role === "manager" ? "default" : "secondary"}
+                                className="ml-2 capitalize"
+                              >
+                                {user.role}
+                              </Badge>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
                   )}
-                />
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsInviteDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={createInvitationMutation.isPending}
-                  >
-                    {createInvitationMutation.isPending ? "Sending..." : "Send Invitation"}
-                  </Button>
                 </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-      </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-      <TabsContent value="users" className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>User Management</CardTitle>
-            <CardDescription>Manage access to your BRIM CRM platform</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoadingUsers ? (
-              <div className="text-center py-4">Loading users...</div>
-            ) : (
-              <div className="space-y-2">
-                {users.length === 0 ? (
-                  <div className="text-center py-4 text-muted-foreground">No users found</div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {users.map((user) => (
-                      <Card key={user.id} className="overflow-hidden">
-                        <CardContent className="p-0">
-                          <div className="flex items-center p-4">
-                            <Avatar className="h-10 w-10 mr-4">
-                              <AvatarImage src={user.avatarUrl} />
-                              <AvatarFallback>
-                                {user.firstName.charAt(0)}{user.lastName.charAt(0)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1">
-                              <div className="font-medium">{user.firstName} {user.lastName}</div>
-                              <div className="text-sm text-muted-foreground">{user.email}</div>
+        <TabsContent value="invitations" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Invitations</CardTitle>
+              <CardDescription>Track and manage your sent invitations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingInvitations ? (
+                <div className="text-center py-4">Loading invitations...</div>
+              ) : (
+                <div className="space-y-2">
+                  {invitations.length === 0 ? (
+                    <div className="text-center py-4 text-muted-foreground">No invitations found</div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4">
+                      {invitations.map((invitation) => (
+                        <Card key={invitation.id} className="overflow-hidden">
+                          <CardContent className="p-4">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center">
+                                <MailIcon className="h-4 w-4 mr-2 text-muted-foreground" />
+                                <span className="font-medium">{invitation.email}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {getStatusBadge(invitation.status)}
+                                
+                                {invitation.status === "pending" && (
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                        <MoreVerticalIcon className="h-4 w-4" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuItem 
+                                        onClick={() => handleResendInvitation(invitation.id)}
+                                        disabled={resendInvitationMutation.isPending}
+                                      >
+                                        <SendIcon className="h-4 w-4 mr-2" />
+                                        Resend invitation
+                                      </DropdownMenuItem>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem 
+                                        onClick={() => handleDeleteInvitation(invitation)}
+                                        className="text-red-600"
+                                      >
+                                        <TrashIcon className="h-4 w-4 mr-2" />
+                                        Delete invitation
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                )}
+                              </div>
                             </div>
-                            <Badge 
-                              variant={user.role === "manager" ? "default" : "secondary"}
-                              className="ml-2 capitalize"
-                            >
-                              {user.role}
-                            </Badge>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="invitations" className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Invitations</CardTitle>
-            <CardDescription>Track and manage your sent invitations</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoadingInvitations ? (
-              <div className="text-center py-4">Loading invitations...</div>
-            ) : (
-              <div className="space-y-2">
-                {invitations.length === 0 ? (
-                  <div className="text-center py-4 text-muted-foreground">No invitations found</div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {invitations.map((invitation) => (
-                      <Card key={invitation.id} className="overflow-hidden">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center">
-                              <MailIcon className="h-4 w-4 mr-2 text-muted-foreground" />
-                              <span className="font-medium">{invitation.email}</span>
+                            <div className="text-sm text-muted-foreground flex items-center mt-1">
+                              <span className="capitalize">{invitation.role}</span>
+                              <span className="mx-2">•</span>
+                              <CalendarIcon className="h-3 w-3 mr-1" />
+                              <span>
+                                {invitation.status === "pending"
+                                  ? `Expires ${formatDistanceToNow(new Date(invitation.expiresAt), { addSuffix: true })}`
+                                  : `Created ${formatDistanceToNow(new Date(invitation.createdAt), { addSuffix: true })}`}
+                              </span>
                             </div>
-                            {getStatusBadge(invitation.status)}
-                          </div>
-                          <div className="text-sm text-muted-foreground flex items-center mt-1">
-                            <span className="capitalize">{invitation.role}</span>
-                            <span className="mx-2">•</span>
-                            <CalendarIcon className="h-3 w-3 mr-1" />
-                            <span>
-                              {invitation.status === "pending"
-                                ? `Expires ${formatDistanceToNow(new Date(invitation.expiresAt), { addSuffix: true })}`
-                                : `Created ${formatDistanceToNow(new Date(invitation.createdAt), { addSuffix: true })}`}
-                            </span>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Invitation</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the invitation for <span className="font-medium">{selectedInvitation?.email}</span>?
+              This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 pt-2">
+            <AlertTriangleIcon className="h-5 w-5 text-amber-500" />
+            <p className="text-sm text-muted-foreground">
+              {selectedInvitation?.status === "pending" 
+                ? "This will prevent the user from being able to join with the existing invitation link."
+                : "This will remove the invitation record from the system."}
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsDeleteDialogOpen(false);
+                setSelectedInvitation(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDeleteInvitation}
+              disabled={deleteInvitationMutation.isPending}
+            >
+              {deleteInvitationMutation.isPending ? "Deleting..." : "Delete Invitation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
