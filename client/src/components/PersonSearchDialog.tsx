@@ -30,12 +30,14 @@ interface PersonSearchDialogProps {
   selectedPeople: number[];
   onSelect: (selectedIds: number[]) => void;
   trigger?: React.ReactNode;
+  people?: Person[];
 }
 
 export default function PersonSearchDialog({
   selectedPeople,
   onSelect,
-  trigger
+  trigger,
+  people: providedPeople
 }: PersonSearchDialogProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -54,13 +56,17 @@ export default function PersonSearchDialog({
     }
   }, [open, selectedPeople]);
 
-  // Fetch all people
-  const { data: people = [] } = useQuery<Person[]>({ 
+  // Use provided people or fetch them if not provided
+  const { data: fetchedPeople = [] } = useQuery<Person[]>({ 
     queryKey: ["/api/people"],
+    enabled: !providedPeople, // Only fetch if people aren't provided
   });
+  
+  // Use provided people if available, otherwise use fetched people
+  const allPeople = providedPeople || fetchedPeople;
 
   // Filter people based on search query
-  const filteredPeople = people.filter(person => {
+  const filteredPeople = allPeople.filter(person => {
     const query = searchQuery.toLowerCase();
     return (
       person.contactName.toLowerCase().includes(query) ||
