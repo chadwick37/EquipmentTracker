@@ -36,6 +36,7 @@ interface DealFormProps {
   deal?: any;
   onSubmit: (data: any) => void;
   salespersons: any[];
+  leadSources: any[];
 }
 
 interface DealPerson {
@@ -64,10 +65,9 @@ interface LeadSource {
   name: string;
 }
 
-export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps) {
+export default function DealForm({ deal, onSubmit, salespersons, leadSources }: DealFormProps) {
   const queryClient = useQueryClient();
   const { data: allPeople = [] } = useQuery<Person[]>({ queryKey: ["/api/people"] });
-  const { data: leadSources = [] } = useQuery<LeadSource[]>({ queryKey: ["/api/lead-sources"] });
   
   // Direct fetch approach for deal people
   const [dealPeopleDetails, setDealPeopleDetails] = useState<Array<DealPerson & { person: Person }>>([]);

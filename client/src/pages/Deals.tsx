@@ -241,7 +241,14 @@ export default function Deals() {
                 ) : (
                   filteredDeals.map((deal: Deal) => (
                     <TableRow key={deal.id}>
-                      <TableCell className="font-medium">{deal.title}</TableCell>
+                      <TableCell className="font-medium">
+                        <a 
+                          href={`/deals/${deal.id}/edit`}
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          {deal.title}
+                        </a>
+                      </TableCell>
                       <TableCell>{deal.product}</TableCell>
                       <TableCell>{formatCurrency(deal.amount)}</TableCell>
                       <TableCell>

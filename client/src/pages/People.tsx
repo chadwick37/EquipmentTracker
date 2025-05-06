@@ -234,7 +234,14 @@ export default function People() {
                   filteredPeople.map((person) => (
                     <TableRow key={person.id}>
                       <TableCell className="font-medium">{person.company}</TableCell>
-                      <TableCell>{person.contactName}</TableCell>
+                      <TableCell>
+                        <a 
+                          href={`/people/${person.id}/edit`}
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          {person.contactName}
+                        </a>
+                      </TableCell>
                       <TableCell>{person.email || "-"}</TableCell>
                       <TableCell>{person.phone || "-"}</TableCell>
                       <TableCell>
