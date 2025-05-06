@@ -87,7 +87,7 @@ export function getStatusColor(status: string): string {
 export function getTypeColor(type: string): string {
   switch (type) {
     case 'Agriculture':
-      return 'bg-green-100 text-secondary';
+      return 'bg-green-700 text-white';
     case 'Equipment':
       return 'bg-blue-100 text-primary';
     default:
