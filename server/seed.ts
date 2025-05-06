@@ -1,5 +1,6 @@
 import { db } from "./db";
 import * as schema from "@shared/schema";
+import { hashPassword } from "./auth";
 
 async function seed() {
   console.log("🌱 Seeding database...");
@@ -158,7 +159,65 @@ async function seed() {
       assignedTo: salesperson2.id,
     });
 
+  // Seed users
+  console.log("Adding default users...");
+  const hashedPassword = await hashPassword("password123");
+
+  // Check if users already exist
+  const existingManagerUser = await db
+    .select()
+    .from(schema.users)
+    .where(({ and, eq }) => and(eq(schema.users.email, "admin@brimcrm.com")))
+    .limit(1);
+
+  const existingSalespersonUser = await db
+    .select()
+    .from(schema.users)
+    .where(({ and, eq }) => and(eq(schema.users.email, "sales@brimcrm.com")))
+    .limit(1);
+
+  // Create manager user if it doesn't exist
+  let managerUser;
+  if (existingManagerUser.length === 0) {
+    [managerUser] = await db
+      .insert(schema.users)
+      .values({
+        email: "admin@brimcrm.com",
+        passwordHash: hashedPassword,
+        firstName: "Admin",
+        lastName: "User",
+        role: "manager",
+        active: true,
+        salespersonId: salesperson1.id,
+      })
+      .returning();
+  } else {
+    managerUser = existingManagerUser[0];
+  }
+
+  // Create salesperson user if it doesn't exist
+  let salespersonUser;
+  if (existingSalespersonUser.length === 0) {
+    [salespersonUser] = await db
+      .insert(schema.users)
+      .values({
+        email: "sales@brimcrm.com",
+        passwordHash: hashedPassword,
+        firstName: "Sales",
+        lastName: "User",
+        role: "salesperson",
+        active: true,
+        salespersonId: salesperson2.id,
+      })
+      .returning();
+  } else {
+    salespersonUser = existingSalespersonUser[0];
+  }
+
   console.log("✅ Database seeded successfully!");
+  console.log("🔑 Default login credentials:");
+  console.log("   Manager: admin@brimcrm.com / password123");
+  console.log("   Salesperson: sales@brimcrm.com / password123");
 }
 
 // Run the seed function
