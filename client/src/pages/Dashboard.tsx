@@ -133,17 +133,17 @@ export default function Dashboard() {
         <MetricCard
           title="Active Deals"
           value={dashboardStats.activeDeals}
-          icon={<CircleCheckIcon className="h-6 w-6 text-secondary" />}
+          icon={<CircleCheckIcon className="h-6 w-6 text-white" />}
           trend={8.3}
-          iconBg="bg-green-100"
+          iconBg="bg-green-700"
         />
         
         <MetricCard
           title="Deals Won (MTD)"
           value={dashboardStats.dealsWon}
-          icon={<CircleCheckIcon className="h-6 w-6 text-secondary" />}
+          icon={<CircleCheckIcon className="h-6 w-6 text-white" />}
           trend={6.8}
-          iconBg="bg-green-100"
+          iconBg="bg-green-700"
         />
         
         <MetricCard
