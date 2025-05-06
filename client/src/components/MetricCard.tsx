@@ -35,7 +35,7 @@ export default function MetricCard({
         {trend !== undefined && (
           <div className="mt-4">
             <div className="flex items-center">
-              <span className="text-green-500 flex items-center text-sm font-medium">
+              <span className="text-green-700 flex items-center text-sm font-medium">
                 <TrendingUpIcon className="h-4 w-4 mr-1" />
                 {trend}%
               </span>

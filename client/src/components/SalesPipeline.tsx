@@ -101,8 +101,8 @@ export default function SalesPipeline() {
             let countClass = "bg-primary text-white"; 
             
             if (stage === 'Won') {
-              headerClass = "bg-green-100";
-              countClass = "bg-secondary text-white";
+              headerClass = "bg-green-700";
+              countClass = "bg-green-800 text-white";
             } else if (stage === 'Lost') {
               headerClass = "bg-red-100";
               countClass = "bg-red-500 text-white";
@@ -111,7 +111,7 @@ export default function SalesPipeline() {
             return (
               <div key={stage} className="w-64 flex-shrink-0">
                 <div className={`${headerClass} rounded-t-md py-2 px-4 flex items-center justify-between`}>
-                  <h3 className={`font-medium ${stage === 'Won' ? 'text-secondary' : stage === 'Lost' ? 'text-red-600' : 'text-[#1E293B]'}`}>
+                  <h3 className={`font-medium ${stage === 'Won' ? 'text-white' : stage === 'Lost' ? 'text-red-600' : 'text-[#1E293B]'}`}>
                     {stage}
                   </h3>
                   <span className={`${countClass} text-xs px-2 py-1 rounded-full`}>
