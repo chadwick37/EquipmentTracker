@@ -91,17 +91,25 @@ export default function PersonCard({
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={onSetAsPrimary}
+              onClick={(e) => {
+                e.preventDefault(); // Prevent navigation
+                e.stopPropagation(); // Stop event bubbling
+                onSetAsPrimary();
+              }}
               title="Set as primary contact"
             >
               <StarOff className="h-4 w-4" />
             </Button>
           )}
-          <Link href={`/people/${person.id}/edit`}>
+          {/* Navigate to people page instead since edit page doesn't exist */}
+          <Link href="/people">
             <Button 
               variant="ghost" 
               size="sm"
-              title="Edit person"
+              title="View all people"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
             >
               <Pencil className="h-4 w-4" />
             </Button>
