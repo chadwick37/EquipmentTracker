@@ -91,6 +91,9 @@ export default function Settings() {
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="company">Company</TabsTrigger>
+          {user?.role === "manager" && (
+            <TabsTrigger value="users">User Management</TabsTrigger>
+          )}
         </TabsList>
         
         <TabsContent value="profile">
@@ -385,6 +388,12 @@ export default function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {user?.role === "manager" && (
+          <TabsContent value="users">
+            <UserManagement />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
