@@ -164,7 +164,7 @@ export default function PersonDetail() {
                     <div key={deal.id} className="pt-4 first:pt-0">
                       <div className="flex items-start justify-between">
                         <div>
-                          <Link href={`/deals/${deal.id}`} className="text-lg font-medium hover:text-primary hover:underline flex items-center">
+                          <Link to={`/deals/${deal.id}`} className="text-lg font-medium hover:text-primary hover:underline flex items-center">
                             {deal.title}
                             <FileEdit className="ml-2 h-4 w-4" />
                           </Link>
