@@ -192,19 +192,13 @@ export default function Deals() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">Deals</h1>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
-              <PlusIcon className="h-4 w-4" />
-              Add Deal
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
-            <DialogTitle>Add New Deal</DialogTitle>
-            <DialogDescription>Fill in the details to create a new deal</DialogDescription>
-            <DealForm onSubmit={handleCreateDeal} salespersons={salespersons || []} />
-          </DialogContent>
-        </Dialog>
+        <Button 
+          className="flex items-center gap-2"
+          onClick={() => window.location.href = "/deals/new"}
+        >
+          <PlusIcon className="h-4 w-4" />
+          Add Deal
+        </Button>
       </div>
       
       <Card>
@@ -265,25 +259,13 @@ export default function Deals() {
                       <TableCell>{formatDate(deal.createdAt)}</TableCell>
                       <TableCell>{formatDate(deal.updatedAt)}</TableCell>
                       <TableCell>
-                        <Dialog 
-                          open={editDialogOpen[deal.id]} 
-                          onOpenChange={(open) => setEditDialogOpen(prev => ({...prev, [deal.id]: open}))}
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => window.location.href = `/deals/${deal.id}/edit`}
                         >
-                          <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              Edit
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="sm:max-w-[600px]">
-                            <DialogTitle>Edit Deal</DialogTitle>
-                            <DialogDescription>Update deal information and manage associated people</DialogDescription>
-                            <DealForm 
-                              deal={deal} 
-                              onSubmit={(data) => handleUpdateDeal(deal.id, data)} 
-                              salespersons={salespersons || []}
-                            />
-                          </DialogContent>
-                        </Dialog>
+                          Edit
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))

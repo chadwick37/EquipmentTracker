@@ -46,7 +46,7 @@ export default function DealDetail() {
         if (values.people && Array.isArray(values.people)) {
           // Get current associations
           const response = await apiRequest("GET", `/api/deals/${id}/people`);
-          const currentDealPeople = response as any[];
+          const currentDealPeople = response as unknown as any[];
           const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
           
           // Add new associations

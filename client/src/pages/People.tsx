@@ -187,19 +187,10 @@ export default function People() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">People</h1>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
-              <PlusIcon className="h-4 w-4" />
-              Add Person
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
-            <DialogTitle>Add Person</DialogTitle>
-            <DialogDescription>Fill in the details to add a new person to the CRM.</DialogDescription>
-            <PersonForm onSubmit={handleCreatePerson} salespersons={salespersons} />
-          </DialogContent>
-        </Dialog>
+        <Button className="flex items-center gap-2" onClick={() => window.location.href = "/people/new"}>
+          <PlusIcon className="h-4 w-4" />
+          Add Person
+        </Button>
       </div>
       
       <Card>
@@ -261,25 +252,13 @@ export default function People() {
                       <TableCell>{formatDate(person.createdAt)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Dialog 
-                            open={editDialogOpen[person.id]} 
-                            onOpenChange={(open) => setEditDialogOpen(prev => ({...prev, [person.id]: open}))}
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => window.location.href = `/people/${person.id}/edit`}
                           >
-                            <DialogTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                Edit
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-[600px]">
-                              <DialogTitle>Edit Person</DialogTitle>
-                              <DialogDescription>Update person information</DialogDescription>
-                              <PersonForm 
-                                person={person} 
-                                onSubmit={(values) => handleUpdatePerson(person.id, values)} 
-                                salespersons={salespersons}
-                              />
-                            </DialogContent>
-                          </Dialog>
+                            Edit
+                          </Button>
                           
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
