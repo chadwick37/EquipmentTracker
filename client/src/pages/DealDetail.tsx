@@ -80,6 +80,8 @@ export default function DealDetail() {
             
             for (const personId of peopleToRemove) {
               await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+              // Also invalidate this person's deals query to keep UI in sync
+              queryClient.invalidateQueries({ queryKey: [`/api/people/${personId}/deals`] });
             }
           } catch (peopleError) {
             console.error("Error handling people associations:", peopleError);
@@ -122,9 +124,17 @@ export default function DealDetail() {
         });
       }
       
-      // Invalidate queries and navigate back
+      // Invalidate queries for deals and dashboard stats
       queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+      
+      // Invalidate any person's deals queries that might be affected by this deal
+      if (values.people && Array.isArray(values.people)) {
+        values.people.forEach((personId: number) => {
+          queryClient.invalidateQueries({ queryKey: [`/api/people/${personId}/deals`] });
+        });
+      }
+      
       setLocation("/deals");
     } catch (error) {
       console.error("Error handling deal submission:", error);

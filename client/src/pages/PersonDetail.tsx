@@ -93,8 +93,14 @@ export default function PersonDetail() {
         });
       }
       
-      // Invalidate queries and navigate back
+      // Invalidate queries for people and this person's deals
       queryClient.invalidateQueries({ queryKey: ["/api/people"] });
+      
+      if (isEditing) {
+        // Make sure to invalidate the deals for this person if we're editing
+        queryClient.invalidateQueries({ queryKey: [`/api/people/${id}/deals`] });
+      }
+      
       setLocation("/people");
     } catch (error) {
       toast({
@@ -169,7 +175,7 @@ export default function PersonDetail() {
                             </div>
                             <div className="flex items-center text-gray-500 text-sm">
                               <CalendarDays className="h-4 w-4 mr-1" />
-                              {formatDate(deal.closedAt || '')}
+                              {formatDate(deal.createdAt)}
                             </div>
                           </div>
                         </div>
