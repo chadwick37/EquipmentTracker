@@ -66,7 +66,13 @@ export default function Deals() {
   
   const handleUpdateDeal = async (id: number, data: any) => {
     try {
-      await apiRequest("PUT", `/api/deals/${id}`, data);
+      console.log("Updating deal with ID:", id, "and data:", data);
+      
+      // Make the API request to update the deal
+      const result = await apiRequest("PUT", `/api/deals/${id}`, data);
+      console.log("Update result:", result);
+      
+      // Invalidate related queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/deals", id, "people-with-details"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
@@ -81,6 +87,7 @@ export default function Deals() {
         variant: "default",
       });
     } catch (error) {
+      console.error("Error updating deal:", error);
       toast({
         title: "Error",
         description: "Failed to update the deal. Please try again.",
@@ -90,7 +97,7 @@ export default function Deals() {
   };
   
   // Filter deals by search term
-  const filteredDeals = deals
+  const filteredDeals = Array.isArray(deals) 
     ? deals.filter(
         (deal: Deal) =>
           deal.title.toLowerCase().includes(search.toLowerCase()) ||

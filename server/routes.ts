@@ -264,14 +264,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.post("/api/deals", async (req, res) => {
     try {
-      const data = insertDealSchema.parse(req.body);
+      console.log("Creating new deal with data:", req.body);
+      
+      // Extract 'people' array from request body before validation
       const people = req.body.people;
+      
+      // Create a data object without the people array for validation
+      const dealData = {...req.body};
+      delete dealData.people;
+      
+      // Validate deal data
+      const data = insertDealSchema.parse(dealData);
 
       // Create the deal first
       const deal = await storage.createDeal(data);
+      console.log("Created deal with ID:", deal.id);
       
       // If people were provided, add them to the deal
       if (people && Array.isArray(people) && people.length > 0) {
+        console.log("Adding people to deal:", people);
+        
         // Add the first person as primary
         const personId = people[0];
         await storage.addPersonToDeal({
@@ -279,6 +291,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           personId,
           isPrimary: true
         });
+        console.log("Added primary person:", personId);
         
         // Add any additional people
         for (let i = 1; i < people.length; i++) {
@@ -287,11 +300,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             personId: people[i],
             isPrimary: false
           });
+          console.log("Added additional person:", people[i]);
         }
+      } else {
+        console.log("No people provided with this deal");
       }
       
       res.status(201).json(deal);
     } catch (error) {
+      console.error("Error creating deal:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid deal data", errors: error.errors });
       }
@@ -302,8 +319,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/deals/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const data = insertDealSchema.partial().parse(req.body);
+      console.log("Updating deal:", id, "with data:", req.body);
+      
+      // Extract 'people' array from request body before validation
       const people = req.body.people;
+      
+      // Create a data object without the people array for validation
+      const dealData = {...req.body};
+      delete dealData.people;
+      
+      // Validate deal data
+      const data = insertDealSchema.partial().parse(dealData);
       
       // Update the deal first
       const deal = await storage.updateDeal(id, data);
@@ -314,13 +340,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If people were provided, update the deal-person relationships
       if (people && Array.isArray(people)) {
+        console.log("Updating people for deal:", id, "with people:", people);
+        
         // Get existing people associated with this deal
         const existingPeople = await storage.getDealPeople(id);
         const existingPeopleIds = existingPeople.map(dp => dp.personId);
         
+        console.log("Existing people IDs:", existingPeopleIds);
+        
         // Remove people no longer associated
         for (const existingPersonId of existingPeopleIds) {
           if (!people.includes(existingPersonId)) {
+            console.log("Removing person", existingPersonId, "from deal", id);
             await storage.removePersonFromDeal(id, existingPersonId);
           }
         }
@@ -328,8 +359,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Add newly associated people
         for (const personId of people) {
           if (!existingPeopleIds.includes(personId)) {
-            // Check if there are any existing people
-            const isPrimary = existingPeople.length === 0;
+            // Determine if this should be the primary contact
+            // If no existing people remain associated or this is the first one being added
+            const remainingPeopleCount = existingPeople
+              .filter(p => people.includes(p.personId)).length;
+            
+            const isPrimary = remainingPeopleCount === 0;
+            
+            console.log("Adding person", personId, "to deal", id, "isPrimary:", isPrimary);
             await storage.addPersonToDeal({
               dealId: id,
               personId,
@@ -337,10 +374,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             });
           }
         }
+        
+        // If we removed the primary contact, set a new one
+        const currentPeople = await storage.getDealPeople(id);
+        const hasPrimary = currentPeople.some(p => p.isPrimary);
+        
+        if (currentPeople.length > 0 && !hasPrimary) {
+          console.log("Setting first person as primary since no primary exists");
+          await storage.setPersonAsPrimary(id, currentPeople[0].personId);
+        }
       }
       
+      // Return the updated deal
       res.json(deal);
     } catch (error) {
+      console.error("Error updating deal:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid deal data", errors: error.errors });
       }

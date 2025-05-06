@@ -127,12 +127,14 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
   }, [selectedPeopleIds, form]);
 
   const handleSubmit = (values: z.infer<typeof formSchema>) => {
-    // Convert amount string to number
+    // Convert amount string to number and ensure people array is passed correctly
     const formattedData = {
       ...values,
       amount: values.amount ? parseFloat(values.amount as unknown as string) : null,
+      people: selectedPeopleIds, // Explicitly use the current value of selectedPeopleIds
     };
     
+    console.log("Submitting deal with data:", formattedData);
     onSubmit(formattedData);
   };
 
