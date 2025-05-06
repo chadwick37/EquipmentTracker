@@ -36,7 +36,7 @@ export default function Deals() {
     queryKey: ["/api/deals"],
   });
   
-  const { data: salespersons } = useQuery({
+  const { data: salespersons = [] } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
   });
   

@@ -70,15 +70,20 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
   const { data: leadSources = [] } = useQuery<LeadSource[]>({ queryKey: ["/api/lead-sources"] });
   
   // Get deal people with details for existing deals
-  const { data: dealPeopleDetails = [], isLoading: isLoadingDealPeople } = useQuery<Array<DealPerson & { person: Person }>>(
-    deal ? { 
-      queryKey: ["/api/deals", deal.id, "people-with-details"],
-      enabled: !!deal?.id
-    } : { 
-      queryKey: ["skip-query"],
-      enabled: false
+  const { data: dealPeopleDetails = [], isLoading: isLoadingDealPeople } = useQuery<Array<DealPerson & { person: Person }>>({
+    queryKey: deal?.id ? ["/api/deals", deal.id, "people-with-details"] : ["skip-query"],
+    enabled: !!deal?.id
+  });
+  
+  // Use an effect to update selectedPeopleIds when deal people data is loaded
+  useEffect(() => {
+    if (dealPeopleDetails && dealPeopleDetails.length > 0) {
+      console.log("Loaded deal people:", dealPeopleDetails);
+      const peopleIds = dealPeopleDetails.map((dp: DealPerson) => dp.personId);
+      setSelectedPeopleIds(peopleIds);
+      console.log("Set selectedPeopleIds:", peopleIds);
     }
-  );
+  }, [dealPeopleDetails]);
   
   // Extract the selected people IDs from the dealPeople data
   const [selectedPeopleIds, setSelectedPeopleIds] = useState<number[]>([]);
@@ -93,12 +98,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
     }
   });
   
-  // Update selectedPeopleIds when dealPeopleDetails changes
-  useEffect(() => {
-    if (dealPeopleDetails.length > 0) {
-      setSelectedPeopleIds(dealPeopleDetails.map(dp => dp.personId));
-    }
-  }, [dealPeopleDetails]);
+  // Remove this useEffect since we're now handling it in the onSuccess callback
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
