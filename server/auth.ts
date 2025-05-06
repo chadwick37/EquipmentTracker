@@ -334,11 +334,15 @@ export function setupAuth(app: Express) {
         // Import and use the email service
         const { sendInvitationEmail } = await import('./email');
         
+        // Generate the invitation URL
+        const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+        const inviteUrl = `${baseUrl}/auth?token=${invitation.token}`;
+        
         await sendInvitationEmail({
-          email,
+          to: email,
           inviterName,
-          role: invitation.role,
-          token: invitation.token
+          inviteUrl,
+          role: invitation.role
         });
       } catch (emailError) {
         console.error("Error sending invitation email:", emailError);
