@@ -7,25 +7,53 @@ async function seed() {
 
   // Seed salespersons
   console.log("Adding salespersons...");
-  const [salesperson1] = await db
-    .insert(schema.salespersons)
-    .values({
-      name: "Tom Cook",
-      email: "tom.cook@example.com",
-      role: "Sales Manager",
-      phone: "555-123-4567",
-    })
-    .returning();
+  
+  // Handle duplicates
+  let salesperson1, salesperson2;
 
-  const [salesperson2] = await db
-    .insert(schema.salespersons)
-    .values({
-      name: "Jane Smith",
-      email: "jane.smith@example.com",
-      role: "Sales Representative",
-      phone: "555-234-5678",
-    })
-    .returning();
+  try {
+    [salesperson1] = await db
+      .insert(schema.salespersons)
+      .values({
+        name: "Tom Cook",
+        email: "tom.cook@example.com",
+        role: "Sales Manager",
+        phone: "555-123-4567",
+      })
+      .returning();
+    console.log("Created salesperson:", salesperson1.name);
+  } catch (error) {
+    // Salesperson might already exist, get them
+    const [existingSalesperson] = await db
+      .select()
+      .from(schema.salespersons)
+      .where(schema.salespersons.email.eq("tom.cook@example.com"));
+    
+    salesperson1 = existingSalesperson;
+    console.log("Using existing salesperson:", salesperson1.name);
+  }
+
+  try {
+    [salesperson2] = await db
+      .insert(schema.salespersons)
+      .values({
+        name: "Jane Smith",
+        email: "jane.smith@example.com",
+        role: "Sales Representative",
+        phone: "555-234-5678",
+      })
+      .returning();
+    console.log("Created salesperson:", salesperson2.name);
+  } catch (error) {
+    // Salesperson might already exist, get them
+    const [existingSalesperson] = await db
+      .select()
+      .from(schema.salespersons)
+      .where(schema.salespersons.email.eq("jane.smith@example.com"));
+    
+    salesperson2 = existingSalesperson;
+    console.log("Using existing salesperson:", salesperson2.name);
+  }
 
   // Seed lead sources
   console.log("Adding lead sources...");
@@ -163,23 +191,9 @@ async function seed() {
   console.log("Adding default users...");
   const hashedPassword = await hashPassword("password123");
 
-  // Check if users already exist
-  const existingManagerUser = await db
-    .select()
-    .from(schema.users)
-    .where(({ and, eq }) => and(eq(schema.users.email, "admin@brimcrm.com")))
-    .limit(1);
-
-  const existingSalespersonUser = await db
-    .select()
-    .from(schema.users)
-    .where(({ and, eq }) => and(eq(schema.users.email, "sales@brimcrm.com")))
-    .limit(1);
-
-  // Create manager user if it doesn't exist
-  let managerUser;
-  if (existingManagerUser.length === 0) {
-    [managerUser] = await db
+  try {
+    // Create manager user
+    const [managerUser] = await db
       .insert(schema.users)
       .values({
         email: "admin@brimcrm.com",
@@ -191,14 +205,15 @@ async function seed() {
         salespersonId: salesperson1.id,
       })
       .returning();
-  } else {
-    managerUser = existingManagerUser[0];
+    console.log("Created manager user:", managerUser.email);
+  } catch (error) {
+    // User might already exist, which is fine
+    console.log("Manager user may already exist");
   }
 
-  // Create salesperson user if it doesn't exist
-  let salespersonUser;
-  if (existingSalespersonUser.length === 0) {
-    [salespersonUser] = await db
+  try {
+    // Create salesperson user
+    const [salespersonUser] = await db
       .insert(schema.users)
       .values({
         email: "sales@brimcrm.com",
@@ -210,8 +225,10 @@ async function seed() {
         salespersonId: salesperson2.id,
       })
       .returning();
-  } else {
-    salespersonUser = existingSalespersonUser[0];
+    console.log("Created salesperson user:", salespersonUser.email);
+  } catch (error) {
+    // User might already exist, which is fine
+    console.log("Salesperson user may already exist");
   }
 
   console.log("✅ Database seeded successfully!");
