@@ -13,6 +13,19 @@ export const activityTypeEnum = pgEnum('activity_type', [
   'Email'
 ]);
 
+// User Role Enum
+export const userRoleEnum = pgEnum('user_role', [
+  'salesperson',
+  'manager'
+]);
+
+// User Invitation Status Enum
+export const invitationStatusEnum = pgEnum('invitation_status', [
+  'pending',
+  'accepted',
+  'expired'
+]);
+
 // Salesperson table
 export const salespersons = pgTable("salespersons", {
   id: serial("id").primaryKey(),
@@ -140,6 +153,51 @@ export const insertActivitySchema = createInsertSchema(activities).omit({
   emailSent: true,
 });
 
+// Users table - authenticaton and access control
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  role: userRoleEnum("role").notNull().default("salesperson"),
+  avatarUrl: text("avatar_url"),
+  active: boolean("active").notNull().default(true),
+  lastLogin: timestamp("last_login"),
+  salespersonId: integer("salesperson_id").references(() => salespersons.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastLogin: true,
+});
+
+// User Invitations table - for inviting new users
+export const invitations = pgTable("invitations", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  token: text("token").notNull().unique(),
+  role: userRoleEnum("role").notNull().default("salesperson"),
+  status: invitationStatusEnum("status").notNull().default("pending"),
+  expiresAt: timestamp("expires_at").notNull(),
+  invitedBy: integer("invited_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertInvitationSchema = createInsertSchema(invitations).omit({
+  id: true,
+  token: true,
+  status: true,
+  expiresAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type Salesperson = typeof salespersons.$inferSelect;
 export type InsertSalesperson = z.infer<typeof insertSalespersonSchema>;
@@ -161,6 +219,12 @@ export type InsertTask = z.infer<typeof insertTaskSchema>;
 
 export type Activity = typeof activities.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
+
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Invitation = typeof invitations.$inferSelect;
+export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
 
 // Extended schemas with relationships
 export const personWithDealsSchema = z.object({

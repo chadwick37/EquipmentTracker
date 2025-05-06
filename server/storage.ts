@@ -8,7 +8,9 @@ import {
   Deal, InsertDeal,
   DealPerson, InsertDealPerson,
   Task, InsertTask,
-  Activity, InsertActivity
+  Activity, InsertActivity,
+  User, InsertUser,
+  Invitation, InsertInvitation
 } from "@shared/schema";
 
 export interface IStorage {
@@ -73,6 +75,24 @@ export interface IStorage {
   getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: Salesperson } | undefined>;
   getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: Salesperson }>>;
   markEmailAsSent(id: number): Promise<Activity | undefined>;
+  
+  // User methods
+  getUsers(): Promise<User[]>;
+  getUser(id: number): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: number): Promise<boolean>;
+  updateLastLogin(id: number): Promise<User | undefined>;
+  
+  // Invitation methods
+  getInvitations(): Promise<Invitation[]>;
+  getInvitation(id: number): Promise<Invitation | undefined>;
+  getInvitationByToken(token: string): Promise<Invitation | undefined>;
+  getInvitationByEmail(email: string): Promise<Invitation | undefined>;
+  createInvitation(data: Omit<InsertInvitation, 'token' | 'status' | 'expiresAt'> & { token: string, expiresAt: Date }): Promise<Invitation>;
+  updateInvitationStatus(id: number, status: 'pending' | 'accepted' | 'expired'): Promise<Invitation | undefined>;
+  deleteInvitation(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
