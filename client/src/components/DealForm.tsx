@@ -69,38 +69,40 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
   const { data: allPeople = [] } = useQuery<Person[]>({ queryKey: ["/api/people"] });
   const { data: leadSources = [] } = useQuery<LeadSource[]>({ queryKey: ["/api/lead-sources"] });
   
-  // Get deal people with details for existing deals
-  const { data: dealPeopleDetails = [], isLoading: isLoadingDealPeople } = useQuery<Array<DealPerson & { person: Person }>>({
-    queryKey: deal?.id ? ["/api/deals", deal.id, "people-with-details"] : ["skip-query"],
-    enabled: !!deal?.id
-  });
+  // Direct fetch approach for deal people
+  const [dealPeopleDetails, setDealPeopleDetails] = useState<Array<DealPerson & { person: Person }>>([]);
+  const [isLoadingDealPeople, setIsLoadingDealPeople] = useState(false);
   
-  // Use a dedicated debugging log for API response
+  // Fetch deal people directly to ensure we get the most up-to-date data
   useEffect(() => {
     if (deal?.id) {
-      // Log direct API call result for debugging
+      setIsLoadingDealPeople(true);
       fetch(`/api/deals/${deal.id}/people-with-details`)
         .then(res => res.json())
         .then(data => {
           console.log("API direct fetch result:", data);
+          if (Array.isArray(data)) {
+            setDealPeopleDetails(data);
+            
+            // Update selected people IDs
+            const peopleIds = data.map((dp: DealPerson) => dp.personId);
+            console.log("Setting selectedPeopleIds from API fetch:", peopleIds);
+            setSelectedPeopleIds(peopleIds);
+          } else {
+            console.error("Unexpected data format:", data);
+            setDealPeopleDetails([]);
+            setSelectedPeopleIds([]);
+          }
+          setIsLoadingDealPeople(false);
         })
-        .catch(err => console.error("Error fetching deal people:", err));
+        .catch(err => {
+          console.error("Error fetching deal people:", err);
+          setDealPeopleDetails([]);
+          setSelectedPeopleIds([]);
+          setIsLoadingDealPeople(false);
+        });
     }
   }, [deal?.id]);
-
-  // Use an effect to update selectedPeopleIds when deal people data is loaded
-  useEffect(() => {
-    console.log("Deal people details updated:", dealPeopleDetails);
-    
-    if (dealPeopleDetails && Array.isArray(dealPeopleDetails) && dealPeopleDetails.length > 0) {
-      // Make sure we're working with the correct data structure
-      if (dealPeopleDetails[0]?.personId) {
-        const peopleIds = dealPeopleDetails.map((dp: DealPerson) => dp.personId);
-        setSelectedPeopleIds(peopleIds);
-        console.log("Set selectedPeopleIds from deal people:", peopleIds);
-      }
-    }
-  }, [dealPeopleDetails]);
   
   // Extract the selected people IDs from the dealPeople data
   const [selectedPeopleIds, setSelectedPeopleIds] = useState<number[]>([]);
@@ -156,7 +158,17 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
   };
 
   const handleUpdatePeople = (selectedIds: number[]) => {
+    console.log("DealForm - handleUpdatePeople called with:", selectedIds);
+    
+    // Force form validation and update the people array in the form
     setSelectedPeopleIds(selectedIds);
+    form.setValue("people", selectedIds);
+    
+    // Debug log about associated people
+    setTimeout(() => {
+      const updatedAssociatedPeople = allPeople.filter(person => selectedIds.includes(person.id));
+      console.log("Updated associated people:", updatedAssociatedPeople);
+    }, 0);
   };
 
   const handleSetPrimary = (personId: number) => {
@@ -415,38 +427,30 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
             </div>
           ) : (
             <div className="space-y-3">
-              {/* For existing deals with details loaded */}
-              {dealPeopleDetails.length > 0 && 
-                dealPeopleDetails.map((dealPerson) => {
+              {/* Use associated people with enhanced handling */}
+              {selectedPeopleIds.length > 0 && 
+                associatedPeople.map((person) => {
                   // Skip if person data is missing
-                  if (!dealPerson?.person?.id) return null;
+                  if (!person?.id) return null;
+                  
+                  // Check if this person has primary status in dealPeopleDetails
+                  const isPrimary = dealPeopleDetails.some(
+                    dp => dp.personId === person.id && dp.isPrimary
+                  );
                   
                   return (
                     <PersonCard 
-                      key={`deal-person-${dealPerson.personId}`}
-                      person={dealPerson.person}
-                      isPrimary={dealPerson.isPrimary}
+                      key={`person-${person.id}`}
+                      person={person}
+                      isPrimary={isPrimary}
                       onSetAsPrimary={
-                        !dealPerson.isPrimary 
-                          ? () => handleSetPrimary(dealPerson.personId)
+                        !isPrimary && deal?.id
+                          ? () => handleSetPrimary(person.id)
                           : undefined
                       }
                     />
                   );
                 })
-              }
-              
-              {/* For new deals or when details haven't loaded yet */}
-              {dealPeopleDetails.length === 0 && 
-                associatedPeople.map((person) => (
-                  person?.id ? (
-                    <PersonCard 
-                      key={`person-${person.id}`}
-                      person={person}
-                      isPrimary={false}
-                    />
-                  ) : null
-                ))
               }
             </div>
           )}

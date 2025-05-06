@@ -79,42 +79,55 @@ export default function Deals() {
       const result = await apiRequest("PUT", `/api/deals/${id}`, dealData);
       console.log("Update deal result:", result);
       
-      // Now handle people associations if there are any
-      if (peopleIds.length > 0) {
-        console.log("Updating people associations for deal:", id, "with people:", peopleIds);
-        
+      // Process people associations separately to ensure they're correctly updated
+      try {
         // Get existing people to find which ones to add/remove
         const existingPeopleRes = await fetch(`/api/deals/${id}/people-with-details`);
         const existingPeople = await existingPeopleRes.json();
-        const existingPeopleIds = existingPeople.map((dp: any) => dp.personId);
+        const existingPeopleIds = Array.isArray(existingPeople) 
+          ? existingPeople.map((dp: any) => dp.personId) 
+          : [];
         
         console.log("Existing people IDs:", existingPeopleIds);
         console.log("New people IDs:", peopleIds);
         
-        // Add new associations
-        for (const personId of peopleIds) {
-          if (!existingPeopleIds.includes(personId)) {
-            console.log("Adding person to deal:", personId);
-            await apiRequest("POST", `/api/deals/${id}/people`, { personId });
+        // Handle people associations in sequence to avoid race conditions
+        const updatePeopleAssociations = async () => {
+          // Remove old associations first
+          for (const personId of existingPeopleIds) {
+            if (!peopleIds.includes(personId)) {
+              console.log("Removing person from deal:", personId);
+              await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+            }
           }
-        }
+          
+          // Add new associations
+          for (const personId of peopleIds) {
+            if (!existingPeopleIds.includes(personId)) {
+              console.log("Adding person to deal:", personId);
+              await apiRequest("POST", `/api/deals/${id}/people`, { personId });
+            }
+          }
+          
+          // If there's at least one person and no primary contact, set the first as primary
+          if (peopleIds.length > 0) {
+            // Re-fetch current people to check primary status after updates
+            const updatedPeopleRes = await fetch(`/api/deals/${id}/people-with-details`);
+            const updatedPeople = await updatedPeopleRes.json();
+            const hasPrimary = Array.isArray(updatedPeople) && 
+              updatedPeople.some((dp: any) => dp.isPrimary && peopleIds.includes(dp.personId));
+            
+            if (!hasPrimary) {
+              console.log("Setting primary person:", peopleIds[0]);
+              await apiRequest("POST", `/api/deals/${id}/people/${peopleIds[0]}/set-primary`);
+            }
+          }
+        };
         
-        // Remove old associations
-        for (const personId of existingPeopleIds) {
-          if (!peopleIds.includes(personId)) {
-            console.log("Removing person from deal:", personId);
-            await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
-          }
-        }
-        
-        // If there's at least one person and no primary contact, set the first as primary
-        if (peopleIds.length > 0) {
-          const hasPrimary = existingPeople.some((dp: any) => dp.isPrimary && peopleIds.includes(dp.personId));
-          if (!hasPrimary) {
-            console.log("Setting primary person:", peopleIds[0]);
-            await apiRequest("POST", `/api/deals/${id}/people/${peopleIds[0]}/set-primary`);
-          }
-        }
+        // Execute people association updates
+        await updatePeopleAssociations();
+      } catch (peopleError) {
+        console.error("Error updating people associations:", peopleError);
       }
       
       // Invalidate related queries to refresh data
