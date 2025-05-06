@@ -361,22 +361,24 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
 
       <div className="lg:col-span-1">
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
               <h3 className="text-lg font-medium">People</h3>
             </div>
             
-            <PersonSearchDialog 
-              selectedPeople={selectedPeopleIds} 
-              onSelect={handleUpdatePeople} 
-              trigger={
-                <Button variant="outline" size="sm">
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Add Person
-                </Button>
-              }
-            />
+            <div className="z-10">
+              <PersonSearchDialog 
+                selectedPeople={selectedPeopleIds} 
+                onSelect={handleUpdatePeople} 
+                trigger={
+                  <Button variant="outline" size="sm" className="whitespace-nowrap">
+                    <UserPlus className="mr-2 h-4 w-4" />
+                    Add Person
+                  </Button>
+                }
+              />
+            </div>
           </div>
 
           {isLoadingDealPeople ? (
