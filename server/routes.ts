@@ -303,10 +303,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const data = insertDealSchema.partial().parse(req.body);
+      const people = req.body.people;
+      
+      // Update the deal first
       const deal = await storage.updateDeal(id, data);
       
       if (!deal) {
         return res.status(404).json({ message: "Deal not found" });
+      }
+      
+      // If people were provided, update the deal-person relationships
+      if (people && Array.isArray(people)) {
+        // Get existing people associated with this deal
+        const existingPeople = await storage.getDealPeople(id);
+        const existingPeopleIds = existingPeople.map(dp => dp.personId);
+        
+        // Remove people no longer associated
+        for (const existingPersonId of existingPeopleIds) {
+          if (!people.includes(existingPersonId)) {
+            await storage.removePersonFromDeal(id, existingPersonId);
+          }
+        }
+        
+        // Add newly associated people
+        for (const personId of people) {
+          if (!existingPeopleIds.includes(personId)) {
+            // Check if there are any existing people
+            const isPrimary = existingPeople.length === 0;
+            await storage.addPersonToDeal({
+              dealId: id,
+              personId,
+              isPrimary
+            });
+          }
+        }
       }
       
       res.json(deal);

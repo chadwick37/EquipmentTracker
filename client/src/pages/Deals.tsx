@@ -14,7 +14,9 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogTitle,
   DialogTrigger,
+  DialogDescription
 } from "@/components/ui/dialog";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import { formatCurrency, formatDate, getStageBackgroundColor, getTypeColor } from "@/lib/utils";
@@ -22,9 +24,13 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import DealForm from "@/components/DealForm";
 import { Deal } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Deals() {
   const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState<{[key: number]: boolean}>({});
+  const { toast } = useToast();
   
   const { data: deals, isLoading } = useQuery({
     queryKey: ["/api/deals"],
@@ -35,15 +41,52 @@ export default function Deals() {
   });
   
   const handleCreateDeal = async (data: any) => {
-    await apiRequest("POST", "/api/deals", data);
-    queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+    try {
+      await apiRequest("POST", "/api/deals", data);
+      queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+      
+      // Close the dialog
+      setOpen(false);
+      
+      // Show success toast
+      toast({
+        title: "Deal created",
+        description: "The deal has been successfully created.",
+        variant: "default",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create the deal. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   
   const handleUpdateDeal = async (id: number, data: any) => {
-    await apiRequest("PUT", `/api/deals/${id}`, data);
-    queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+    try {
+      await apiRequest("PUT", `/api/deals/${id}`, data);
+      queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/deals", id, "people-with-details"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+      
+      // Close the dialog
+      setEditDialogOpen(prev => ({...prev, [id]: false}));
+      
+      // Show success toast
+      toast({
+        title: "Deal updated",
+        description: "The deal has been successfully updated.",
+        variant: "default",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update the deal. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   
   // Filter deals by search term
@@ -84,7 +127,7 @@ export default function Deals() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">Deals</h1>
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="flex items-center gap-2">
               <PlusIcon className="h-4 w-4" />
@@ -92,6 +135,8 @@ export default function Deals() {
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[600px]">
+            <DialogTitle>Add New Deal</DialogTitle>
+            <DialogDescription>Fill in the details to create a new deal</DialogDescription>
             <DealForm onSubmit={handleCreateDeal} salespersons={salespersons || []} />
           </DialogContent>
         </Dialog>
@@ -155,13 +200,18 @@ export default function Deals() {
                       <TableCell>{formatDate(deal.createdAt)}</TableCell>
                       <TableCell>{formatDate(deal.updatedAt)}</TableCell>
                       <TableCell>
-                        <Dialog>
+                        <Dialog 
+                          open={editDialogOpen[deal.id]} 
+                          onOpenChange={(open) => setEditDialogOpen(prev => ({...prev, [deal.id]: open}))}
+                        >
                           <DialogTrigger asChild>
                             <Button variant="ghost" size="sm">
                               Edit
                             </Button>
                           </DialogTrigger>
                           <DialogContent className="sm:max-w-[600px]">
+                            <DialogTitle>Edit Deal</DialogTitle>
+                            <DialogDescription>Update deal information and manage associated people</DialogDescription>
                             <DealForm 
                               deal={deal} 
                               onSubmit={(data) => handleUpdateDeal(deal.id, data)} 
