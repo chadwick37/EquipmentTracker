@@ -479,6 +479,88 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return updatedActivity;
   }
+  
+  // User methods
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(schema.users);
+  }
+
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+    return user;
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(schema.users).values(user).returning();
+    return newUser;
+  }
+
+  async updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(schema.users)
+      .set(user)
+      .where(eq(schema.users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    const result = await db.delete(schema.users).where(eq(schema.users.id, id));
+    return !!result;
+  }
+
+  async updateLastLogin(id: number): Promise<User | undefined> {
+    const [user] = await db
+      .update(schema.users)
+      .set({ lastLogin: new Date() })
+      .where(eq(schema.users.id, id))
+      .returning();
+    return user;
+  }
+  
+  // Invitation methods
+  async getInvitations(): Promise<Invitation[]> {
+    return await db.select().from(schema.invitations);
+  }
+
+  async getInvitation(id: number): Promise<Invitation | undefined> {
+    const [invitation] = await db.select().from(schema.invitations).where(eq(schema.invitations.id, id));
+    return invitation;
+  }
+
+  async getInvitationByToken(token: string): Promise<Invitation | undefined> {
+    const [invitation] = await db.select().from(schema.invitations).where(eq(schema.invitations.token, token));
+    return invitation;
+  }
+
+  async getInvitationByEmail(email: string): Promise<Invitation | undefined> {
+    const [invitation] = await db.select().from(schema.invitations).where(eq(schema.invitations.email, email));
+    return invitation;
+  }
+
+  async createInvitation(data: Omit<InsertInvitation, 'token' | 'status' | 'expiresAt'> & { token: string, expiresAt: Date }): Promise<Invitation> {
+    const [invitation] = await db.insert(schema.invitations).values(data).returning();
+    return invitation;
+  }
+
+  async updateInvitationStatus(id: number, status: 'pending' | 'accepted' | 'expired'): Promise<Invitation | undefined> {
+    const [invitation] = await db
+      .update(schema.invitations)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(schema.invitations.id, id))
+      .returning();
+    return invitation;
+  }
+
+  async deleteInvitation(id: number): Promise<boolean> {
+    const result = await db.delete(schema.invitations).where(eq(schema.invitations.id, id));
+    return !!result;
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { 
@@ -11,8 +11,61 @@ import {
   insertActivitySchema
 } from "@shared/schema";
 import { z } from "zod";
+import { setupAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication
+  const { isAuthenticated, isManager } = setupAuth(app);
+  
+  // Invitation validation route (public)
+  app.get("/api/invitations/validate/:token", async (req, res) => {
+    try {
+      const token = req.params.token;
+      const invitation = await storage.getInvitationByToken(token);
+      
+      if (!invitation) {
+        return res.status(404).json({ valid: false, message: "Invitation not found" });
+      }
+      
+      if (invitation.status !== "pending") {
+        return res.status(400).json({ 
+          valid: false, 
+          message: invitation.status === "accepted" 
+            ? "Invitation has already been used" 
+            : "Invitation has expired" 
+        });
+      }
+      
+      if (new Date() > invitation.expiresAt) {
+        await storage.updateInvitationStatus(invitation.id, "expired");
+        return res.status(400).json({ valid: false, message: "Invitation has expired" });
+      }
+      
+      res.json({ 
+        valid: true, 
+        email: invitation.email,
+        role: invitation.role
+      });
+    } catch (error) {
+      console.error("Invitation validation error:", error);
+      res.status(500).json({ valid: false, message: "Error validating invitation" });
+    }
+  });
+  
+  // Protect all API routes except auth routes
+  app.use("/api", (req: Request, res: Response, next: NextFunction) => {
+    // Allow auth routes without authentication
+    if (req.path.startsWith("/auth/") || req.path === "/auth") {
+      return next();
+    }
+    
+    // Allow invitation validation without authentication
+    if (req.path.startsWith("/invitations/validate/")) {
+      return next();
+    }
+    
+    isAuthenticated(req, res, next);
+  });
   // Salesperson routes
   app.get("/api/salespersons", async (req, res) => {
     const salespersons = await storage.getSalespersons();

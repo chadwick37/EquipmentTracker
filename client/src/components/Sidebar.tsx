@@ -1,5 +1,4 @@
 import { useLocation, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import {
   HomeIcon,
@@ -8,31 +7,42 @@ import {
   ChartBarIcon,
   Heading6,
   LayoutListIcon,
+  LogOutIcon,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
+// Navigation items
 const navigation = [
   { name: "Dashboard", href: "/", icon: HomeIcon },
   { name: "People", href: "/people", icon: UsersIcon },
   { name: "Deals", href: "/deals", icon: Store },
   { name: "Pipeline", href: "/pipeline", icon: LayoutListIcon },
   { name: "Reports", href: "/reports", icon: ChartBarIcon },
-  { name: "Settings", href: "/settings", icon: Heading6 },
+  { name: "Settings", href: "/settings", icon: Heading6, requireManager: true },
 ];
-
-interface SalespersonData {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-  phone?: string;
-  avatarUrl?: string;
-}
 
 export default function Sidebar() {
   const [location] = useLocation();
-  const { data: currentUser } = useQuery<SalespersonData>({
-    queryKey: ["/api/salespersons/1"],
+  const { user, logoutMutation } = useAuth();
+
+  // Filter navigation items based on user role
+  const filteredNavigation = navigation.filter(item => {
+    if (item.requireManager) {
+      return user?.role === "manager";
+    }
+    return true;
   });
 
   return (
@@ -47,7 +57,7 @@ export default function Sidebar() {
         </div>
       </div>
       <nav className="mt-2 flex-1">
-        {navigation.map((item) => {
+        {filteredNavigation.map((item) => {
           const Icon = item.icon;
           return (
             <Link key={item.name} href={item.href}>
@@ -67,19 +77,56 @@ export default function Sidebar() {
         })}
       </nav>
       
-      {currentUser && (
+      {user ? (
         <div className="p-4 border-t border-gray-200">
-          <div className="flex items-center">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={currentUser.avatarUrl || ""} alt={currentUser.name} />
-              <AvatarFallback>
-                {currentUser.name.split(" ").map((n: string) => n[0]).join("").toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-700">{currentUser.name}</p>
-              <p className="text-xs text-gray-500">{currentUser.role}</p>
-            </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="w-full flex items-center justify-start p-2 hover:bg-gray-100 rounded-md">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.avatarUrl} alt={`${user.firstName} ${user.lastName}`} />
+                  <AvatarFallback>
+                    {user.firstName[0]}{user.lastName[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="ml-3 text-left">
+                  <p className="text-sm font-medium text-gray-700">{user.firstName} {user.lastName}</p>
+                  <p className="text-xs text-gray-500 capitalize">{user.role}</p>
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <Link href="/settings">
+                  Profile Settings
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => logoutMutation.mutate()}
+                disabled={logoutMutation.isPending}
+                className="text-red-600 focus:text-red-600"
+              >
+                {logoutMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Logging out...
+                  </>
+                ) : (
+                  <>
+                    <LogOutIcon className="mr-2 h-4 w-4" />
+                    Logout
+                  </>
+                )}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : (
+        <div className="p-4 border-t border-gray-200">
+          <div className="flex items-center text-yellow-600">
+            <AlertCircle className="h-4 w-4 mr-2" />
+            <span className="text-xs">Not logged in</span>
           </div>
         </div>
       )}

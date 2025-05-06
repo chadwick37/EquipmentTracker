@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import PersonForm from "@/components/PersonForm";
 import DealForm from "@/components/DealForm";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,9 +23,16 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
+  const { user } = useAuth();
   const { data: salespersons = [] } = useQuery({
     queryKey: ["/api/salespersons"],
+    enabled: !!user, // Only run query if user is authenticated
   });
+
+  // If the current route is /auth, render children without the layout
+  if (location === "/auth") {
+    return <>{children}</>;
+  }
 
   // Get page title based on current path
   const getPageTitle = () => {
@@ -70,59 +78,63 @@ export default function Layout({ children }: LayoutProps) {
               {getPageTitle()}
             </h1>
             <div className="flex items-center space-x-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button className="flex items-center text-sm rounded-md bg-primary text-white hover:bg-blue-600" size="icon">
-                    <PlusIcon className="h-5 w-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        New Person
-                      </DropdownMenuItem>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[600px]">
-                      <PersonForm
-                        onSubmit={handleCreatePerson}
-                        salespersons={salespersons}
-                      />
-                    </DialogContent>
-                  </Dialog>
+              {user && (
+                <>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button className="flex items-center text-sm rounded-md bg-primary text-white hover:bg-blue-600" size="icon">
+                        <PlusIcon className="h-5 w-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                            New Person
+                          </DropdownMenuItem>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[600px]">
+                          <PersonForm
+                            onSubmit={handleCreatePerson}
+                            salespersons={salespersons}
+                          />
+                        </DialogContent>
+                      </Dialog>
+                      
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                            New Deal
+                          </DropdownMenuItem>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[600px]">
+                          <DealForm
+                            onSubmit={handleCreateDeal}
+                            salespersons={salespersons}
+                          />
+                        </DialogContent>
+                      </Dialog>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        New Deal
-                      </DropdownMenuItem>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[600px]">
-                      <DealForm
-                        onSubmit={handleCreateDeal}
-                        salespersons={salespersons}
-                      />
-                    </DialogContent>
-                  </Dialog>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              
-              <Button variant="ghost" size="icon">
-                <BellIcon className="h-6 w-6" />
-              </Button>
-              
-              <Button variant="ghost" size="icon">
-                <FolderPlusIcon className="h-6 w-6" />
-              </Button>
-              
-              <div className="relative">
-                <SearchIcon className="h-5 w-5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
-                <Input
-                  type="text"
-                  placeholder="Search..."
-                  className="w-64 pl-10 pr-3 py-2 text-sm"
-                />
-              </div>
+                  <Button variant="ghost" size="icon">
+                    <BellIcon className="h-6 w-6" />
+                  </Button>
+                  
+                  <Button variant="ghost" size="icon">
+                    <FolderPlusIcon className="h-6 w-6" />
+                  </Button>
+                  
+                  <div className="relative">
+                    <SearchIcon className="h-5 w-5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
+                    <Input
+                      type="text"
+                      placeholder="Search..."
+                      className="w-64 pl-10 pr-3 py-2 text-sm"
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </header>
