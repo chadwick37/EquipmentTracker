@@ -70,7 +70,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
   const { data: leadSources = [] } = useQuery<LeadSource[]>({ queryKey: ["/api/lead-sources"] });
   
   // Get deal people with details for existing deals
-  const { data: dealPeopleDetails = [] } = useQuery<Array<DealPerson & { person: Person }>>(
+  const { data: dealPeopleDetails = [], isLoading: isLoadingDealPeople } = useQuery<Array<DealPerson & { person: Person }>>(
     deal ? { 
       queryKey: ["/api/deals", deal.id, "people-with-details"],
       enabled: !!deal?.id
@@ -381,7 +381,14 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
             />
           </div>
 
-          {selectedPeopleIds.length === 0 ? (
+          {isLoadingDealPeople ? (
+            <div className="bg-slate-50 rounded-lg p-6 text-center text-muted-foreground border">
+              <div className="animate-pulse flex flex-col items-center">
+                <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground opacity-50" />
+                <p>Loading associated people...</p>
+              </div>
+            </div>
+          ) : selectedPeopleIds.length === 0 ? (
             <div className="bg-slate-50 rounded-lg p-6 text-center text-muted-foreground border border-dashed">
               <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
               <p>No people associated with this deal yet.</p>
@@ -389,10 +396,15 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
             </div>
           ) : (
             <div className="space-y-3">
-              {dealPeopleDetails.length > 0 
-                ? dealPeopleDetails.map((dealPerson) => (
+              {/* For existing deals with details loaded */}
+              {dealPeopleDetails.length > 0 && 
+                dealPeopleDetails.map((dealPerson) => {
+                  // Skip if person data is missing
+                  if (!dealPerson?.person?.id) return null;
+                  
+                  return (
                     <PersonCard 
-                      key={dealPerson.personId}
+                      key={`deal-person-${dealPerson.personId}`}
                       person={dealPerson.person}
                       isPrimary={dealPerson.isPrimary}
                       onSetAsPrimary={
@@ -401,14 +413,21 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
                           : undefined
                       }
                     />
-                  ))
-                : associatedPeople.map((person) => (
+                  );
+                })
+              }
+              
+              {/* For new deals or when details haven't loaded yet */}
+              {dealPeopleDetails.length === 0 && 
+                associatedPeople.map((person) => (
+                  person?.id ? (
                     <PersonCard 
-                      key={person.id}
+                      key={`person-${person.id}`}
                       person={person}
                       isPrimary={false}
                     />
-                  ))
+                  ) : null
+                ))
               }
             </div>
           )}
