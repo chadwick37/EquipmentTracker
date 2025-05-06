@@ -41,10 +41,16 @@ export default function PersonSearchDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   
+  // Debug logs for selected people
+  useEffect(() => {
+    console.log("PersonSearchDialog - selectedPeople prop:", selectedPeople);
+  }, [selectedPeople]);
+  
   // Load selected people when dialog opens
   useEffect(() => {
     if (open) {
-      setSelected(selectedPeople || []);
+      console.log("Dialog opened, setting selected to:", selectedPeople);
+      setSelected(Array.isArray(selectedPeople) ? selectedPeople : []);
     }
   }, [open, selectedPeople]);
 
@@ -65,14 +71,18 @@ export default function PersonSearchDialog({
   });
 
   const handleToggleSelect = (id: number) => {
-    setSelected(current => 
-      current.includes(id)
+    console.log("Toggling selection for person ID:", id);
+    setSelected(current => {
+      const newSelection = current.includes(id)
         ? current.filter(personId => personId !== id)
-        : [...current, id]
-    );
+        : [...current, id];
+      console.log("Updated selection:", newSelection);
+      return newSelection;
+    });
   };
 
   const handleSave = () => {
+    console.log("PersonSearchDialog - Saving selection:", selected);
     onSelect(selected);
     setOpen(false);
   };

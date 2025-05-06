@@ -68,9 +68,54 @@ export default function Deals() {
     try {
       console.log("Updating deal with ID:", id, "and data:", data);
       
-      // Make the API request to update the deal
-      const result = await apiRequest("PUT", `/api/deals/${id}`, data);
-      console.log("Update result:", result);
+      // Extract people IDs from data for separate processing
+      const peopleIds = Array.isArray(data.people) ? data.people : [];
+      
+      // Make the API request to update the deal (without people data)
+      const dealData = { ...data };
+      delete dealData.people; // Remove people from main deal data
+      
+      // Update the deal first
+      const result = await apiRequest("PUT", `/api/deals/${id}`, dealData);
+      console.log("Update deal result:", result);
+      
+      // Now handle people associations if there are any
+      if (peopleIds.length > 0) {
+        console.log("Updating people associations for deal:", id, "with people:", peopleIds);
+        
+        // Get existing people to find which ones to add/remove
+        const existingPeopleRes = await fetch(`/api/deals/${id}/people-with-details`);
+        const existingPeople = await existingPeopleRes.json();
+        const existingPeopleIds = existingPeople.map((dp: any) => dp.personId);
+        
+        console.log("Existing people IDs:", existingPeopleIds);
+        console.log("New people IDs:", peopleIds);
+        
+        // Add new associations
+        for (const personId of peopleIds) {
+          if (!existingPeopleIds.includes(personId)) {
+            console.log("Adding person to deal:", personId);
+            await apiRequest("POST", `/api/deals/${id}/people`, { personId });
+          }
+        }
+        
+        // Remove old associations
+        for (const personId of existingPeopleIds) {
+          if (!peopleIds.includes(personId)) {
+            console.log("Removing person from deal:", personId);
+            await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+          }
+        }
+        
+        // If there's at least one person and no primary contact, set the first as primary
+        if (peopleIds.length > 0) {
+          const hasPrimary = existingPeople.some((dp: any) => dp.isPrimary && peopleIds.includes(dp.personId));
+          if (!hasPrimary) {
+            console.log("Setting primary person:", peopleIds[0]);
+            await apiRequest("POST", `/api/deals/${id}/people/${peopleIds[0]}/set-primary`);
+          }
+        }
+      }
       
       // Invalidate related queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/deals"] });

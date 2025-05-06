@@ -75,13 +75,30 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
     enabled: !!deal?.id
   });
   
+  // Use a dedicated debugging log for API response
+  useEffect(() => {
+    if (deal?.id) {
+      // Log direct API call result for debugging
+      fetch(`/api/deals/${deal.id}/people-with-details`)
+        .then(res => res.json())
+        .then(data => {
+          console.log("API direct fetch result:", data);
+        })
+        .catch(err => console.error("Error fetching deal people:", err));
+    }
+  }, [deal?.id]);
+
   // Use an effect to update selectedPeopleIds when deal people data is loaded
   useEffect(() => {
-    if (dealPeopleDetails && dealPeopleDetails.length > 0) {
-      console.log("Loaded deal people:", dealPeopleDetails);
-      const peopleIds = dealPeopleDetails.map((dp: DealPerson) => dp.personId);
-      setSelectedPeopleIds(peopleIds);
-      console.log("Set selectedPeopleIds:", peopleIds);
+    console.log("Deal people details updated:", dealPeopleDetails);
+    
+    if (dealPeopleDetails && Array.isArray(dealPeopleDetails) && dealPeopleDetails.length > 0) {
+      // Make sure we're working with the correct data structure
+      if (dealPeopleDetails[0]?.personId) {
+        const peopleIds = dealPeopleDetails.map((dp: DealPerson) => dp.personId);
+        setSelectedPeopleIds(peopleIds);
+        console.log("Set selectedPeopleIds from deal people:", peopleIds);
+      }
     }
   }, [dealPeopleDetails]);
   
