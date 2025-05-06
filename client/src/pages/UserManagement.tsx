@@ -1,0 +1,295 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { User } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { CalendarIcon, CheckIcon, ClockIcon, MailIcon, XIcon } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+
+// Form schema for invitations
+const invitationSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address" }),
+  role: z.enum(["manager", "salesperson"], {
+    required_error: "Please select a role",
+  }),
+});
+
+// Invitation type
+interface Invitation {
+  id: number;
+  email: string;
+  role: "manager" | "salesperson";
+  status: "pending" | "accepted" | "expired";
+  invitedBy: number;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export default function UserManagement() {
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Query users
+  const { data: users = [], isLoading: isLoadingUsers } = useQuery<User[]>({
+    queryKey: ["/api/users"],
+  });
+
+  // Query invitations
+  const { data: invitations = [], isLoading: isLoadingInvitations } = useQuery<Invitation[]>({
+    queryKey: ["/api/invitations"],
+  });
+
+  // Invitation form
+  const form = useForm<z.infer<typeof invitationSchema>>({
+    resolver: zodResolver(invitationSchema),
+    defaultValues: {
+      email: "",
+      role: "salesperson",
+    },
+  });
+
+  // Create invitation mutation
+  const createInvitationMutation = useMutation({
+    mutationFn: async (values: z.infer<typeof invitationSchema>) => {
+      const res = await apiRequest("POST", "/api/invitations", values);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
+      form.reset();
+      setIsInviteDialogOpen(false);
+      toast({
+        title: "Invitation sent",
+        description: "The user will receive an email with instructions to join.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to send invitation",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle invitation form submit
+  const onSubmit = (values: z.infer<typeof invitationSchema>) => {
+    createInvitationMutation.mutate(values);
+  };
+
+  // Function to get the status badge style
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "pending":
+        return (
+          <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 flex items-center">
+            <ClockIcon className="h-3 w-3 mr-1" />
+            Pending
+          </Badge>
+        );
+      case "accepted":
+        return (
+          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 flex items-center">
+            <CheckIcon className="h-3 w-3 mr-1" />
+            Accepted
+          </Badge>
+        );
+      case "expired":
+        return (
+          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200 flex items-center">
+            <XIcon className="h-3 w-3 mr-1" />
+            Expired
+          </Badge>
+        );
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  return (
+    <Tabs defaultValue="users" className="space-y-6">
+      <div className="flex justify-between items-center">
+        <TabsList>
+          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="invitations">Invitations</TabsTrigger>
+        </TabsList>
+
+        <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <MailIcon className="h-4 w-4 mr-2" />
+              Invite User
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Invite a new user</DialogTitle>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input placeholder="user@example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Role</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a role" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="salesperson">Salesperson</SelectItem>
+                          <SelectItem value="manager">Manager</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsInviteDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={createInvitationMutation.isPending}
+                  >
+                    {createInvitationMutation.isPending ? "Sending..." : "Send Invitation"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <TabsContent value="users" className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>User Management</CardTitle>
+            <CardDescription>Manage access to your BRIM CRM platform</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingUsers ? (
+              <div className="text-center py-4">Loading users...</div>
+            ) : (
+              <div className="space-y-2">
+                {users.length === 0 ? (
+                  <div className="text-center py-4 text-muted-foreground">No users found</div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {users.map((user) => (
+                      <Card key={user.id} className="overflow-hidden">
+                        <CardContent className="p-0">
+                          <div className="flex items-center p-4">
+                            <Avatar className="h-10 w-10 mr-4">
+                              <AvatarImage src={user.avatarUrl} />
+                              <AvatarFallback>
+                                {user.firstName.charAt(0)}{user.lastName.charAt(0)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <div className="font-medium">{user.firstName} {user.lastName}</div>
+                              <div className="text-sm text-muted-foreground">{user.email}</div>
+                            </div>
+                            <Badge 
+                              variant={user.role === "manager" ? "default" : "secondary"}
+                              className="ml-2 capitalize"
+                            >
+                              {user.role}
+                            </Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="invitations" className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Invitations</CardTitle>
+            <CardDescription>Track and manage your sent invitations</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingInvitations ? (
+              <div className="text-center py-4">Loading invitations...</div>
+            ) : (
+              <div className="space-y-2">
+                {invitations.length === 0 ? (
+                  <div className="text-center py-4 text-muted-foreground">No invitations found</div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {invitations.map((invitation) => (
+                      <Card key={invitation.id} className="overflow-hidden">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center">
+                              <MailIcon className="h-4 w-4 mr-2 text-muted-foreground" />
+                              <span className="font-medium">{invitation.email}</span>
+                            </div>
+                            {getStatusBadge(invitation.status)}
+                          </div>
+                          <div className="text-sm text-muted-foreground flex items-center mt-1">
+                            <span className="capitalize">{invitation.role}</span>
+                            <span className="mx-2">•</span>
+                            <CalendarIcon className="h-3 w-3 mr-1" />
+                            <span>
+                              {invitation.status === "pending"
+                                ? `Expires ${formatDistanceToNow(new Date(invitation.expiresAt), { addSuffix: true })}`
+                                : `Created ${formatDistanceToNow(new Date(invitation.createdAt), { addSuffix: true })}`}
+                            </span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>
+  );
+}

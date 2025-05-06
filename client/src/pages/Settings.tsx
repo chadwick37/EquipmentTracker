@@ -12,10 +12,13 @@ import { Salesperson } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
 import { Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import UserManagement from "./UserManagement";
 
 export default function Settings() {
   const { toast } = useToast();
   const [isUpdating, setIsUpdating] = useState(false);
+  const { user } = useAuth();
 
   const { data: currentUser, isLoading } = useQuery({
     queryKey: ["/api/salespersons/1"],

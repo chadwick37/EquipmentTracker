@@ -9,17 +9,9 @@ import { User } from "@shared/schema";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 
-// PostgreSQL session store
 const PostgresSessionStore = connectPg(session);
 
-// Set up the Express session store
-const sessionStore = new PostgresSessionStore({
-  pool,
-  tableName: 'user_sessions', // This is the default table name
-  createTableIfMissing: true
-});
-
-// Declare our extended Express User interface
+// Extend Express.User type to match our schema
 declare global {
   namespace Express {
     interface User {
@@ -29,14 +21,14 @@ declare global {
       lastName: string;
       role: "salesperson" | "manager";
       active: boolean;
+      lastLogin?: Date;
       salespersonId?: number;
       avatarUrl?: string;
-      lastLogin?: Date;
     }
   }
 }
 
-// Convert scrypt callback to a Promise
+// Promisify scrypt
 const scryptAsync = promisify(scrypt);
 
 /**
@@ -62,64 +54,68 @@ export async function comparePasswords(supplied: string, stored: string): Promis
  * Set up authentication for the Express app
  */
 export function setupAuth(app: Express) {
-  // Set up session configuration
+  // Configure session
   const sessionSettings: session.SessionOptions = {
-    store: sessionStore,
-    secret: process.env.SESSION_SECRET || 'brim-crm-session-secret',
+    store: new PostgresSessionStore({
+      pool,
+      tableName: "sessions",
+      createTableIfMissing: true
+    }),
+    secret: process.env.SESSION_SECRET || 'brim-crm-secret',
     resave: false,
     saveUninitialized: false,
     cookie: {
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true,
-    },
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production'
+    }
   };
 
-  // Set up sessions and passport
-  app.set("trust proxy", 1);
   app.use(session(sessionSettings));
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Set up the local strategy
-  passport.use(
-    new LocalStrategy(
-      {
-        usernameField: "email", // Use email instead of username
-        passwordField: "password",
-      },
-      async (email, password, done) => {
-        try {
-          // Find the user
-          const user = await storage.getUserByEmail(email);
-          
-          // If user doesn't exist or password doesn't match
-          if (!user || !(await comparePasswords(password, user.passwordHash))) {
-            return done(null, false, { message: "Invalid email or password" });
-          }
-          
-          // If user is inactive
-          if (!user.active) {
-            return done(null, false, { message: "Account is inactive" });
-          }
-
-          // Update last login time
-          await storage.updateLastLogin(user.id);
-          
-          // Success - return the user
-          return done(null, user);
-        } catch (err) {
-          done(err);
+  // Setup authentication strategy
+  passport.use(new LocalStrategy(
+    {
+      usernameField: 'email',
+      passwordField: 'password'
+    },
+    async (email, password, done) => {
+      try {
+        // Find the user by email
+        const user = await storage.getUserByEmail(email);
+        
+        // If user not found or inactive
+        if (!user || !user.active) {
+          return done(null, false, { message: 'Invalid email or password' });
         }
+        
+        // Check password
+        const isValid = await comparePasswords(password, user.passwordHash);
+        if (!isValid) {
+          return done(null, false, { message: 'Invalid email or password' });
+        }
+        
+        // Update last login time
+        await storage.updateLastLogin(user.id);
+        
+        // Return user without password hash
+        const { passwordHash, ...userWithoutPassword } = user;
+        return done(null, userWithoutPassword as Express.User);
+      } catch (err) {
+        return done(err);
       }
-    )
-  );
+    }
+  ));
 
-  // Serialization functions for sessions
+  // Serialize user to session
   passport.serializeUser((user, done) => {
     done(null, user.id);
   });
 
+  // Deserialize user from session
   passport.deserializeUser(async (id: number, done) => {
     try {
       const user = await storage.getUser(id);
@@ -127,19 +123,14 @@ export function setupAuth(app: Express) {
         return done(null, false);
       }
       
-      // Only allow active users
-      if (!user.active) {
-        return done(null, false);
-      }
-      
-      done(null, user);
+      const { passwordHash, ...userWithoutPassword } = user;
+      done(null, userWithoutPassword as Express.User);
     } catch (err) {
       done(err);
     }
   });
 
-  // Auth helper middleware
-  // Check if a user is authenticated
+  // Authentication middleware
   const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
     if (req.isAuthenticated()) {
       return next();
@@ -147,80 +138,83 @@ export function setupAuth(app: Express) {
     res.status(401).json({ message: "Unauthorized" });
   };
 
-  // Check if a user is a manager
+  // Manager role middleware
   const isManager = (req: Request, res: Response, next: NextFunction) => {
-    if (req.isAuthenticated() && req.user.role === "manager") {
+    if (req.isAuthenticated() && req.user.role === 'manager') {
       return next();
     }
-    res.status(403).json({ message: "Forbidden" });
+    res.status(403).json({ message: "Forbidden: Manager role required" });
   };
 
-  // ===== Auth Routes =====
+  // Authentication Routes
   
-  // Register a new user (only with valid invite token)
+  // Register a new user
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const { email, password, firstName, lastName, token } = req.body;
+      const { email, firstName, lastName, password, token } = req.body;
       
-      // Check if we have this invitation
+      // Validate the invitation token
       const invitation = await storage.getInvitationByToken(token);
       
-      // Validate the invitation
       if (!invitation) {
         return res.status(400).json({ message: "Invalid invitation token" });
       }
       
-      // Check if the invitation is pending
       if (invitation.status !== "pending") {
-        return res.status(400).json({ message: "Invitation has already been used or expired" });
+        return res.status(400).json({ 
+          message: invitation.status === "accepted" 
+            ? "Invitation has already been used" 
+            : "Invitation has expired" 
+        });
       }
       
-      // Check if the email matches the invited email
-      if (invitation.email.toLowerCase() !== email.toLowerCase()) {
-        return res.status(400).json({ message: "Email does not match the invited email" });
-      }
-      
-      // Check if the token is expired
       if (new Date() > invitation.expiresAt) {
         await storage.updateInvitationStatus(invitation.id, "expired");
         return res.status(400).json({ message: "Invitation has expired" });
       }
       
-      // Check if the user already exists
-      const existingUser = await storage.getUserByEmail(email);
-      if (existingUser) {
-        return res.status(400).json({ message: "User with this email already exists" });
+      // Check if email matches invitation
+      if (invitation.email.toLowerCase() !== email.toLowerCase()) {
+        return res.status(400).json({ message: "Email does not match invitation" });
       }
       
-      // Hash the password
-      const passwordHash = await hashPassword(password);
+      // Check if email already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "Email already registered" });
+      }
       
       // Create the user
+      const hashedPassword = await hashPassword(password);
       const user = await storage.createUser({
         email,
-        passwordHash,
         firstName,
         lastName,
+        passwordHash: hashedPassword,
         role: invitation.role,
         active: true,
+        avatarUrl: null,
+        // Associate with existing salesperson if applicable (this logic would depend on your business rules)
+        salespersonId: null
       });
       
-      // Mark the invitation as accepted
+      // Mark invitation as accepted
       await storage.updateInvitationStatus(invitation.id, "accepted");
       
-      // Log the user in
-      req.login(user, (err) => {
+      // Log in the new user
+      const { passwordHash, ...userWithoutPassword } = user;
+      req.login(userWithoutPassword, (err) => {
         if (err) {
-          return res.status(500).json({ message: "Error logging in" });
+          return res.status(500).json({ message: "Error logging in after registration" });
         }
-        res.status(201).json({ user });
+        return res.status(201).json({ user: userWithoutPassword });
       });
     } catch (error) {
       console.error("Registration error:", error);
-      res.status(500).json({ message: "Error creating user" });
+      res.status(500).json({ message: "Error during registration" });
     }
   });
-
+  
   // Login
   app.post("/api/auth/login", (req, res, next) => {
     passport.authenticate("local", (err, user, info) => {
@@ -228,7 +222,7 @@ export function setupAuth(app: Express) {
         return next(err);
       }
       if (!user) {
-        return res.status(401).json({ message: info?.message || "Invalid email or password" });
+        return res.status(401).json({ message: info?.message || "Invalid credentials" });
       }
       req.login(user, (err) => {
         if (err) {
@@ -238,33 +232,75 @@ export function setupAuth(app: Express) {
       });
     })(req, res, next);
   });
-
+  
   // Logout
   app.post("/api/auth/logout", (req, res) => {
     req.logout((err) => {
       if (err) {
-        return res.status(500).json({ message: "Error logging out" });
+        return res.status(500).json({ message: "Error during logout" });
       }
       res.json({ success: true });
     });
   });
-
+  
   // Get current user
   app.get("/api/auth/user", (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ authenticated: false });
+    if (req.isAuthenticated()) {
+      res.json({ authenticated: true, user: req.user });
+    } else {
+      res.status(401).json({ authenticated: false });
     }
-    res.json({ authenticated: true, user: req.user });
   });
-
-  // User Invitation Routes (manager only)
   
-  // Create an invitation
+  // Change password
+  app.post("/api/auth/change-password", isAuthenticated, async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      
+      // Get full user with password hash
+      const user = await storage.getUser(req.user.id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Verify current password
+      const isValid = await comparePasswords(currentPassword, user.passwordHash);
+      if (!isValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      // Update password
+      const hashedPassword = await hashPassword(newPassword);
+      await storage.updateUser(user.id, { passwordHash: hashedPassword });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Password change error:", error);
+      res.status(500).json({ message: "Error changing password" });
+    }
+  });
+  
+  // User Management Routes (Manager only)
+  
+  // List all users
+  app.get("/api/users", isManager, async (req, res) => {
+    try {
+      const users = await storage.getUsers();
+      // Remove password hashes before sending
+      const sanitizedUsers = users.map(({ passwordHash, ...user }) => user);
+      res.json(sanitizedUsers);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Error fetching users" });
+    }
+  });
+  
+  // Create invitation
   app.post("/api/invitations", isManager, async (req, res) => {
     try {
       const { email, role } = req.body;
       
-      // Check if the user already exists
+      // Check if email already exists
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
         return res.status(400).json({ message: "User with this email already exists" });
@@ -273,201 +309,65 @@ export function setupAuth(app: Express) {
       // Check if there's already a pending invitation
       const existingInvitation = await storage.getInvitationByEmail(email);
       if (existingInvitation && existingInvitation.status === "pending") {
-        return res.status(400).json({ message: "There is already a pending invitation for this email" });
+        return res.status(400).json({ message: "Invitation already sent to this email" });
       }
       
-      // Generate a token and set expiration
+      // Generate token and expiration date (48 hours from now)
       const token = randomBytes(32).toString("hex");
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 7); // 7 days from now
+      expiresAt.setHours(expiresAt.getHours() + 48);
       
-      // Create the invitation
+      // Create invitation
       const invitation = await storage.createInvitation({
         email,
-        role,
-        token,
-        expiresAt,
+        role: role || "salesperson",
         invitedBy: req.user.id,
-        status: "pending",
+        token,
+        expiresAt
       });
       
-      // Send the invitation email (placeholder - will implement with SendGrid)
-      // await sendInvitationEmail(invitation);
+      // Send invitation email
+      try {
+        const inviter = await storage.getUser(req.user?.id as number);
+        const inviterName = inviter ? `${inviter.firstName} ${inviter.lastName}` : "A manager";
+        
+        // Import and use the email service
+        const { sendInvitationEmail } = await import('./email');
+        
+        await sendInvitationEmail({
+          email,
+          inviterName,
+          role: invitation.role,
+          token: invitation.token
+        });
+      } catch (emailError) {
+        console.error("Error sending invitation email:", emailError);
+        // Continue even if email fails - the invitation is still created
+      }
       
-      res.status(201).json({ invitation });
+      res.status(201).json({ 
+        id: invitation.id,
+        email: invitation.email,
+        role: invitation.role,
+        status: invitation.status,
+        expiresAt: invitation.expiresAt
+      });
     } catch (error) {
-      console.error("Invitation error:", error);
+      console.error("Error creating invitation:", error);
       res.status(500).json({ message: "Error creating invitation" });
     }
   });
-
-  // Get all invitations (manager only)
+  
+  // List invitations (manager only)
   app.get("/api/invitations", isManager, async (req, res) => {
     try {
       const invitations = await storage.getInvitations();
       res.json(invitations);
     } catch (error) {
-      console.error("Get invitations error:", error);
+      console.error("Error fetching invitations:", error);
       res.status(500).json({ message: "Error fetching invitations" });
     }
   });
 
-  // Delete an invitation (manager only)
-  app.delete("/api/invitations/:id", isManager, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deleteInvitation(id);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Invitation not found" });
-      }
-      
-      res.status(204).send();
-    } catch (error) {
-      console.error("Delete invitation error:", error);
-      res.status(500).json({ message: "Error deleting invitation" });
-    }
-  });
-
-  // User Management Routes (manager only)
-  
-  // Get all users (manager only)
-  app.get("/api/users", isManager, async (req, res) => {
-    try {
-      const users = await storage.getUsers();
-      res.json(users);
-    } catch (error) {
-      console.error("Get users error:", error);
-      res.status(500).json({ message: "Error fetching users" });
-    }
-  });
-
-  // Update a user (manager only, except self-updates)
-  app.put("/api/users/:id", isAuthenticated, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      
-      // Only managers can update other users
-      if (id !== req.user.id && req.user.role !== "manager") {
-        return res.status(403).json({ message: "Forbidden" });
-      }
-      
-      // Don't allow role changes except by managers
-      if (req.body.role && req.user.role !== "manager") {
-        return res.status(403).json({ message: "Cannot change role" });
-      }
-
-      // Update the user
-      const user = await storage.updateUser(id, req.body);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json(user);
-    } catch (error) {
-      console.error("Update user error:", error);
-      res.status(500).json({ message: "Error updating user" });
-    }
-  });
-
-  // Deactivate a user (manager only)
-  app.post("/api/users/:id/deactivate", isManager, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      
-      // Don't allow deactivating yourself
-      if (id === req.user.id) {
-        return res.status(400).json({ message: "Cannot deactivate yourself" });
-      }
-      
-      const user = await storage.updateUser(id, { active: false });
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json(user);
-    } catch (error) {
-      console.error("Deactivate user error:", error);
-      res.status(500).json({ message: "Error deactivating user" });
-    }
-  });
-
-  // Reactivate a user (manager only)
-  app.post("/api/users/:id/reactivate", isManager, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const user = await storage.updateUser(id, { active: true });
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json(user);
-    } catch (error) {
-      console.error("Reactivate user error:", error);
-      res.status(500).json({ message: "Error reactivating user" });
-    }
-  });
-
-  // Reset a user's password (manager only)
-  app.post("/api/users/:id/reset-password", isManager, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const { newPassword } = req.body;
-      
-      if (!newPassword) {
-        return res.status(400).json({ message: "New password is required" });
-      }
-      
-      const passwordHash = await hashPassword(newPassword);
-      const user = await storage.updateUser(id, { passwordHash });
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Reset password error:", error);
-      res.status(500).json({ message: "Error resetting password" });
-    }
-  });
-
-  // Change own password
-  app.post("/api/auth/change-password", isAuthenticated, async (req, res) => {
-    try {
-      const { currentPassword, newPassword } = req.body;
-      
-      if (!currentPassword || !newPassword) {
-        return res.status(400).json({ message: "Current and new passwords are required" });
-      }
-      
-      // Get the user with their current password hash
-      const user = await storage.getUser(req.user.id);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      // Verify the current password
-      const isPasswordValid = await comparePasswords(currentPassword, user.passwordHash);
-      if (!isPasswordValid) {
-        return res.status(400).json({ message: "Current password is incorrect" });
-      }
-      
-      // Update with the new password
-      const passwordHash = await hashPassword(newPassword);
-      await storage.updateUser(user.id, { passwordHash });
-      
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Change password error:", error);
-      res.status(500).json({ message: "Error changing password" });
-    }
-  });
-  
-  // Return the middleware functions for use in other routes
   return { isAuthenticated, isManager };
 }
