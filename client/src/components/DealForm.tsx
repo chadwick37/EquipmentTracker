@@ -123,9 +123,7 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
 
   // Update form values when selectedPeopleIds changes
   useEffect(() => {
-    if (selectedPeopleIds.length > 0) {
-      form.setValue("people", selectedPeopleIds);
-    }
+    form.setValue("people", selectedPeopleIds);
   }, [selectedPeopleIds, form]);
 
   const handleSubmit = (values: z.infer<typeof formSchema>) => {
