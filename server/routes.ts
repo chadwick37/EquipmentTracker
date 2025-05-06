@@ -237,9 +237,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get("/api/deals/:id/people", async (req, res) => {
     const id = parseInt(req.params.id);
-    const dealPeople = await storage.getDealPeopleWithDetails(id);
+    const dealPeople = await storage.getDealPeople(id);
     
     res.json(dealPeople);
+  });
+  
+  app.get("/api/deals/:id/people-with-details", async (req, res) => {
+    const id = parseInt(req.params.id);
+    const dealPeopleWithDetails = await storage.getDealPeopleWithDetails(id);
+    
+    res.json(dealPeopleWithDetails);
+  });
+  
+  app.post("/api/deals/:id/people/:personId/set-primary", async (req, res) => {
+    const dealId = parseInt(req.params.id);
+    const personId = parseInt(req.params.personId);
+    
+    const success = await storage.setPersonAsPrimary(dealId, personId);
+    
+    if (!success) {
+      return res.status(404).json({ message: "Deal-person relationship not found" });
+    }
+    
+    res.status(200).json({ success: true });
   });
   
   app.post("/api/deals", async (req, res) => {

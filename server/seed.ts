@@ -169,6 +169,6 @@ seed()
   })
   .finally(async () => {
     // Close the database connection
-    await db.client?.end();
+    await db.$client?.end();
     process.exit(0);
   });

@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -15,7 +16,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insertDealSchema } from "@shared/schema";
 import { dealStages, businessTypes } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import PersonSearchDialog from "@/components/PersonSearchDialog";
+import PersonCard from "@/components/PersonCard";
+import { UserPlus, Users } from "lucide-react";
 
 // Extend the schema with validation
 const formSchema = insertDealSchema.extend({
@@ -37,12 +42,21 @@ interface DealPerson {
   personId: number;
   dealId: number;
   isPrimary: boolean;
+  person?: Person;
 }
 
 interface Person {
   id: number;
   company: string;
   contactName: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  status: string;
+  type: string;
 }
 
 interface LeadSource {
@@ -51,11 +65,14 @@ interface LeadSource {
 }
 
 export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps) {
-  const { data: people = [] } = useQuery<Person[]>({ queryKey: ["/api/people"] });
+  const queryClient = useQueryClient();
+  const { data: allPeople = [] } = useQuery<Person[]>({ queryKey: ["/api/people"] });
   const { data: leadSources = [] } = useQuery<LeadSource[]>({ queryKey: ["/api/lead-sources"] });
-  const { data: dealPeople = [] } = useQuery<DealPerson[]>(
+  
+  // Get deal people with details for existing deals
+  const { data: dealPeopleDetails = [] } = useQuery<Array<DealPerson & { person: Person }>>(
     deal ? { 
-      queryKey: ["/api/deals", deal.id, "people"],
+      queryKey: ["/api/deals", deal.id, "people-with-details"],
       enabled: !!deal?.id
     } : { 
       queryKey: ["skip-query"],
@@ -64,7 +81,24 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
   );
   
   // Extract the selected people IDs from the dealPeople data
-  const selectedPeopleIds = dealPeople.map(dp => dp.personId);
+  const [selectedPeopleIds, setSelectedPeopleIds] = useState<number[]>([]);
+  
+  // Set primary person mutation
+  const setPrimaryMutation = useMutation({
+    mutationFn: async (personId: number) => {
+      return await apiRequest(`/api/deals/${deal.id}/people/${personId}/set-primary`, "POST");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/deals", deal.id, "people-with-details"] });
+    }
+  });
+  
+  // Update selectedPeopleIds when dealPeopleDetails changes
+  useEffect(() => {
+    if (dealPeopleDetails.length > 0) {
+      setSelectedPeopleIds(dealPeopleDetails.map(dp => dp.personId));
+    }
+  }, [dealPeopleDetails]);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -87,6 +121,13 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
         },
   });
 
+  // Update form values when selectedPeopleIds changes
+  useEffect(() => {
+    if (selectedPeopleIds.length > 0) {
+      form.setValue("people", selectedPeopleIds);
+    }
+  }, [selectedPeopleIds, form]);
+
   const handleSubmit = (values: z.infer<typeof formSchema>) => {
     // Convert amount string to number
     const formattedData = {
@@ -97,243 +138,282 @@ export default function DealForm({ deal, onSubmit, salespersons }: DealFormProps
     onSubmit(formattedData);
   };
 
+  const handleUpdatePeople = (selectedIds: number[]) => {
+    setSelectedPeopleIds(selectedIds);
+  };
+
+  const handleSetPrimary = (personId: number) => {
+    if (deal?.id) {
+      setPrimaryMutation.mutate(personId);
+    }
+  };
+
+  // Get the full person data for the associated people
+  const associatedPeople = allPeople.filter(person => 
+    selectedPeopleIds.includes(person.id)
+  );
+
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold text-[#1E293B]">
+                {deal ? 'Edit Deal' : 'Add New Deal'}
+              </h2>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Deal Title*</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Deal title" {...field} value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="product"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Product/Service*</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Product or service name" {...field} value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Deal Value</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          placeholder="Deal value" 
+                          {...field}
+                          value={field.value || ''}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="stage"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Deal Stage</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select deal stage" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {dealStages.map((stage) => (
+                            <SelectItem key={stage.value} value={stage.value}>
+                              {stage.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Business Type</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select business type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {businessTypes.map((type) => (
+                            <SelectItem key={type.value} value={type.value}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="sourceId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Lead Source*</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))} 
+                        defaultValue={field.value?.toString()}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select lead source" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {leadSources.map((source) => (
+                            <SelectItem key={source.id} value={source.id.toString()}>
+                              {source.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="assignedTo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assign To</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))} 
+                        defaultValue={field.value?.toString()}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select salesperson" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {salespersons.map((person) => (
+                            <SelectItem key={person.id} value={person.id.toString()}>
+                              {person.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Hidden field for people */}
+                <FormField
+                  control={form.control}
+                  name="people"
+                  render={({ field }) => (
+                    <FormItem className="hidden">
+                      <FormControl>
+                        <Input type="hidden" {...field} value={field.value?.join(',')} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Notes</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Additional information about this deal" 
+                        className="h-20" 
+                        {...field}
+                        value={field.value || ''}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="flex justify-end space-x-2">
+              <Button type="submit" variant="default">
+                {deal ? 'Save Changes' : 'Add Deal'}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </div>
+
+      <div className="lg:col-span-1">
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-[#1E293B]">
-            {deal ? 'Edit Deal' : 'Add New Deal'}
-          </h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Deal Title*</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Deal title" {...field} value={field.value || ''} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" />
+              <h3 className="text-lg font-medium">People</h3>
+            </div>
             
-            <FormField
-              control={form.control}
-              name="product"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Product/Service*</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Product or service name" {...field} value={field.value || ''} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Deal Value</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="number" 
-                      placeholder="Deal value" 
-                      {...field}
-                      value={field.value || ''}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="stage"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Deal Stage</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select deal stage" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {dealStages.map((stage) => (
-                        <SelectItem key={stage.value} value={stage.value}>
-                          {stage.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Business Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select business type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {businessTypes.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="sourceId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Lead Source*</FormLabel>
-                  <Select 
-                    onValueChange={(value) => field.onChange(parseInt(value))} 
-                    defaultValue={field.value?.toString()}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select lead source" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {leadSources.map((source) => (
-                        <SelectItem key={source.id} value={source.id.toString()}>
-                          {source.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="people"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Associated People*</FormLabel>
-                  <Select 
-                    onValueChange={(value) => {
-                      const currentValues = field.value || [];
-                      const valueNum = parseInt(value);
-                      
-                      // If already selected, remove it; otherwise add it
-                      if (currentValues.includes(valueNum)) {
-                        field.onChange(currentValues.filter(v => v !== valueNum));
-                      } else {
-                        field.onChange([...currentValues, valueNum]);
-                      }
-                    }}
-                    defaultValue=""
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={field.value?.length ? `${field.value.length} people selected` : "Select people"} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {people.map((person) => (
-                        <SelectItem 
-                          key={person.id} 
-                          value={person.id.toString()}
-                          className={field.value?.includes(person.id) ? "bg-primary/10" : ""}
-                        >
-                          {person.company} - {person.contactName}
-                          {field.value?.includes(person.id) && " ✓"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <div className="text-sm text-muted-foreground mt-1">
-                    {field.value?.length 
-                      ? `Selected: ${field.value.length} ${field.value.length === 1 ? 'person' : 'people'}`
-                      : 'No people selected'}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="assignedTo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Assign To</FormLabel>
-                  <Select 
-                    onValueChange={(value) => field.onChange(parseInt(value))} 
-                    defaultValue={field.value?.toString()}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select salesperson" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {salespersons.map((person) => (
-                        <SelectItem key={person.id} value={person.id.toString()}>
-                          {person.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
+            <PersonSearchDialog 
+              selectedPeople={selectedPeopleIds} 
+              onSelect={handleUpdatePeople} 
+              trigger={
+                <Button variant="outline" size="sm">
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Add Person
+                </Button>
+              }
             />
           </div>
-          
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Notes</FormLabel>
-                <FormControl>
-                  <Textarea 
-                    placeholder="Additional information about this deal" 
-                    className="h-20" 
-                    {...field}
-                    value={field.value || ''}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
+          {selectedPeopleIds.length === 0 ? (
+            <div className="bg-slate-50 rounded-lg p-6 text-center text-muted-foreground border border-dashed">
+              <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <p>No people associated with this deal yet.</p>
+              <p className="text-sm mt-1">Use the "Add Person" button to associate people.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {dealPeopleDetails.length > 0 
+                ? dealPeopleDetails.map((dealPerson) => (
+                    <PersonCard 
+                      key={dealPerson.personId}
+                      person={dealPerson.person}
+                      isPrimary={dealPerson.isPrimary}
+                      onSetAsPrimary={
+                        !dealPerson.isPrimary 
+                          ? () => handleSetPrimary(dealPerson.personId)
+                          : undefined
+                      }
+                    />
+                  ))
+                : associatedPeople.map((person) => (
+                    <PersonCard 
+                      key={person.id}
+                      person={person}
+                      isPrimary={false}
+                    />
+                  ))
+              }
+            </div>
+          )}
         </div>
-        
-        <div className="flex justify-end space-x-2">
-          <Button type="submit" variant="default">
-            {deal ? 'Save Changes' : 'Add Deal'}
-          </Button>
-        </div>
-      </form>
-    </Form>
+      </div>
+    </div>
   );
 }
