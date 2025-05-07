@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -68,6 +69,7 @@ interface LeadSource {
 
 export default function DealForm({ deal, onSubmit, salespersons, leadSources, allPeople }: DealFormProps) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   
   // Direct fetch approach for deal people
   const [dealPeopleDetails, setDealPeopleDetails] = useState<Array<DealPerson & { person: Person }>>([]);
@@ -138,7 +140,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
           stage: "Lead",
           type: "Equipment",
           notes: "",
-          assignedTo: salespersons?.[0]?.id,
+          assignedTo: user?.salespersonId || undefined,
           people: []
         },
   });
@@ -328,7 +330,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                       <FormLabel>Assign To</FormLabel>
                       <Select 
                         onValueChange={(value) => field.onChange(parseInt(value))} 
-                        defaultValue={field.value?.toString() || (salespersons?.[0]?.id?.toString() || '')}
+                        defaultValue={field.value?.toString() || user?.salespersonId?.toString() || ''}
                       >
                         <FormControl>
                           <SelectTrigger>
