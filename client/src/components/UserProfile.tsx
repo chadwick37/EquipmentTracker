@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
@@ -15,79 +16,68 @@ interface UserProfileProps {
 
 export default function UserProfile({ userId }: UserProfileProps) {
   const { toast } = useToast();
-  const [isUpdating, setIsUpdating] = useState(false);
   const { user: currentUser } = useAuth();
+  const [isUpdating, setIsUpdating] = useState(false);
+  
+  // Can only edit if it's your own profile or you're a manager
+  const canEdit = currentUser?.id === userId || currentUser?.role === "manager";
+  
+  // Fetch user data
+  const { data: user, isLoading } = useQuery({
+    queryKey: [`/api/users/${userId}`],
+    enabled: userId > 0,
+  });
 
-  // Get user data from API based on the ID
-  // This could be the logged-in user or another user (for managers)
-  const [userData, setUserData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Profile form state
+  // State for form data
   const [profile, setProfile] = useState({
     firstName: "",
     lastName: "",
     email: "",
     avatarUrl: "",
-    phone: ""
   });
 
-  // Fetch user data
+  // Update profile when data is loaded
   useEffect(() => {
-    async function fetchUserData() {
-      setIsLoading(true);
-      try {
-        const res = await apiRequest("GET", `/api/users/${userId}`);
-        const data = await res.json();
-        setUserData(data);
-        setProfile({
-          firstName: data.firstName || "",
-          lastName: data.lastName || "",
-          email: data.email || "",
-          avatarUrl: data.avatarUrl || "",
-          phone: data.phone || ""
-        });
-      } catch (error) {
-        console.error("Error fetching user data:", error);
-        toast({
-          title: "Error",
-          description: "Failed to load user profile data",
-          variant: "destructive",
-        });
-      } finally {
-        setIsLoading(false);
-      }
+    if (user) {
+      setProfile({
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
+        email: user.email || "",
+        avatarUrl: user.avatarUrl || "",
+      });
     }
+  }, [user]);
 
-    if (userId) {
-      fetchUserData();
-    }
-  }, [userId, toast]);
-
-  const handleProfileUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsUpdating(true);
-
-    try {
-      const updatedUser = await apiRequest("PATCH", `/api/users/${userId}`, profile);
-      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+  // Update profile mutation
+  const updateProfile = useMutation({
+    mutationFn: async (data: typeof profile) => {
+      setIsUpdating(true);
+      const response = await apiRequest("PATCH", `/api/users/${userId}`, data);
+      return await response.json();
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      
       toast({
         title: "Profile updated",
         description: "Your profile information has been updated successfully.",
       });
-    } catch (error) {
+      setIsUpdating(false);
+    },
+    onError: (error: Error) => {
       toast({
         title: "Update failed",
-        description: "There was a problem updating the profile.",
+        description: error.message || "There was a problem updating your profile.",
         variant: "destructive",
       });
-      console.error(error);
-    } finally {
       setIsUpdating(false);
-    }
+    },
+  });
+
+  const handleProfileUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateProfile.mutate(profile);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,11 +87,24 @@ export default function UserProfile({ userId }: UserProfileProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[300px]">
+      <div className="flex items-center justify-center h-48">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
+
+  if (!user) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <p className="text-center text-muted-foreground">User not found</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Build initials for avatar
+  const initials = `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase();
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -111,27 +114,28 @@ export default function UserProfile({ userId }: UserProfileProps) {
         </CardHeader>
         <CardContent className="p-6">
           <form onSubmit={handleProfileUpdate} className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="firstName">First Name</Label>
-                <Input
-                  id="firstName"
-                  name="firstName"
-                  value={profile.firstName}
-                  onChange={handleInputChange}
-                  placeholder="First name"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name</Label>
-                <Input
-                  id="lastName"
-                  name="lastName"
-                  value={profile.lastName}
-                  onChange={handleInputChange}
-                  placeholder="Last name"
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="firstName">First Name</Label>
+              <Input
+                id="firstName"
+                name="firstName"
+                value={profile.firstName}
+                onChange={handleInputChange}
+                placeholder="First name"
+                disabled={!canEdit || isUpdating}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input
+                id="lastName"
+                name="lastName"
+                value={profile.lastName}
+                onChange={handleInputChange}
+                placeholder="Last name"
+                disabled={!canEdit || isUpdating}
+              />
             </div>
             
             <div className="space-y-2">
@@ -142,20 +146,14 @@ export default function UserProfile({ userId }: UserProfileProps) {
                 type="email"
                 value={profile.email}
                 onChange={handleInputChange}
-                placeholder="Your email address"
-                disabled={!currentUser || currentUser.role !== "manager"} // Only managers can change emails
+                placeholder="Email address"
+                disabled={!canEdit || isUpdating || currentUser?.role !== "manager"}
               />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input
-                id="phone"
-                name="phone"
-                value={profile.phone}
-                onChange={handleInputChange}
-                placeholder="Your phone number"
-              />
+              {canEdit && currentUser?.role !== "manager" && (
+                <p className="text-sm text-muted-foreground">
+                  Only managers can change email addresses
+                </p>
+              )}
             </div>
             
             <div className="space-y-2">
@@ -166,39 +164,54 @@ export default function UserProfile({ userId }: UserProfileProps) {
                 value={profile.avatarUrl}
                 onChange={handleInputChange}
                 placeholder="URL to your profile picture"
+                disabled={!canEdit || isUpdating}
               />
             </div>
             
-            <Button type="submit" disabled={isUpdating}>
-              {isUpdating ? "Saving..." : "Save Changes"}
-            </Button>
+            {canEdit && (
+              <Button type="submit" disabled={isUpdating}>
+                {isUpdating ? 
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </> : 
+                  "Save Changes"
+                }
+              </Button>
+            )}
           </form>
         </CardContent>
       </Card>
       
       <Card>
         <CardHeader className="p-6 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-[#1E293B]">Profile Preview</h2>
+          <h2 className="text-lg font-semibold text-[#1E293B]">User Profile</h2>
         </CardHeader>
         <CardContent className="p-6 flex flex-col items-center text-center">
           <Avatar className="h-24 w-24 mb-4">
-            <AvatarImage src={profile.avatarUrl || ""} alt={`${profile.firstName} ${profile.lastName}`} />
+            <AvatarImage src={user.avatarUrl || ""} alt={`${user.firstName} ${user.lastName}`} />
             <AvatarFallback className="text-lg">
-              {profile.firstName && profile.lastName
-                ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`
-                : "U"}
+              {initials || "U"}
             </AvatarFallback>
           </Avatar>
-          <h3 className="text-xl font-semibold mb-1">{profile.firstName} {profile.lastName}</h3>
-          <p className="text-gray-500 mb-3">{userData?.role}</p>
+          <h3 className="text-xl font-semibold mb-1">{user.firstName} {user.lastName}</h3>
+          <p className="text-gray-500 mb-3">{user.role}</p>
           <div className="text-sm text-gray-500 space-y-1 w-full">
             <p className="flex justify-between">
               <span>Email:</span>
-              <span className="text-gray-700">{profile.email}</span>
+              <span className="text-gray-700">{user.email}</span>
             </p>
             <p className="flex justify-between">
-              <span>Phone:</span>
-              <span className="text-gray-700">{profile.phone || "Not provided"}</span>
+              <span>Status:</span>
+              <span className={user.active ? "text-green-600" : "text-red-600"}>
+                {user.active ? "Active" : "Inactive"}
+              </span>
+            </p>
+            <p className="flex justify-between">
+              <span>Last Login:</span>
+              <span className="text-gray-700">
+                {user.lastLogin ? new Date(user.lastLogin).toLocaleString() : "Never"}
+              </span>
             </p>
           </div>
         </CardContent>

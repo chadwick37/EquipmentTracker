@@ -1,32 +1,41 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 
-// Form schema
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(6, "Current password is required"),
-    newPassword: z.string().min(6, "Password must be at least 6 characters"),
-    confirmPassword: z.string().min(6, "Please confirm your new password"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+// Password validation schema
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
+}).refine(data => data.newPassword === data.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
+});
 
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 export default function ChangePassword() {
   const { toast } = useToast();
-  const [isUpdating, setIsUpdating] = useState(false);
+  const { user } = useAuth();
+  const [isChanging, setIsChanging] = useState(false);
 
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
@@ -37,29 +46,44 @@ export default function ChangePassword() {
     },
   });
 
-  const onSubmit = async (values: PasswordFormValues) => {
-    setIsUpdating(true);
-    try {
-      await apiRequest("POST", "/api/auth/change-password", {
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
+  // Change password mutation
+  const changePassword = useMutation({
+    mutationFn: async (data: PasswordFormValues) => {
+      if (!user) throw new Error("Not authenticated");
+      
+      setIsChanging(true);
+      const response = await apiRequest("PATCH", `/api/users/${user.id}/password`, {
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword
       });
       
-      form.reset();
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to change password");
+      }
       
+      return await response.json();
+    },
+    onSuccess: () => {
       toast({
-        title: "Password updated",
+        title: "Password changed",
         description: "Your password has been updated successfully.",
       });
-    } catch (error: any) {
+      form.reset();
+      setIsChanging(false);
+    },
+    onError: (error: Error) => {
       toast({
-        title: "Failed to update password",
-        description: error.message || "There was a problem updating your password.",
+        title: "Password change failed",
+        description: error.message || "There was a problem changing your password.",
         variant: "destructive",
       });
-    } finally {
-      setIsUpdating(false);
-    }
+      setIsChanging(false);
+    },
+  });
+
+  const onSubmit = async (values: PasswordFormValues) => {
+    changePassword.mutate(values);
   };
 
   return (
@@ -77,10 +101,11 @@ export default function ChangePassword() {
                 <FormItem>
                   <FormLabel>Current Password</FormLabel>
                   <FormControl>
-                    <Input
-                      type="password"
-                      placeholder="Enter your current password"
-                      {...field}
+                    <Input 
+                      type="password" 
+                      placeholder="Enter your current password" 
+                      {...field} 
+                      disabled={isChanging}
                     />
                   </FormControl>
                   <FormMessage />
@@ -95,10 +120,11 @@ export default function ChangePassword() {
                 <FormItem>
                   <FormLabel>New Password</FormLabel>
                   <FormControl>
-                    <Input
-                      type="password"
+                    <Input 
+                      type="password" 
                       placeholder="Enter your new password"
-                      {...field}
+                      {...field} 
+                      disabled={isChanging}
                     />
                   </FormControl>
                   <FormMessage />
@@ -113,10 +139,11 @@ export default function ChangePassword() {
                 <FormItem>
                   <FormLabel>Confirm New Password</FormLabel>
                   <FormControl>
-                    <Input
-                      type="password"
+                    <Input 
+                      type="password" 
                       placeholder="Confirm your new password"
-                      {...field}
+                      {...field} 
+                      disabled={isChanging}
                     />
                   </FormControl>
                   <FormMessage />
@@ -124,8 +151,14 @@ export default function ChangePassword() {
               )}
             />
             
-            <Button type="submit" disabled={isUpdating}>
-              {isUpdating ? "Updating..." : "Change Password"}
+            <Button type="submit" disabled={isChanging}>
+              {isChanging ? 
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Changing Password...
+                </> : 
+                "Change Password"
+              }
             </Button>
           </form>
         </Form>

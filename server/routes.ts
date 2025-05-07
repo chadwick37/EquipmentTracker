@@ -12,7 +12,7 @@ import {
   insertActivitySchema
 } from "@shared/schema";
 import { z } from "zod";
-import { setupAuth } from "./auth";
+import { setupAuth, comparePasswords, hashPassword } from "./auth";
 import { sendInvitationEmail } from "./email";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -62,6 +62,167 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+  
+  // Get a specific user (either the current user or managers can view any user)
+  app.get("/api/users/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Check if the user is authorized to view this profile
+      // Only allow if it's the user's own profile or if the requester is a manager
+      if (req.user.id !== userId && req.user.role !== "manager") {
+        return res.status(403).json({ message: "You don't have permission to view this user's profile" });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+  
+  // Update a user's profile
+  app.patch("/api/users/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Check if the user is authorized to update this profile
+      // Only allow if it's the user's own profile or if the requester is a manager
+      if (req.user.id !== userId && req.user.role !== "manager") {
+        return res.status(403).json({ message: "You don't have permission to update this user's profile" });
+      }
+      
+      // If attempting to change email or role fields, restrict to managers only
+      if ((req.body.email || req.body.role) && req.user.role !== "manager") {
+        return res.status(403).json({ message: "Only managers can update email or role fields" });
+      }
+      
+      const updateData = {
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        email: req.body.email,
+        avatarUrl: req.body.avatarUrl,
+        active: req.body.active
+      };
+      
+      // Remove undefined values
+      Object.keys(updateData).forEach(key => {
+        if (updateData[key] === undefined) {
+          delete updateData[key];
+        }
+      });
+      
+      const updatedUser = await storage.updateUser(userId, updateData);
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+  
+  // Update a user's role (managers only)
+  app.patch("/api/users/:id/role", isManager, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const { role } = req.body;
+      
+      if (!role || !["manager", "salesperson"].includes(role)) {
+        return res.status(400).json({ message: "Invalid role specified" });
+      }
+      
+      // Check if trying to change own role
+      if (req.user.id === userId) {
+        return res.status(403).json({ message: "You cannot change your own role" });
+      }
+      
+      const updatedUser = await storage.updateUser(userId, { role });
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      res.status(500).json({ message: "Failed to update user role" });
+    }
+  });
+  
+  // Delete a user (managers only)
+  app.delete("/api/users/:id", isManager, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Check if trying to delete self
+      if (req.user.id === userId) {
+        return res.status(403).json({ message: "You cannot delete your own account" });
+      }
+      
+      const deleted = await storage.deleteUser(userId);
+      if (!deleted) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+  
+  // Change password (users can only change their own password)
+  app.patch("/api/users/:id/password", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const { currentPassword, newPassword } = req.body;
+      
+      // Users can only change their own password
+      if (req.user.id !== userId) {
+        return res.status(403).json({ message: "You don't have permission to change this user's password" });
+      }
+      
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Current password and new password are required" });
+      }
+      
+      // Get the user to verify current password
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Import the comparePasswords and hashPassword functions from auth.ts
+      const { comparePasswords, hashPassword } = require('./auth');
+      
+      // Verify current password
+      const isPasswordValid = await comparePasswords(currentPassword, user.passwordHash);
+      if (!isPasswordValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      // Hash the new password
+      const hashedPassword = await hashPassword(newPassword);
+      
+      // Update the user's password
+      const updatedUser = await storage.updateUser(userId, { passwordHash: hashedPassword });
+      if (!updatedUser) {
+        return res.status(404).json({ message: "Failed to update password" });
+      }
+      
+      res.json({ message: "Password updated successfully" });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ message: "Failed to change password" });
     }
   });
 
