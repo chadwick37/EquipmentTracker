@@ -109,6 +109,12 @@ export default function PersonCard({
               title="Edit this person"
               onClick={(e) => {
                 e.stopPropagation();
+                e.preventDefault(); // Try preventing default behavior
+                // Debug what's happening
+                console.log("Edit button clicked for person:", person.id);
+                console.log("Attempting to navigate to:", `/people/${person.id}/edit`);
+                // Manual navigation attempt
+                window.location.href = `/people/${person.id}/edit`;
               }}
             >
               <Pencil className="h-4 w-4" />
