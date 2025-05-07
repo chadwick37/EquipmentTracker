@@ -227,17 +227,33 @@ export function setupAuth(app: Express) {
   
   // Login
   app.post("/api/auth/login", (req, res, next) => {
+    console.log("Login attempt for email:", req.body.email);
+    
     passport.authenticate("local", (err, user, info) => {
       if (err) {
+        console.error("Authentication error:", err);
         return next(err);
       }
+      
       if (!user) {
+        console.log("Authentication failed:", info?.message || "Invalid credentials");
         return res.status(401).json({ message: info?.message || "Invalid credentials" });
       }
+      
+      console.log("User authenticated successfully:", user.email);
+      
       req.login(user, (err) => {
         if (err) {
+          console.error("Session login error:", err);
           return next(err);
         }
+        
+        console.log("User logged in and session established:", req.isAuthenticated());
+        console.log("Session info:", {
+          id: req.sessionID,
+          cookie: req.session.cookie
+        });
+        
         return res.json({ user });
       });
     })(req, res, next);
@@ -255,9 +271,15 @@ export function setupAuth(app: Express) {
   
   // Get current user
   app.get("/api/auth/user", (req, res) => {
+    console.log("GET /api/auth/user - isAuthenticated:", req.isAuthenticated());
+    console.log("Session ID:", req.sessionID);
+    console.log("Session object:", req.session);
+    
     if (req.isAuthenticated()) {
+      console.log("User is authenticated, returning user data:", req.user);
       res.json({ authenticated: true, user: req.user });
     } else {
+      console.log("User is not authenticated");
       res.status(401).json({ authenticated: false });
     }
   });
