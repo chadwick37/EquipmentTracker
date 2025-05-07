@@ -110,10 +110,13 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
   // Set primary person mutation
   const setPrimaryMutation = useMutation({
     mutationFn: async (personId: number) => {
+      if (!deal?.id) return null;
       return await apiRequest(`/api/deals/${deal.id}/people/${personId}/set-primary`, "POST");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/deals", deal.id, "people-with-details"] });
+      if (deal?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/deals", deal.id, "people-with-details"] });
+      }
     }
   });
   
@@ -129,7 +132,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
         } 
       : {
           title: "",
-          sourceId: undefined,
+          sourceId: leadSources?.[0]?.id,
           amount: "",
           product: "",
           stage: "Lead",
@@ -326,7 +329,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                       <FormLabel>Assign To</FormLabel>
                       <Select 
                         onValueChange={(value) => field.onChange(parseInt(value))} 
-                        defaultValue={field.value?.toString()}
+                        defaultValue={field.value?.toString() || (salespersons?.[0]?.id?.toString() || '')}
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -334,11 +337,17 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {salespersons.map((person) => (
-                            <SelectItem key={person.id} value={person.id.toString()}>
-                              {person.name}
+                          {Array.isArray(salespersons) && salespersons.length > 0 ? (
+                            salespersons.map((person) => (
+                              <SelectItem key={person.id} value={person.id.toString()}>
+                                {person.name}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem value="loading" disabled>
+                              No salespersons found
                             </SelectItem>
-                          ))}
+                          )}
                         </SelectContent>
                       </Select>
                       <FormMessage />
