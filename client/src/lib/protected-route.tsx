@@ -30,9 +30,21 @@ export function ProtectedRoute({
 
   // If no user is logged in, redirect to auth page
   if (!user) {
+    console.log("No authenticated user found, redirecting to auth page");
     return (
       <Route path={path}>
-        {() => <Redirect to="/auth" />}
+        {() => {
+          // Use a more forceful redirect to ensure it works
+          setTimeout(() => {
+            window.location.href = "/auth";
+          }, 100);
+          return (
+            <div className="flex items-center justify-center min-h-screen">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-2">Redirecting to login...</span>
+            </div>
+          );
+        }}
       </Route>
     );
   }

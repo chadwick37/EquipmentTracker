@@ -50,9 +50,11 @@ export default function AuthPage() {
   // If user is already logged in, redirect to home
   useEffect(() => {
     if (user) {
-      navigate("/");
+      console.log("User is authenticated, redirecting to dashboard:", user);
+      // Force a client-side redirect to ensure proper navigation
+      window.location.href = "/";
     }
-  }, [user, navigate]);
+  }, [user]);
 
   // If token is present, validate and switch to register tab
   useEffect(() => {

@@ -41,7 +41,7 @@ type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   loginMutation: UseMutationResult<{ user: User }, Error, LoginData>;
-  logoutMutation: UseMutationResult<void, Error, void>;
+  logoutMutation: UseMutationResult<boolean | void, Error, void>;
   registerMutation: UseMutationResult<{ user: User }, Error, RegisterData>;
   changePasswordMutation: UseMutationResult<{ success: boolean }, Error, ChangePasswordData>;
   validateInvitationMutation: UseMutationResult<{ valid: boolean; email: string; role: string }, Error, string>;
