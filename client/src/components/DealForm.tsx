@@ -340,12 +340,12 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                         <SelectContent>
                           {Array.isArray(salespersons) && salespersons.length > 0 ? (
                             salespersons
-                              .filter(user => user.salespersonId)
-                              .map((user) => (
+                              .filter(s => s.id)
+                              .map((s) => (
                                 <SelectItem 
-                                  key={user.id} 
-                                  value={user.salespersonId?.toString() || '0'}>
-                                  {user.firstName} {user.lastName}
+                                  key={s.id} 
+                                  value={s.id.toString()}>
+                                  {s.name}
                                 </SelectItem>
                               ))
                           ) : (
