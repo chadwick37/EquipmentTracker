@@ -181,9 +181,8 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
   };
 
   // Get the full person data for the associated people
-  const associatedPeople = allPeople.filter(person => 
-    selectedPeopleIds.includes(person.id)
-  );
+  const associatedPeople = Array.isArray(allPeople) && allPeople.length > 0 ? 
+    allPeople.filter(person => person && selectedPeopleIds.includes(person.id)) : [];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
