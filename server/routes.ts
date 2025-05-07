@@ -207,20 +207,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Protect all API routes except auth routes
-  app.use("/api", (req: Request, res: Response, next: NextFunction) => {
-    // Allow auth routes without authentication
-    if (req.path.startsWith("/auth/") || req.path === "/auth") {
-      return next();
-    }
-    
-    // Allow invitation validation without authentication
-    if (req.path.startsWith("/invitations/validate/")) {
-      return next();
-    }
-    
-    isAuthenticated(req, res, next);
-  });
+  // We will move the protection middleware below
+  // Authentication-related routes are already defined in setupAuth
   // Salesperson routes
   app.get("/api/salespersons", async (req, res) => {
     const salespersons = await storage.getSalespersons();
@@ -910,6 +898,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Apply authentication middleware to protect API routes that haven't been protected by setupAuth
+  // Note: All /api/auth/* routes are handled separately in setupAuth
+  app.use("/api", (req: Request, res: Response, next: NextFunction) => {
+    // Skip for auth-related routes that are already handled
+    if (req.path.startsWith("/auth/") || req.path === "/auth") {
+      return next();
+    }
+    
+    // Skip for invitation validation which is a public endpoint
+    if (req.path.startsWith("/invitations/validate/")) {
+      return next();
+    }
+    
+    // Check authentication for all other routes
+    isAuthenticated(req, res, next);
+  });
+  
   // Admin routes
   app.get("/api/admin/lead-sources", async (req, res) => {
     const leadSources = await storage.getLeadSources();
