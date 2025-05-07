@@ -356,7 +356,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Generate the invitation URL
-      const inviteUrl = `${req.protocol}://${req.get('host')}/auth?token=${invitation.token}`;
+      // Use REPLIT_DOMAINS for production, or fallback to the request host
+      const host = process.env.REPLIT_DOMAINS 
+        ? process.env.REPLIT_DOMAINS.split(',')[0] 
+        : req.get('host');
+      const inviteUrl = `${req.protocol}://${host}/auth?token=${invitation.token}`;
       
       // Get the inviter's name
       const inviterName = req.user && req.user.firstName && req.user.lastName 
@@ -427,8 +431,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? `${req.user.firstName} ${req.user.lastName}` 
         : "A manager";
       
-      // Generate the invitation URL  
-      const inviteUrl = `${req.protocol}://${req.get('host')}/auth?token=${token}`;
+      // Generate the invitation URL
+      // Use REPLIT_DOMAINS for production, or fallback to the request host
+      const host = process.env.REPLIT_DOMAINS 
+        ? process.env.REPLIT_DOMAINS.split(',')[0] 
+        : req.get('host');
+      const inviteUrl = `${req.protocol}://${host}/auth?token=${token}`;
       
       // Send invitation email
       const emailSent = await sendInvitationEmail({
