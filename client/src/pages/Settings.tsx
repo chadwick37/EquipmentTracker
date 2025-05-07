@@ -1,17 +1,12 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Salesperson } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
-import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation, useSearch } from "wouter";
 import UserManagement from "./UserManagement";
@@ -20,7 +15,6 @@ import ChangePassword from "@/components/ChangePassword";
 
 export default function Settings() {
   const { toast } = useToast();
-  const [isUpdating, setIsUpdating] = useState(false);
   const { user } = useAuth();
   const [location, setLocation] = useLocation();
   const search = useSearch();
@@ -32,70 +26,6 @@ export default function Settings() {
   
   // Default to current user if not specified
   const viewUserId = userIdParam ? parseInt(userIdParam, 10) : user?.id;
-  
-  // Determine if the current user can edit this profile
-  const canEdit = user?.role === "manager" || viewUserId === user?.id;
-
-  const { data: currentUser, isLoading } = useQuery({
-    queryKey: ["/api/salespersons/1"],
-  });
-
-  const [profile, setProfile] = useState<Partial<Salesperson>>({
-    name: "",
-    email: "",
-    role: "",
-    phone: "",
-    avatarUrl: ""
-  });
-
-  // Update profile form when user data is loaded
-  if (currentUser && !profile.name) {
-    setProfile({
-      name: currentUser.name,
-      email: currentUser.email,
-      role: currentUser.role,
-      phone: currentUser.phone || "",
-      avatarUrl: currentUser.avatarUrl || ""
-    });
-  }
-
-  const handleProfileUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsUpdating(true);
-
-    try {
-      const updatedUser = await apiRequest("PUT", `/api/salespersons/${currentUser.id}`, profile);
-      queryClient.invalidateQueries({ queryKey: ["/api/salespersons"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/salespersons/${currentUser.id}`] });
-      
-      toast({
-        title: "Profile updated",
-        description: "Your profile information has been updated successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Update failed",
-        description: "There was a problem updating your profile.",
-        variant: "destructive",
-      });
-      console.error(error);
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setProfile(prev => ({ ...prev, [name]: value }));
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   // Set the initial tab value based on URL parameters
   const [activeTab, setActiveTab] = useState<string>("profile");
