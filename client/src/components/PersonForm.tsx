@@ -52,7 +52,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
       zip: "",
       type: "Equipment",
       status: "Active",
-      assignedTo: user?.salespersonId || undefined,
+      assignedTo: user?.salespersonId ? user.salespersonId.toString() : undefined,
     },
   });
 
@@ -178,7 +178,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Assign To</FormLabel>
-                  <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value?.toString() || user?.salespersonId?.toString() || ''}>
+                  <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value?.toString() || user?.salespersonId?.toString() || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select salesperson" />

@@ -140,7 +140,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
           stage: "Lead",
           type: "Equipment",
           notes: "",
-          assignedTo: user?.salespersonId || undefined,
+          assignedTo: user?.salespersonId ? user.salespersonId.toString() : undefined,
           people: []
         },
   });
@@ -330,7 +330,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                       <FormLabel>Assign To</FormLabel>
                       <Select 
                         onValueChange={(value) => field.onChange(parseInt(value))} 
-                        defaultValue={field.value?.toString() || user?.salespersonId?.toString() || ''}
+                        defaultValue={field.value?.toString() || user?.salespersonId?.toString() || undefined}
                       >
                         <FormControl>
                           <SelectTrigger>
