@@ -47,11 +47,11 @@ export default function AuthPage() {
   const urlParams = new URLSearchParams(window.location.search);
   const inviteToken = urlParams.get("token");
 
-  // If user is already logged in, redirect to home
+  // If user is already logged in, redirect to home - DISABLED TEMPORARILY
   useEffect(() => {
-    if (user) {
-      console.log("User is authenticated, redirecting to dashboard:", user);
-      // Use navigate function from wouter instead of direct window location change
+    if (user && window.location.pathname === "/auth") {
+      console.log("User is authenticated, redirecting to dashboard from auth page:", user);
+      // Only redirect if we're actually on the auth page
       navigate("/");
     }
   }, [user, navigate]);

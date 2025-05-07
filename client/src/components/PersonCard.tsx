@@ -110,8 +110,8 @@ export default function PersonCard({
               e.stopPropagation();
               // Debug what's happening
               console.log("Edit button clicked for person:", person.id);
-              // Direct navigation without Link component
-              window.location.href = `/people/${person.id}/edit`;
+              // Use the special direct edit page that bypasses routing issues
+              window.location.href = `/personedit.html?id=${person.id}`;
             }}
           >
             <Pencil className="h-4 w-4" />
