@@ -2,7 +2,6 @@ import { db } from "./db";
 import { eq, and, desc } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import {
-  Salesperson, InsertSalesperson,
   Person, InsertPerson,
   LeadSource, InsertLeadSource,
   Deal, InsertDeal,
@@ -14,12 +13,12 @@ import {
 } from "@shared/schema";
 
 export interface IStorage {
-  // Salesperson methods
-  getSalespersons(): Promise<Salesperson[]>;
-  getSalesperson(id: number): Promise<Salesperson | undefined>;
-  createSalesperson(salesperson: InsertSalesperson): Promise<Salesperson>;
-  updateSalesperson(id: number, salesperson: Partial<InsertSalesperson>): Promise<Salesperson | undefined>;
-  deleteSalesperson(id: number): Promise<boolean>;
+  // These methods remain for backward compatibility - they forward to user methods
+  getSalespersons(): Promise<User[]>; // Returns users formatted as salespersons
+  getSalesperson(id: number): Promise<User | undefined>; // Returns a user formatted as salesperson
+  createSalesperson(salesperson: InsertUser): Promise<User>; // Creates a user with salesperson role
+  updateSalesperson(id: number, salesperson: Partial<InsertUser>): Promise<User | undefined>; // Updates user with salesperson role
+  deleteSalesperson(id: number): Promise<boolean>; // Deletes a user
   
   // People methods
   getPeople(): Promise<Person[]>;
@@ -72,8 +71,8 @@ export interface IStorage {
   deleteActivity(id: number): Promise<boolean>;
   getActivitiesByDeal(dealId: number): Promise<Activity[]>;
   getActivitiesByPerson(personId: number): Promise<Activity[]>;
-  getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: Salesperson } | undefined>;
-  getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: Salesperson }>>;
+  getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: User } | undefined>;
+  getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: User }>>;
   markEmailAsSent(id: number): Promise<Activity | undefined>;
   
   // User methods
@@ -96,33 +95,45 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  // Salesperson methods
-  async getSalespersons(): Promise<Salesperson[]> {
-    return await db.select().from(schema.salespersons);
+  // Salesperson methods (now mapped to users)
+  async getSalespersons(): Promise<User[]> {
+    // Redirecting this to get users with salesperson or manager roles
+    return await db
+      .select()
+      .from(schema.users)
+      .where(
+        and(
+          eq(schema.users.active, true),
+          or(
+            eq(schema.users.role, "salesperson"),
+            eq(schema.users.role, "manager")
+          )
+        )
+      );
   }
 
-  async getSalesperson(id: number): Promise<Salesperson | undefined> {
-    const [salesperson] = await db.select().from(schema.salespersons).where(eq(schema.salespersons.id, id));
-    return salesperson;
+  async getSalesperson(id: number): Promise<User | undefined> {
+    // Redirect to getUser
+    return this.getUser(id);
   }
 
-  async createSalesperson(salesperson: InsertSalesperson): Promise<Salesperson> {
-    const [newSalesperson] = await db.insert(schema.salespersons).values(salesperson).returning();
-    return newSalesperson;
+  async createSalesperson(salesperson: InsertUser): Promise<User> {
+    // Redirect to createUser, ensuring role is set to salesperson
+    const userToCreate = {
+      ...salesperson,
+      role: "salesperson" as const
+    };
+    return this.createUser(userToCreate);
   }
 
-  async updateSalesperson(id: number, salesperson: Partial<InsertSalesperson>): Promise<Salesperson | undefined> {
-    const [updatedSalesperson] = await db
-      .update(schema.salespersons)
-      .set(salesperson)
-      .where(eq(schema.salespersons.id, id))
-      .returning();
-    return updatedSalesperson;
+  async updateSalesperson(id: number, salesperson: Partial<InsertUser>): Promise<User | undefined> {
+    // Redirect to updateUser
+    return this.updateUser(id, salesperson);
   }
 
   async deleteSalesperson(id: number): Promise<boolean> {
-    const result = await db.delete(schema.salespersons).where(eq(schema.salespersons.id, id));
-    return !!result;
+    // Redirect to deleteUser
+    return this.deleteUser(id);
   }
 
   // People methods
@@ -428,17 +439,17 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(schema.activities.createdAt));
   }
 
-  async getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: Salesperson } | undefined> {
+  async getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: User } | undefined> {
     const [result] = await db
       .select({
         activity: schema.activities,
         person: schema.people,
-        salesperson: schema.salespersons,
+        user: schema.users,
       })
       .from(schema.activities)
       .where(eq(schema.activities.id, id))
       .leftJoin(schema.people, eq(schema.activities.personId, schema.people.id))
-      .leftJoin(schema.salespersons, eq(schema.activities.createdBy, schema.salespersons.id));
+      .leftJoin(schema.users, eq(schema.activities.createdBy, schema.users.id));
     
     if (!result) return undefined;
     
@@ -446,28 +457,28 @@ export class DatabaseStorage implements IStorage {
     return {
       ...result.activity,
       person: result.person || undefined,
-      createdBy: result.salesperson || undefined,
+      createdBy: result.user || undefined,
     };
   }
 
-  async getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: Salesperson }>> {
+  async getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: User }>> {
     const results = await db
       .select({
         activity: schema.activities,
         person: schema.people,
-        salesperson: schema.salespersons,
+        user: schema.users,
       })
       .from(schema.activities)
       .where(eq(schema.activities.dealId, dealId))
       .leftJoin(schema.people, eq(schema.activities.personId, schema.people.id))
-      .leftJoin(schema.salespersons, eq(schema.activities.createdBy, schema.salespersons.id))
+      .leftJoin(schema.users, eq(schema.activities.createdBy, schema.users.id))
       .orderBy(desc(schema.activities.createdAt));
     
     // Fix TypeScript issues with complex joins
     return results.map(result => ({
       ...result.activity,
       person: result.person || undefined,
-      createdBy: result.salesperson || undefined,
+      createdBy: result.user || undefined,
     }));
   }
 
