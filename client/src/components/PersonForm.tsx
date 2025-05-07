@@ -37,6 +37,7 @@ interface PersonFormProps {
 }
 
 export default function PersonForm({ person, onSubmit, salespersons }: PersonFormProps) {
+  const { user } = useAuth();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: person || {
@@ -51,7 +52,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
       zip: "",
       type: "Equipment",
       status: "Active",
-      assignedTo: salespersons?.[0]?.id,
+      assignedTo: user?.salespersonId || undefined,
     },
   });
 
@@ -177,7 +178,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Assign To</FormLabel>
-                  <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value?.toString()}>
+                  <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value?.toString() || user?.salespersonId?.toString() || ''}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select salesperson" />
