@@ -185,9 +185,9 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {salespersons.map((person) => (
-                        <SelectItem key={person.id} value={person.id.toString()}>
-                          {person.name}
+                      {salespersons.map((user) => (
+                        <SelectItem key={user.id} value={user.salespersonId?.toString() || ''}>
+                          {user.firstName} {user.lastName}
                         </SelectItem>
                       ))}
                     </SelectContent>

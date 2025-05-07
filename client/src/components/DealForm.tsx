@@ -339,9 +339,9 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                         </FormControl>
                         <SelectContent>
                           {Array.isArray(salespersons) && salespersons.length > 0 ? (
-                            salespersons.map((person) => (
-                              <SelectItem key={person.id} value={person.id.toString()}>
-                                {person.name}
+                            salespersons.map((user) => (
+                              <SelectItem key={user.id} value={user.salespersonId?.toString() || ''}>
+                                {user.firstName} {user.lastName}
                               </SelectItem>
                             ))
                           ) : (

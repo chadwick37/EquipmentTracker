@@ -38,6 +38,11 @@ export default function Layout({ children }: LayoutProps) {
     queryKey: ["/api/lead-sources"],
     enabled: !!user, // Only run query if user is authenticated
   });
+  
+  const { data: users = [] } = useQuery<any[]>({
+    queryKey: ["/api/users"],
+    enabled: !!user, // Only run query if user is authenticated
+  });
 
   // If the current route is /auth, render children without the layout
   if (location === "/auth") {
@@ -106,7 +111,7 @@ export default function Layout({ children }: LayoutProps) {
                         <DialogContent className="sm:max-w-[600px]">
                           <PersonForm
                             onSubmit={handleCreatePerson}
-                            salespersons={salespersons}
+                            salespersons={users} 
                           />
                         </DialogContent>
                       </Dialog>
@@ -120,7 +125,7 @@ export default function Layout({ children }: LayoutProps) {
                         <DialogContent className="sm:max-w-[600px]">
                           <DealForm
                             onSubmit={handleCreateDeal}
-                            salespersons={salespersons}
+                            salespersons={users}
                             allPeople={people} 
                             leadSources={leadSources}
                           />
