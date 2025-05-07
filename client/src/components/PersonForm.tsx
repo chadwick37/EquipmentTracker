@@ -177,7 +177,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
               name="assignedTo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Assign To</FormLabel>
+                  <FormLabel>Assign to Salesperson</FormLabel>
                   <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value?.toString() || user?.salespersonId?.toString() || undefined}>
                     <FormControl>
                       <SelectTrigger>

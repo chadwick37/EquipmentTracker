@@ -327,7 +327,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                   name="assignedTo"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Assign To</FormLabel>
+                      <FormLabel>Assign to Salesperson</FormLabel>
                       <Select 
                         onValueChange={(value) => field.onChange(parseInt(value))} 
                         defaultValue={field.value?.toString() || user?.salespersonId?.toString() || undefined}
