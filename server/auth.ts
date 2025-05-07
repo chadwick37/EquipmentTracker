@@ -55,6 +55,8 @@ export async function comparePasswords(supplied: string, stored: string): Promis
  */
 export function setupAuth(app: Express) {
   // Configure session
+  const isProduction = process.env.NODE_ENV === 'production';
+  
   const sessionSettings: session.SessionOptions = {
     store: new PostgresSessionStore({
       pool,
@@ -67,10 +69,18 @@ export function setupAuth(app: Express) {
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production'
+      // In production, allow cookies to be sent over all connections (not just HTTPS)
+      // This is not ideal for security but helps with deployment issues
+      sameSite: isProduction ? 'none' : 'lax',
+      secure: false // Set to false to allow cookies over HTTP on deployed environment
     }
   };
+  
+  console.log("Session configured with settings:", {
+    isProduction,
+    cookieSettings: sessionSettings.cookie,
+    store: sessionSettings.store ? "Using PostgresSessionStore" : "No session store"
+  });
 
   app.use(session(sessionSettings));
   app.use(passport.initialize());

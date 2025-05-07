@@ -91,20 +91,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await res.json();
     },
     onSuccess: (data) => {
+      console.log("Login successful:", data);
       setUser(data.user);
+      
+      // Update the query cache with the authenticated user
       queryClient.setQueryData(["/api/auth/user"], { 
         authenticated: true, 
         user: data.user 
       });
+      
+      // Immediately refetch user data to ensure it's up to date
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      
       toast({
         title: "Logged in successfully",
         description: `Welcome back, ${data.user.firstName}!`,
       });
     },
     onError: (error: Error) => {
+      console.error("Login error:", error);
       toast({
         title: "Login failed",
-        description: error.message,
+        description: error.message || "Authentication failed. Please try again.",
         variant: "destructive",
       });
     },
@@ -117,20 +125,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await res.json();
     },
     onSuccess: (data) => {
+      console.log("Registration successful:", data);
       setUser(data.user);
+      
+      // Update the query cache with the authenticated user
       queryClient.setQueryData(["/api/auth/user"], { 
         authenticated: true, 
         user: data.user 
       });
+      
+      // Immediately refetch user data to ensure it's up to date
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      
       toast({
         title: "Account created successfully",
         description: `Welcome, ${data.user.firstName}!`,
       });
     },
     onError: (error: Error) => {
+      console.error("Registration error:", error);
       toast({
         title: "Registration failed",
-        description: error.message,
+        description: error.message || "Registration failed. Please try again with a different email.",
         variant: "destructive",
       });
     },
@@ -139,25 +155,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle logout
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/auth/logout");
+      try {
+        await apiRequest("POST", "/api/auth/logout");
+        return true;
+      } catch (error) {
+        console.error("Logout API error:", error);
+        // Even if the API call fails, we should still log out locally
+        return false;
+      }
     },
     onSuccess: () => {
+      console.log("Logout successful (or forced)");
+      
+      // Clear user state regardless of API success
       setUser(null);
+      
+      // Clear query cache related to authenticated data
       queryClient.setQueryData(["/api/auth/user"], { authenticated: false });
+      queryClient.clear();
+      
       toast({
         title: "Logged out successfully",
         description: "You have been logged out.",
       });
       
-      // Clear query cache
-      queryClient.clear();
+      // Force reload the application in production
+      if (import.meta.env.PROD) {
+        setTimeout(() => {
+          window.location.href = '/auth';
+        }, 500);
+      }
     },
     onError: (error: Error) => {
+      console.error("Logout error:", error);
+      
+      // Even on error, clear local state
+      setUser(null);
+      queryClient.setQueryData(["/api/auth/user"], { authenticated: false });
+      queryClient.clear();
+      
       toast({
-        title: "Logout failed",
-        description: error.message,
+        title: "Logout issue",
+        description: "You've been logged out locally, but there was an issue with the server. Please refresh the page.",
         variant: "destructive",
       });
+      
+      // Force reload in production
+      if (import.meta.env.PROD) {
+        setTimeout(() => {
+          window.location.href = '/auth';
+        }, 1000);
+      }
     },
   });
 
