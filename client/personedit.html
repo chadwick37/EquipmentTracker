@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Person</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f8fafc;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    h1 {
+      margin-top: 0;
+      color: #1e293b;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+      color: #334155;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    textarea {
+      min-height: 100px;
+    }
+    .button-group {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 16px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button.cancel {
+      background-color: #94a3b8;
+    }
+    .loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 200px;
+    }
+    .spinner {
+      border: 4px solid rgba(0, 0, 0, 0.1);
+      border-left-color: #2563eb;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .error {
+      color: #ef4444;
+      margin-top: 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+    </div>
+    <div id="content" style="display: none;">
+      <h1>Edit Person</h1>
+      <form id="personForm">
+        <div class="form-group">
+          <label for="contactName">Name*</label>
+          <input type="text" id="contactName" name="contactName" required>
+        </div>
+        <div class="form-group">
+          <label for="company">Company</label>
+          <input type="text" id="company" name="company">
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email">
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" name="phone">
+        </div>
+        <div class="form-group">
+          <label for="type">Type</label>
+          <select id="type" name="type">
+            <option value="Equipment">Equipment</option>
+            <option value="Agriculture">Agriculture</option>
+            <option value="Construction">Construction</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="address">Address</label>
+          <input type="text" id="address" name="address">
+        </div>
+        <div class="form-group">
+          <label for="city">City</label>
+          <input type="text" id="city" name="city">
+        </div>
+        <div class="form-group">
+          <label for="state">State</label>
+          <input type="text" id="state" name="state">
+        </div>
+        <div class="form-group">
+          <label for="zip">ZIP Code</label>
+          <input type="text" id="zip" name="zip">
+        </div>
+        <div class="form-group">
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="Lead">Lead</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="assignedTo">Assigned To</label>
+          <select id="assignedTo" name="assignedTo"></select>
+        </div>
+        <div class="form-group">
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes"></textarea>
+        </div>
+        <div class="button-group">
+          <button type="submit">Update Person</button>
+          <button type="button" class="cancel" onclick="goBack()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let personId = null;
+    const apiUrl = '';
+    
+    // Parse URL parameters
+    const params = new URLSearchParams(window.location.search);
+    personId = params.get('id') ? parseInt(params.get('id')) : null;
+    
+    const loadingEl = document.getElementById('loading');
+    const contentEl = document.getElementById('content');
+    const personForm = document.getElementById('personForm');
+    
+    // Function to go back
+    function goBack() {
+      window.history.back();
+    }
+    
+    // Get person data
+    async function getPerson() {
+      if (!personId) {
+        alert('No person ID provided');
+        goBack();
+        return;
+      }
+      
+      try {
+        const response = await fetch(`/api/people/${personId}`, {
+          credentials: 'include'
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch person data');
+        }
+        
+        const person = await response.json();
+        populateForm(person);
+      } catch (error) {
+        console.error('Error fetching person:', error);
+        alert('Error loading person data. Please try again.');
+        goBack();
+      }
+    }
+    
+    // Get salespersons for dropdown
+    async function getSalespersons() {
+      try {
+        const response = await fetch('/api/salespersons', {
+          credentials: 'include'
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch salespersons');
+        }
+        
+        const salespersons = await response.json();
+        populateSalespersonsDropdown(salespersons);
+      } catch (error) {
+        console.error('Error fetching salespersons:', error);
+      }
+    }
+    
+    // Populate form with person data
+    function populateForm(person) {
+      document.getElementById('contactName').value = person.contactName || '';
+      document.getElementById('company').value = person.company || '';
+      document.getElementById('email').value = person.email || '';
+      document.getElementById('phone').value = person.phone || '';
+      document.getElementById('type').value = person.type || 'Equipment';
+      document.getElementById('address').value = person.address || '';
+      document.getElementById('city').value = person.city || '';
+      document.getElementById('state').value = person.state || '';
+      document.getElementById('zip').value = person.zip || '';
+      document.getElementById('status').value = person.status || 'Active';
+      document.getElementById('assignedTo').value = person.assignedTo || '';
+      document.getElementById('notes').value = person.notes || '';
+      
+      // Show content, hide loading
+      loadingEl.style.display = 'none';
+      contentEl.style.display = 'block';
+    }
+    
+    // Populate salespersons dropdown
+    function populateSalespersonsDropdown(salespersons) {
+      const select = document.getElementById('assignedTo');
+      
+      // Clear existing options
+      select.innerHTML = '';
+      
+      // Add options
+      salespersons.forEach(person => {
+        const option = document.createElement('option');
+        option.value = person.id;
+        option.textContent = person.name;
+        select.appendChild(option);
+      });
+    }
+    
+    // Handle form submission
+    personForm.addEventListener('submit', async function(event) {
+      event.preventDefault();
+      
+      const formData = new FormData(personForm);
+      const personData = Object.fromEntries(formData.entries());
+      
+      // Convert numeric fields
+      personData.assignedTo = parseInt(personData.assignedTo);
+      
+      try {
+        const response = await fetch(`/api/people/${personId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(personData),
+          credentials: 'include'
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to update person');
+        }
+        
+        alert('Person updated successfully');
+        goBack();
+      } catch (error) {
+        console.error('Error updating person:', error);
+        alert('Error updating person. Please try again.');
+      }
+    });
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+      getPerson();
+      getSalespersons();
+    });
+  </script>
+</body>
+</html>
