@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -187,10 +188,12 @@ export default function People() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">People</h1>
-        <Button className="flex items-center gap-2" onClick={() => window.location.href = "/people/new"}>
-          <PlusIcon className="h-4 w-4" />
-          Add Person
-        </Button>
+        <Link href="/people/new">
+          <Button className="flex items-center gap-2">
+            <PlusIcon className="h-4 w-4" />
+            Add Person
+          </Button>
+        </Link>
       </div>
       
       <Card>
@@ -235,12 +238,11 @@ export default function People() {
                     <TableRow key={person.id}>
                       <TableCell className="font-medium">{person.company}</TableCell>
                       <TableCell>
-                        <a 
-                          href={`/people/${person.id}/edit`}
-                          className="text-blue-600 hover:text-blue-800 hover:underline"
-                        >
-                          {person.contactName}
-                        </a>
+                        <Link href={`/people/${person.id}/edit`}>
+                          <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
+                            {person.contactName}
+                          </span>
+                        </Link>
                       </TableCell>
                       <TableCell>{person.email || "-"}</TableCell>
                       <TableCell>{person.phone || "-"}</TableCell>
@@ -259,13 +261,11 @@ export default function People() {
                       <TableCell>{formatDate(person.createdAt)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => window.location.href = `/people/${person.id}/edit`}
-                          >
-                            Edit
-                          </Button>
+                          <Link href={`/people/${person.id}/edit`}>
+                            <Button variant="ghost" size="sm">
+                              Edit
+                            </Button>
+                          </Link>
                           
                           <AlertDialog>
                             <AlertDialogTrigger asChild>

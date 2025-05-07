@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -192,13 +193,12 @@ export default function Deals() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">Deals</h1>
-        <Button 
-          className="flex items-center gap-2"
-          onClick={() => window.location.href = "/deals/new"}
-        >
-          <PlusIcon className="h-4 w-4" />
-          Add Deal
-        </Button>
+        <Link href="/deals/new">
+          <Button className="flex items-center gap-2">
+            <PlusIcon className="h-4 w-4" />
+            Add Deal
+          </Button>
+        </Link>
       </div>
       
       <Card>
@@ -242,12 +242,11 @@ export default function Deals() {
                   filteredDeals.map((deal: Deal) => (
                     <TableRow key={deal.id}>
                       <TableCell className="font-medium">
-                        <a 
-                          href={`/deals/${deal.id}/edit`}
-                          className="text-blue-600 hover:text-blue-800 hover:underline"
-                        >
-                          {deal.title}
-                        </a>
+                        <Link href={`/deals/${deal.id}/edit`}>
+                          <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
+                            {deal.title}
+                          </span>
+                        </Link>
                       </TableCell>
                       <TableCell>{deal.product}</TableCell>
                       <TableCell>{formatCurrency(deal.amount)}</TableCell>
@@ -266,13 +265,11 @@ export default function Deals() {
                       <TableCell>{formatDate(deal.createdAt)}</TableCell>
                       <TableCell>{formatDate(deal.updatedAt)}</TableCell>
                       <TableCell>
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => window.location.href = `/deals/${deal.id}/edit`}
-                        >
-                          Edit
-                        </Button>
+                        <Link href={`/deals/${deal.id}/edit`}>
+                          <Button variant="ghost" size="sm">
+                            Edit
+                          </Button>
+                        </Link>
                       </TableCell>
                     </TableRow>
                   ))
