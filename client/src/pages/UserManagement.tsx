@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { User } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -50,10 +50,29 @@ interface Invitation {
   expiresAt: string;
 }
 
+// User interface
+interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: "salesperson" | "manager";
+  active: boolean;
+  avatarUrl?: string | null;
+  lastLogin?: string | null;
+  salespersonId?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export default function UserManagement() {
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleteUserDialogOpen, setIsDeleteUserDialogOpen] = useState(false);
+  const [isChangeRoleDialogOpen, setIsChangeRoleDialogOpen] = useState(false);
   const [selectedInvitation, setSelectedInvitation] = useState<Invitation | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [newRole, setNewRole] = useState<"manager" | "salesperson">("salesperson");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -144,6 +163,53 @@ export default function UserManagement() {
       });
     },
   });
+  
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/users/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setIsDeleteUserDialogOpen(false);
+      setSelectedUser(null);
+      toast({
+        title: "User deleted",
+        description: "The user has been successfully removed from the system.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to delete user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Change user role mutation
+  const changeRoleMutation = useMutation({
+    mutationFn: async ({ id, role }: { id: number; role: "manager" | "salesperson" }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/role`, { role });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setIsChangeRoleDialogOpen(false);
+      setSelectedUser(null);
+      toast({
+        title: "Role updated",
+        description: "The user's role has been successfully updated.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update role",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   // Handle invitation form submit
   const onSubmit = (values: z.infer<typeof invitationSchema>) => {
@@ -166,6 +232,38 @@ export default function UserManagement() {
   // Handle resend invitation
   const handleResendInvitation = (id: number) => {
     resendInvitationMutation.mutate(id);
+  };
+  
+  // Handle edit user
+  const handleEditUser = (user: User) => {
+    window.location.href = `/settings?tab=profile&userId=${user.id}`;
+  };
+  
+  // Handle change role
+  const handleChangeRole = (user: User) => {
+    setSelectedUser(user);
+    setNewRole(user.role);
+    setIsChangeRoleDialogOpen(true);
+  };
+  
+  // Handle delete user
+  const handleDeleteUser = (user: User) => {
+    setSelectedUser(user);
+    setIsDeleteUserDialogOpen(true);
+  };
+  
+  // Confirm change role
+  const confirmChangeRole = () => {
+    if (selectedUser) {
+      changeRoleMutation.mutate({ id: selectedUser.id, role: newRole });
+    }
+  };
+  
+  // Confirm delete user
+  const confirmDeleteUser = () => {
+    if (selectedUser) {
+      deleteUserMutation.mutate(selectedUser.id);
+    }
   };
 
   // Function to get the status badge style
@@ -305,12 +403,40 @@ export default function UserManagement() {
                                 <div className="font-medium">{user.firstName} {user.lastName}</div>
                                 <div className="text-sm text-muted-foreground">{user.email}</div>
                               </div>
-                              <Badge 
-                                variant={user.role === "manager" ? "default" : "secondary"}
-                                className="ml-2 capitalize"
-                              >
-                                {user.role}
-                              </Badge>
+                              <div className="flex items-center">
+                                <Badge 
+                                  variant={user.role === "manager" ? "default" : "secondary"}
+                                  className="mr-2 capitalize"
+                                >
+                                  {user.role}
+                                </Badge>
+                                
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                      <MoreVerticalIcon className="h-4 w-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleEditUser(user)}>
+                                      <span className="h-4 w-4 mr-2">✏️</span>
+                                      Edit User
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleChangeRole(user)}>
+                                      <span className="h-4 w-4 mr-2">👤</span>
+                                      Change Role
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem 
+                                      onClick={() => handleDeleteUser(user)}
+                                      className="text-red-600"
+                                    >
+                                      <TrashIcon className="h-4 w-4 mr-2" />
+                                      Delete User
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
@@ -399,6 +525,7 @@ export default function UserManagement() {
         </TabsContent>
       </Tabs>
       
+      {/* Delete Invitation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -432,6 +559,92 @@ export default function UserManagement() {
               disabled={deleteInvitationMutation.isPending}
             >
               {deleteInvitationMutation.isPending ? "Deleting..." : "Delete Invitation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete User Dialog */}
+      <Dialog open={isDeleteUserDialogOpen} onOpenChange={setIsDeleteUserDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete User</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the user <span className="font-medium">{selectedUser?.firstName} {selectedUser?.lastName}</span>?
+              This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 pt-2">
+            <AlertTriangleIcon className="h-5 w-5 text-red-500" />
+            <p className="text-sm text-muted-foreground">
+              Deleting this user will remove their access to the system and all associated data will be orphaned.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsDeleteUserDialogOpen(false);
+                setSelectedUser(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDeleteUser}
+              disabled={deleteUserMutation.isPending}
+            >
+              {deleteUserMutation.isPending ? "Deleting..." : "Delete User"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change Role Dialog */}
+      <Dialog open={isChangeRoleDialogOpen} onOpenChange={setIsChangeRoleDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Change User Role</DialogTitle>
+            <DialogDescription>
+              Change the role for <span className="font-medium">{selectedUser?.firstName} {selectedUser?.lastName}</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <Label className="w-20">Current:</Label>
+              <Badge variant={selectedUser?.role === "manager" ? "default" : "secondary"} className="capitalize">
+                {selectedUser?.role}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label className="w-20">New Role:</Label>
+              <Select value={newRole} onValueChange={(value: "manager" | "salesperson") => setNewRole(value)}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="salesperson">Salesperson</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsChangeRoleDialogOpen(false);
+                setSelectedUser(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmChangeRole}
+              disabled={changeRoleMutation.isPending || newRole === selectedUser?.role}
+            >
+              {changeRoleMutation.isPending ? "Updating..." : "Change Role"}
             </Button>
           </DialogFooter>
         </DialogContent>
