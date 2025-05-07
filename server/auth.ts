@@ -66,13 +66,12 @@ export function setupAuth(app: Express) {
     secret: process.env.SESSION_SECRET || 'brim-crm-secret',
     resave: false,
     saveUninitialized: false,
+    proxy: true, // Trust the reverse proxy
     cookie: {
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       httpOnly: true,
-      // In production, allow cookies to be sent over all connections (not just HTTPS)
-      // This is not ideal for security but helps with deployment issues
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: false // Set to false to allow cookies over HTTP on deployed environment
+      sameSite: 'lax', // Works better across environments than 'none'
+      secure: isProduction // Only require secure cookies in production
     }
   };
   
