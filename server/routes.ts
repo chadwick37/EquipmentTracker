@@ -988,40 +988,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = insertActivitySchema.parse(req.body);
       const activity = await storage.createActivity(data);
       
-      // If this is an email activity and notification is requested
+      // Email notification functions
+      const sendNotification = async (recipient: string, fromUser: any, subject: string, content: string) => {
+        try {
+          const { sendEmail } = await import('./email');
+          return await sendEmail({
+            to: recipient,
+            subject: subject,
+            html: content,
+            text: content
+          });
+        } catch (err) {
+          console.error('Error sending email notification:', err);
+          return false;
+        }
+      };
+      
+      // Get the user details of who created the activity
+      const creator = data.createdBy 
+        ? await storage.getUser(data.createdBy) 
+        : null;
+      
+      let emailSentToSomeone = false;
+        
+      // If this is an email activity and notification is requested to contact
       if (data.type === 'Email' && data.notifyOwner && data.personId) {
         try {
-          // Import the email service at the top level
-          const { sendEmail } = await import('./email');
-          
           // Get the person's details to get their email
           const person = await storage.getPerson(data.personId);
           
-          // Get the user details (was previously salesperson)
-          const user = data.createdBy 
-            ? await storage.getUser(data.createdBy) 
-            : null;
-          
           // Only send if the person has an email
           if (person && person.email) {
-            // Use the existing sendEmail function that adds the from field automatically
-            const emailSent = await sendEmail({
-              to: person.email,
-              subject: `${user ? user.firstName + ' ' + user.lastName + ' - ' : ''}${data.type} from BRIM CRM`,
-              html: data.description || '',
-              text: data.description || ''
-            });
+            const subject = `${creator ? creator.firstName + ' ' + creator.lastName + ' - ' : ''}${data.type} from BRIM CRM`;
+            const emailSent = await sendNotification(
+              person.email, 
+              creator, 
+              subject, 
+              data.description || ''
+            );
             
             if (emailSent) {
-              // Update the activity to mark email as sent
-              await storage.markEmailAsSent(activity.id);
-              activity.emailSent = true;
+              emailSentToSomeone = true;
             }
           }
         } catch (emailError) {
-          console.error('Error sending email notification:', emailError);
-          // We still return success for the activity creation even if email fails
+          console.error('Error sending email to contact:', emailError);
         }
+      }
+      
+      // If notify other users is enabled
+      if (data.notifyOthers && data.notifyUsers) {
+        try {
+          const userIds = data.notifyUsers.split(',').map(id => parseInt(id));
+          
+          // Get deal details for better context in notification
+          const deal = await storage.getDeal(data.dealId);
+          
+          // Get related person if any
+          const personInfo = data.personId ? await storage.getPerson(data.personId) : null;
+          
+          for (const userId of userIds) {
+            const user = await storage.getUser(userId);
+            if (user && user.email) {
+              const subject = `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${deal?.title || 'a deal'}`;
+              
+              // Create a more detailed message for the notification
+              let message = `
+                <h3>New Activity: ${data.type}</h3>
+                <p><strong>Deal:</strong> ${deal?.title || 'Unknown'}</p>
+                ${personInfo ? `<p><strong>Related Contact:</strong> ${personInfo.contactName}</p>` : ''}
+                <p><strong>Added by:</strong> ${creator ? `${creator.firstName} ${creator.lastName}` : 'Unknown'}</p>
+                <p><strong>Details:</strong></p>
+                <div style="padding: 10px; border-left: 3px solid #ccc;">
+                  ${data.description || 'No description provided'}
+                </div>
+              `;
+              
+              const emailSent = await sendNotification(
+                user.email,
+                creator,
+                subject,
+                message
+              );
+              
+              if (emailSent) {
+                emailSentToSomeone = true;
+              }
+            }
+          }
+        } catch (notifyError) {
+          console.error('Error notifying other users:', notifyError);
+        }
+      }
+      
+      // Mark the activity as having sent email if any notification was successful
+      if (emailSentToSomeone) {
+        await storage.markEmailAsSent(activity.id);
+        activity.emailSent = true;
       }
       
       res.status(201).json(activity);

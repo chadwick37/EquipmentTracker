@@ -7,11 +7,22 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, X, Check, ChevronsUpDown, UserPlus } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Command, 
+  CommandEmpty, 
+  CommandGroup, 
+  CommandInput, 
+  CommandItem,
+  CommandList
+} from "@/components/ui/command";
 
 const activityTypes = [
   'Appointment',
@@ -30,6 +41,8 @@ const formSchema = z.object({
   personId: z.number().optional(),
   createdBy: z.number(),
   notifyOwner: z.boolean().default(false),
+  notifyOthers: z.boolean().default(false),
+  notifyUsers: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -54,6 +67,16 @@ export default function ActivityForm({
   const [showNotifyOptions, setShowNotifyOptions] = useState(
     defaultValues?.notifyOwner || false
   );
+  const [showNotifyOthers, setShowNotifyOthers] = useState(
+    defaultValues?.notifyOthers || false
+  );
+  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
+  
+  // Fetch all users for the multi-select
+  const { data: users = [] } = useQuery<Array<{id: number, firstName: string, lastName: string, email: string}>>({
+    queryKey: ['/api/users'],
+    enabled: showNotifyOthers
+  });
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -64,8 +87,19 @@ export default function ActivityForm({
       personId: personId || defaultValues?.personId,
       createdBy: salespersonId,
       notifyOwner: defaultValues?.notifyOwner || false,
+      notifyOthers: defaultValues?.notifyOthers || false,
+      notifyUsers: defaultValues?.notifyUsers || "",
     },
   });
+  
+  // Update the notifyUsers field when selections change
+  useEffect(() => {
+    if (selectedUsers.length > 0) {
+      form.setValue('notifyUsers', selectedUsers.join(','));
+    } else {
+      form.setValue('notifyUsers', '');
+    }
+  }, [selectedUsers, form]);
 
   const handleSubmit = (values: FormValues) => {
     onSubmit(values);
@@ -179,6 +213,130 @@ export default function ActivityForm({
               </FormItem>
             )}
           />
+        )}
+        
+        {/* Notify Others (for all activity types) */}
+        <FormField
+          control={form.control}
+          name="notifyOthers"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+              <div className="space-y-0.5">
+                <FormLabel className="text-base">Notify Others</FormLabel>
+                <FormDescription>
+                  Send email notification to other team members
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked);
+                    setShowNotifyOthers(checked);
+                    if (!checked) {
+                      setSelectedUsers([]);
+                    }
+                  }}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        
+        {/* Multi-select for users when notify others is enabled */}
+        {showNotifyOthers && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Select users to notify</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setSelectedUsers(users.map(u => u.id))}
+                  className="h-7 px-2 text-xs"
+                >
+                  Select all
+                </Button>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setSelectedUsers([])}
+                  className="h-7 px-2 text-xs"
+                >
+                  Deselect all
+                </Button>
+              </div>
+            </div>
+            
+            <div className="border rounded-md">
+              <Command className="rounded-lg border shadow-md">
+                <CommandInput placeholder="Search users..." />
+                <CommandList>
+                  <CommandEmpty>No users found.</CommandEmpty>
+                  <CommandGroup>
+                    {users.map((user) => {
+                      const isSelected = selectedUsers.includes(user.id);
+                      return (
+                        <CommandItem
+                          key={user.id}
+                          onSelect={() => {
+                            if (isSelected) {
+                              setSelectedUsers(selectedUsers.filter(id => id !== user.id));
+                            } else {
+                              setSelectedUsers([...selectedUsers, user.id]);
+                            }
+                          }}
+                        >
+                          <div className="flex items-center gap-2 w-full">
+                            <Checkbox 
+                              checked={isSelected}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setSelectedUsers([...selectedUsers, user.id]);
+                                } else {
+                                  setSelectedUsers(selectedUsers.filter(id => id !== user.id));
+                                }
+                              }}
+                            />
+                            <span className="flex-1">
+                              {user.firstName} {user.lastName}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {user.email}
+                            </span>
+                          </div>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </div>
+            
+            <div className="flex flex-wrap gap-2 mt-2">
+              {selectedUsers.length > 0 ? (
+                selectedUsers.map(userId => {
+                  const user = users.find(u => u.id === userId);
+                  return user ? (
+                    <Badge key={userId} variant="secondary" className="flex items-center gap-1">
+                      {user.firstName} {user.lastName}
+                      <X 
+                        className="h-3 w-3 cursor-pointer" 
+                        onClick={() => setSelectedUsers(selectedUsers.filter(id => id !== userId))}
+                      />
+                    </Badge>
+                  ) : null;
+                })
+              ) : (
+                <p className="text-sm text-muted-foreground">No users selected</p>
+              )}
+            </div>
+          </div>
         )}
 
         <div className="flex justify-end gap-2">
