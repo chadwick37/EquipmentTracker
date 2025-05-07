@@ -15,13 +15,7 @@ import { z } from "zod";
 import { setupAuth, comparePasswords, hashPassword } from "./auth";
 import { sendInvitationEmail } from "./email";
 
-import path from "path";
-
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Serve the person-edit-redirect.html static file
-  app.get("/person-edit-redirect.html", (req, res) => {
-    res.sendFile(path.resolve(process.cwd(), "client/public/person-edit-redirect.html"));
-  });
   // Set up authentication
   const { isAuthenticated, isManager } = setupAuth(app);
   
