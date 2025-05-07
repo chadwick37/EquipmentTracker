@@ -102,7 +102,7 @@ export default function PersonCard({
             </Button>
           )}
           {/* Navigate to edit page for this specific person */}
-          <Link href={`/people/${person.id}/edit`}>
+          <Link to={`/people/${person.id}`}>
             <Button 
               variant="ghost" 
               size="sm"

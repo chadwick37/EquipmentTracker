@@ -97,19 +97,11 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   // Salesperson methods (now mapped to users)
   async getSalespersons(): Promise<User[]> {
-    // Redirecting this to get users with salesperson or manager roles
+    // Redirecting this to get all active users - clients can filter by role
     return await db
       .select()
       .from(schema.users)
-      .where(
-        and(
-          eq(schema.users.active, true),
-          or(
-            eq(schema.users.role, "salesperson"),
-            eq(schema.users.role, "manager")
-          )
-        )
-      );
+      .where(eq(schema.users.active, true));
   }
 
   async getSalesperson(id: number): Promise<User | undefined> {
