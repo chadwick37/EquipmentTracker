@@ -185,11 +185,17 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {salespersons.map((user) => (
-                        <SelectItem key={user.id} value={user.salespersonId?.toString() || ''}>
-                          {user.firstName} {user.lastName}
-                        </SelectItem>
-                      ))}
+                      {salespersons
+                        .filter(s => s.id) // Filter out invalid entries
+                        .map((s) => (
+                          <SelectItem 
+                            key={s.id} 
+                            value={s.id.toString()}
+                          >
+                            {s.name}
+                          </SelectItem>
+                        ))
+                      }
                     </SelectContent>
                   </Select>
                   <FormMessage />

@@ -66,8 +66,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // List of salesperson users accessible by all authenticated users
-  app.get("/api/users/salespeople", isAuthenticated, async (req, res) => {
+  app.get("/api/users/salespeople", async (req, res) => {
     try {
+      // First check if the user is authenticated
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
       const users = await storage.getUsers();
       // Filter to only include active users with salesperson role or both roles if needed
       const salespeople = users.filter(user => user.active && (user.role === "salesperson" || user.role === "manager"));

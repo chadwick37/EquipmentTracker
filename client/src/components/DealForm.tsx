@@ -339,11 +339,15 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                         </FormControl>
                         <SelectContent>
                           {Array.isArray(salespersons) && salespersons.length > 0 ? (
-                            salespersons.map((user) => (
-                              <SelectItem key={user.id} value={user.salespersonId?.toString() || ''}>
-                                {user.firstName} {user.lastName}
-                              </SelectItem>
-                            ))
+                            salespersons
+                              .filter(user => user.salespersonId)
+                              .map((user) => (
+                                <SelectItem 
+                                  key={user.id} 
+                                  value={user.salespersonId?.toString() || '0'}>
+                                  {user.firstName} {user.lastName}
+                                </SelectItem>
+                              ))
                           ) : (
                             <SelectItem value="loading" disabled>
                               No salespersons found

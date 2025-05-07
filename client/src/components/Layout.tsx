@@ -39,8 +39,9 @@ export default function Layout({ children }: LayoutProps) {
     enabled: !!user, // Only run query if user is authenticated
   });
   
+  // We'll use salespersons directly for the dropdown since that endpoint is working
   const { data: users = [] } = useQuery<any[]>({
-    queryKey: ["/api/users/salespeople"],
+    queryKey: ["/api/salespersons"],
     enabled: !!user, // Only run query if user is authenticated
   });
 
