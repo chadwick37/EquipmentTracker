@@ -2,27 +2,16 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { useState, useEffect } from "react";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, X, Check, ChevronsUpDown, UserPlus } from "lucide-react";
-import { cn, formatDate } from "@/lib/utils";
+import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery } from "@tanstack/react-query";
-import { Badge } from "@/components/ui/badge";
-import { 
-  Command, 
-  CommandEmpty, 
-  CommandGroup, 
-  CommandInput, 
-  CommandItem,
-  CommandList
-} from "@/components/ui/command";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 const activityTypes = [
   'Appointment',
@@ -70,7 +59,10 @@ export default function ActivityForm({
   const [showNotifyOthers, setShowNotifyOthers] = useState(
     defaultValues?.notifyOthers || false
   );
-  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
+  
+  // For user notification selections
+  const [userSelections, setUserSelections] = useState<{[key: number]: boolean}>({});
+  const [filterText, setFilterText] = useState('');
   
   // Fetch all users for the multi-select
   const { data: users = [] } = useQuery<Array<{id: number, firstName: string, lastName: string, email: string}>>({
@@ -91,33 +83,52 @@ export default function ActivityForm({
       notifyUsers: defaultValues?.notifyUsers || "",
     },
   });
-  
-  // Update the notifyUsers field when selections change
-  useEffect(() => {
-    // Only update if selectedUsers changed and avoid infinite loops
-    const currentValue = form.getValues('notifyUsers');
-    const newValue = selectedUsers.length > 0 ? selectedUsers.join(',') : '';
-    
-    // Only update if the value is different to prevent infinite loops
-    if (currentValue !== newValue) {
-      form.setValue('notifyUsers', newValue);
-    }
-  }, [selectedUsers]);
 
   const handleSubmit = (values: FormValues) => {
+    // Convert userSelections object to comma-separated string of IDs
+    if (showNotifyOthers) {
+      const selectedUserIds = Object.entries(userSelections)
+        .filter(([_, isSelected]) => isSelected)
+        .map(([id]) => id)
+        .join(',');
+        
+      values.notifyUsers = selectedUserIds;
+    }
+    
     onSubmit(values);
   };
 
-  // Helper function to toggle user selection
-  const toggleUserSelection = (userId: number) => {
-    setSelectedUsers(prevSelected => {
-      const isCurrentlySelected = prevSelected.includes(userId);
-      if (isCurrentlySelected) {
-        return prevSelected.filter(id => id !== userId);
-      } else {
-        return [...prevSelected, userId];
-      }
+  // Get filtered users based on search text
+  const filteredUsers = users.filter(user => {
+    if (!filterText) return true;
+    const fullName = `${user.firstName} ${user.lastName}`.toLowerCase();
+    const email = user.email.toLowerCase();
+    const search = filterText.toLowerCase();
+    return fullName.includes(search) || email.includes(search);
+  });
+
+  // Helper functions for user selection
+  const selectAllUsers = () => {
+    const newSelections = {...userSelections};
+    filteredUsers.forEach(user => {
+      newSelections[user.id] = true;
     });
+    setUserSelections(newSelections);
+  };
+
+  const deselectAllUsers = () => {
+    const newSelections = {...userSelections};
+    filteredUsers.forEach(user => {
+      newSelections[user.id] = false;
+    });
+    setUserSelections(newSelections);
+  };
+
+  const toggleUser = (userId: number) => {
+    setUserSelections(prev => ({
+      ...prev,
+      [userId]: !prev[userId]
+    }));
   };
 
   const activityType = form.watch("type");
@@ -249,7 +260,7 @@ export default function ActivityForm({
                     field.onChange(checked);
                     setShowNotifyOthers(checked);
                     if (!checked) {
-                      setSelectedUsers([]);
+                      setUserSelections({});
                     }
                   }}
                 />
@@ -258,20 +269,17 @@ export default function ActivityForm({
           )}
         />
         
-        {/* Multi-select for users when notify others is enabled */}
+        {/* Simple user selection UI when notify others is enabled */}
         {showNotifyOthers && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Select users to notify</span>
-              </div>
+          <Card className="pt-4">
+            <div className="px-6 flex items-center justify-between">
+              <Label className="text-sm font-medium">Select users to notify</Label>
               <div className="flex items-center gap-2">
                 <Button 
                   type="button" 
                   variant="outline" 
                   size="sm"
-                  onClick={() => setSelectedUsers(users.map(u => u.id))}
+                  onClick={selectAllUsers}
                   className="h-7 px-2 text-xs"
                 >
                   Select all
@@ -280,7 +288,7 @@ export default function ActivityForm({
                   type="button" 
                   variant="outline" 
                   size="sm"
-                  onClick={() => setSelectedUsers([])}
+                  onClick={deselectAllUsers}
                   className="h-7 px-2 text-xs"
                 >
                   Deselect all
@@ -288,64 +296,50 @@ export default function ActivityForm({
               </div>
             </div>
             
-            <div className="border rounded-md">
-              <Command className="rounded-lg border shadow-md">
-                <CommandInput placeholder="Search users..." />
-                <CommandList>
-                  <CommandEmpty>No users found.</CommandEmpty>
-                  <CommandGroup>
-                    {users.map((user) => {
-                      const isSelected = selectedUsers.includes(user.id);
-                      return (
-                        <CommandItem
-                          key={user.id}
-                          onSelect={() => {
-                            // Use a single source of truth for selection toggle
-                            toggleUserSelection(user.id);
-                          }}
-                        >
-                          <div className="flex items-center gap-2 w-full">
-                            <Checkbox 
-                              checked={isSelected}
-                              onCheckedChange={() => {
-                                // Use the same function for both toggling methods
-                                toggleUserSelection(user.id);
-                              }}
-                            />
-                            <span className="flex-1">
-                              {user.firstName} {user.lastName}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {user.email}
-                            </span>
-                          </div>
-                        </CommandItem>
-                      );
-                    })}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
+            <div className="p-4">
+              <Input
+                placeholder="Search users..."
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                className="mb-4"
+              />
+              
+              <div className="border rounded-md p-3 space-y-2 max-h-60 overflow-y-auto">
+                {filteredUsers.length === 0 && (
+                  <div className="py-6 text-center text-muted-foreground">
+                    No users found
+                  </div>
+                )}
+                
+                {filteredUsers.map((user) => (
+                  <div 
+                    key={user.id}
+                    className="flex items-center space-x-2 p-2 hover:bg-muted/50 rounded-md"
+                  >
+                    <Checkbox 
+                      id={`user-${user.id}`}
+                      checked={!!userSelections[user.id]}
+                      onCheckedChange={() => toggleUser(user.id)}
+                    />
+                    <Label 
+                      htmlFor={`user-${user.id}`}
+                      className="flex-1 cursor-pointer flex justify-between"
+                    >
+                      <span>{user.firstName} {user.lastName}</span>
+                      <span className="text-xs text-muted-foreground">{user.email}</span>
+                    </Label>
+                  </div>
+                ))}
+              </div>
+              
+              <div className="mt-4">
+                <span className="text-sm font-medium">Selected users: </span>
+                <span className="text-sm text-muted-foreground">
+                  {Object.entries(userSelections).filter(([_, isSelected]) => isSelected).length} users
+                </span>
+              </div>
             </div>
-            
-            <div className="flex flex-wrap gap-2 mt-2">
-              {selectedUsers.length > 0 ? (
-                selectedUsers.map(userId => {
-                  const user = users.find(u => u.id === userId);
-                  return user ? (
-                    <Badge key={userId} variant="secondary" className="flex items-center gap-1">
-                      {user.firstName} {user.lastName}
-                      <X 
-                        className="h-3 w-3 cursor-pointer" 
-                        onClick={() => toggleUserSelection(userId)}
-                      />
-                    </Badge>
-                  ) : null;
-                })
-              ) : (
-                <p className="text-sm text-muted-foreground">No users selected</p>
-              )}
-            </div>
-          </div>
+          </Card>
         )}
 
         <div className="flex justify-end gap-2">
