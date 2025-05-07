@@ -102,24 +102,20 @@ export default function PersonCard({
             </Button>
           )}
           {/* Navigate to edit page for this specific person */}
-          <Link to={`/people/${person.id}/edit`}>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              title="Edit this person"
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault(); // Try preventing default behavior
-                // Debug what's happening
-                console.log("Edit button clicked for person:", person.id);
-                console.log("Attempting to navigate to:", `/people/${person.id}/edit`);
-                // Manual navigation attempt
-                window.location.href = `/people/${person.id}/edit`;
-              }}
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-          </Link>
+          <Button 
+            variant="ghost" 
+            size="sm"
+            title="Edit this person"
+            onClick={(e) => {
+              e.stopPropagation();
+              // Debug what's happening
+              console.log("Edit button clicked for person:", person.id);
+              // Direct navigation without Link component
+              window.location.href = `/people/${person.id}/edit`;
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
         </div>
       </div>
       <CardContent className="p-4 pt-3">
