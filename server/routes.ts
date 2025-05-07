@@ -83,6 +83,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // List of all users for notification purposes - accessible by all authenticated users
+  app.get("/api/users/for-notifications", async (req, res) => {
+    try {
+      // First check if the user is authenticated
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const users = await storage.getUsers();
+      // Only include active users and return minimal info needed for notification UI
+      const notifiableUsers = users
+        .filter(user => user.active)
+        .map(user => ({
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email
+        }));
+      
+      res.json(notifiableUsers);
+    } catch (error) {
+      console.error("Error fetching users for notifications:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+  
   // New simplified assignment dropdown endpoint - all in users table now
   app.get("/api/user-assignments", async (req, res) => {
     try {

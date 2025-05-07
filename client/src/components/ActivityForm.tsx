@@ -74,7 +74,7 @@ export default function ActivityForm({
   
   // Fetch all users for the multi-select
   const { data: users = [] } = useQuery<Array<{id: number, firstName: string, lastName: string, email: string}>>({
-    queryKey: ['/api/users'],
+    queryKey: ['/api/users/for-notifications'],
     enabled: showNotifyOthers
   });
 

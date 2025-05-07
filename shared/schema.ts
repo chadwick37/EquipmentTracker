@@ -152,6 +152,7 @@ export const activities = pgTable("activities", {
   personId: integer("person_id").references(() => people.id),
   createdBy: integer("created_by").references(() => users.id),
   notifyOwner: boolean("notify_owner").default(false),
+  notifyOthers: boolean("notify_others").default(false),
   notifyUsers: text("notify_users"), // Store user IDs as comma-separated string
   emailSent: boolean("email_sent").default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
