@@ -10,7 +10,7 @@ import {
   StarOff,
   Pencil
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 
 interface Person {
@@ -38,6 +38,9 @@ export default function PersonCard({
   isPrimary = false,
   onSetAsPrimary 
 }: PersonCardProps) {
+  // Use wouter's location hook for programmatic navigation
+  const [, setLocation] = useLocation();
+  
   if (!person || !person.id) {
     return null;
   }
@@ -108,9 +111,10 @@ export default function PersonCard({
             title="Edit this person"
             onClick={(e) => {
               e.stopPropagation();
-              console.log("Direct navigation link clicked for person:", person.id);
-              // Use direct plain JS navigation with no React router interference
-              window.location.href = `/person-edit-redirect.html?id=${person.id}`;
+              console.log("Using wouter navigation for person:", person.id);
+              
+              // Use wouter's programmatic navigation
+              setLocation(`/people/${person.id}/edit`);
             }}
           >
             <Pencil className="h-4 w-4" />
