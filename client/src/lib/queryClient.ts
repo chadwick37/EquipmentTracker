@@ -7,12 +7,28 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+// Ensure all API requests go to the correct server URL
+// This is critical for both development and production environments
+const getApiUrl = (path: string) => {
+  // Make sure path starts with /
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  
+  // Use relative URLs in all environments - this ensures we always
+  // hit the current server, not a hard-coded domain
+  return normalizedPath;
+};
+
 export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
+  // Normalize the URL to ensure we're always accessing the current server
+  const apiUrl = getApiUrl(url);
+  
+  console.log(`API Request: ${method} ${apiUrl}`);
+  
+  const res = await fetch(apiUrl, {
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
@@ -29,11 +45,16 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey[0] as string, {
+    // Use the same URL normalization as apiRequest
+    const apiUrl = getApiUrl(queryKey[0] as string);
+    console.log(`Query request: GET ${apiUrl}`);
+    
+    const res = await fetch(apiUrl, {
       credentials: "include",
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+      console.log(`Received 401 for ${apiUrl}, returning null as configured`);
       return null;
     }
 

@@ -51,10 +51,10 @@ export default function AuthPage() {
   useEffect(() => {
     if (user) {
       console.log("User is authenticated, redirecting to dashboard:", user);
-      // Force a client-side redirect to ensure proper navigation
-      window.location.href = "/";
+      // Use navigate function from wouter instead of direct window location change
+      navigate("/");
     }
-  }, [user]);
+  }, [user, navigate]);
 
   // If token is present, validate and switch to register tab
   useEffect(() => {

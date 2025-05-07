@@ -33,18 +33,7 @@ export function ProtectedRoute({
     console.log("No authenticated user found, redirecting to auth page");
     return (
       <Route path={path}>
-        {() => {
-          // Use a more forceful redirect to ensure it works
-          setTimeout(() => {
-            window.location.href = "/auth";
-          }, 100);
-          return (
-            <div className="flex items-center justify-center min-h-screen">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2">Redirecting to login...</span>
-            </div>
-          );
-        }}
+        {() => <Redirect to="/auth" />}
       </Route>
     );
   }
