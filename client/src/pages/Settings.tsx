@@ -46,7 +46,9 @@ export default function Settings() {
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="company">Company</TabsTrigger>
+          {user?.role === "manager" && (
+            <TabsTrigger value="company">Company</TabsTrigger>
+          )}
           {user?.role === "manager" && (
             <TabsTrigger value="users">User Management</TabsTrigger>
           )}
@@ -185,78 +187,102 @@ export default function Settings() {
         </TabsContent>
         
         <TabsContent value="company">
-          <Card>
-            <CardHeader className="p-6 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-[#1E293B]">Company Information</h2>
-            </CardHeader>
-            <CardContent className="p-6">
-              <form className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="companyName">Company Name</Label>
-                  <Input
-                    id="companyName"
-                    placeholder="Your company name"
-                    defaultValue="BRIM Equipment Dealership"
-                  />
+          {user?.role === "manager" ? (
+            <Card>
+              <CardHeader className="p-6 border-b border-gray-200">
+                <h2 className="text-lg font-semibold text-[#1E293B]">Company Information</h2>
+              </CardHeader>
+              <CardContent className="p-6">
+                <form className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="companyName">Company Name</Label>
+                    <Input
+                      id="companyName"
+                      placeholder="Your company name"
+                      defaultValue="BRIM Equipment Dealership"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="industry">Industry</Label>
+                    <Input
+                      id="industry"
+                      placeholder="Your industry"
+                      defaultValue="Agricultural & Construction Equipment"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address</Label>
+                    <Textarea
+                      id="address"
+                      placeholder="Company address"
+                      defaultValue="123 Equipment Lane, Machinery City, MC 12345"
+                      className="h-20"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      placeholder="Company phone number"
+                      defaultValue="(555) 123-4567"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="website">Website</Label>
+                    <Input
+                      id="website"
+                      placeholder="Company website"
+                      defaultValue="https://www.brimcrm.com"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="logo">Company Logo URL</Label>
+                    <Input
+                      id="logo"
+                      placeholder="URL to company logo"
+                      defaultValue=""
+                    />
+                  </div>
+                  
+                  <Button>Save Company Information</Button>
+                </form>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-center flex-col py-8">
+                  <div className="text-center mb-4">
+                    <h3 className="text-lg font-medium text-red-600">Access Restricted</h3>
+                    <p className="text-muted-foreground">Only managers can access company settings</p>
+                  </div>
                 </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="industry">Industry</Label>
-                  <Input
-                    id="industry"
-                    placeholder="Your industry"
-                    defaultValue="Agricultural & Construction Equipment"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="address">Address</Label>
-                  <Textarea
-                    id="address"
-                    placeholder="Company address"
-                    defaultValue="123 Equipment Lane, Machinery City, MC 12345"
-                    className="h-20"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    id="phone"
-                    placeholder="Company phone number"
-                    defaultValue="(555) 123-4567"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="website">Website</Label>
-                  <Input
-                    id="website"
-                    placeholder="Company website"
-                    defaultValue="https://www.brimcrm.com"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="logo">Company Logo URL</Label>
-                  <Input
-                    id="logo"
-                    placeholder="URL to company logo"
-                    defaultValue=""
-                  />
-                </div>
-                
-                <Button>Save Company Information</Button>
-              </form>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
-        {user?.role === "manager" && (
-          <TabsContent value="users">
+        <TabsContent value="users">
+          {user?.role === "manager" ? (
             <UserManagement />
-          </TabsContent>
-        )}
+          ) : (
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-center flex-col py-8">
+                  <div className="text-center mb-4">
+                    <h3 className="text-lg font-medium text-red-600">Access Restricted</h3>
+                    <p className="text-muted-foreground">Only managers can access user management</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
       </Tabs>
     </div>
   );
