@@ -1,28 +1,19 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { PersonForm } from "@/components/PersonForm";
+import PersonForm from "@/components/PersonForm";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useParams } from "wouter";
 
 export default function PersonEdit() {
   const { toast } = useToast();
   const { user } = useAuth();
-  const [personId, setPersonId] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Extract the person ID from the URL path
-  useEffect(() => {
-    const pathParts = window.location.pathname.split('/');
-    const idStr = pathParts[2]; // URL format should be /people/123/edit
-    if (idStr && !isNaN(parseInt(idStr))) {
-      setPersonId(parseInt(idStr));
-    }
-    setIsLoading(false);
-  }, []);
+  const params = useParams();
+  const personId = params.id ? parseInt(params.id) : null;
 
   // Fetch person data
   const { data: person, isLoading: personLoading } = useQuery({
@@ -75,7 +66,8 @@ export default function PersonEdit() {
     window.history.back();
   };
 
-  if (isLoading || personLoading) {
+  // Show loading while fetching person data  
+  if (personLoading) {
     return (
       <div className="flex justify-center items-center h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />

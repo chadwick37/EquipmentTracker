@@ -10,6 +10,7 @@ import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
 import People from "@/pages/People";
 import PersonDetail from "@/pages/PersonDetail";
+import PersonEdit from "@/pages/PersonEdit"; // Add import for the PersonEdit component
 import Deals from "@/pages/Deals";
 import DealDetail from "@/pages/DealDetail_new";
 import Pipeline from "@/pages/Pipeline";
@@ -25,7 +26,7 @@ function AppRoutes() {
         <ProtectedRoute path="/" component={Dashboard} />
         <ProtectedRoute path="/people" component={People} />
         <ProtectedRoute path="/people/new" component={PersonDetail} />
-        <ProtectedRoute path="/people/:id/edit" component={PersonDetail} />
+        <ProtectedRoute path="/people/:id/edit" component={PersonEdit} />
         <ProtectedRoute path="/deals" component={Deals} />
         <ProtectedRoute path="/deals/new" component={DealDetail} />
         <ProtectedRoute path="/deals/:id/edit" component={DealDetail} />
