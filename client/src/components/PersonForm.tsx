@@ -52,7 +52,7 @@ export default function PersonForm({ person, onSubmit, salespersons }: PersonFor
       zip: "",
       type: "Equipment",
       status: "Active",
-      assignedTo: user?.salespersonId ? user.salespersonId.toString() : undefined,
+      assignedTo: user?.salespersonId || undefined,
     },
   });
 

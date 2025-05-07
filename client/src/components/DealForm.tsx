@@ -140,7 +140,7 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
           stage: "Lead",
           type: "Equipment",
           notes: "",
-          assignedTo: user?.salespersonId ? user.salespersonId.toString() : undefined,
+          assignedTo: user?.salespersonId || undefined,
           people: []
         },
   });

@@ -83,6 +83,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Special endpoint to handle assignment dropdowns - merges user and salesperson info
+  app.get("/api/user-assignments", async (req, res) => {
+    try {
+      // First check if the user is authenticated  
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      // Get both users and salespersons
+      const users = await storage.getUsers();
+      const salespersons = await storage.getSalespersons();
+      
+      // Create assignment options by mapping users to their salesperson records
+      const assignmentOptions = users
+        .filter(user => user.active && user.salespersonId)
+        .map(user => {
+          const salesperson = salespersons.find(s => s.id === user.salespersonId);
+          return {
+            id: user.salespersonId,  // This is the salesperson ID that should be stored
+            userId: user.id,         // This is the user ID 
+            name: salesperson ? salesperson.name : `${user.firstName} ${user.lastName}`,
+            email: user.email,
+            role: user.role
+          };
+        });
+      
+      res.json(assignmentOptions);
+    } catch (error) {
+      console.error("Error creating assignment options:", error);
+      res.status(500).json({ message: "Failed to create assignment options" });
+    }
+  });
+  
   // Get a specific user (either the current user or managers can view any user)
   app.get("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
