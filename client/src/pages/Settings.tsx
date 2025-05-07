@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,12 +13,28 @@ import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useLocation, useSearch } from "wouter";
 import UserManagement from "./UserManagement";
+import UserProfile from "@/components/UserProfile";
+import ChangePassword from "@/components/ChangePassword";
 
 export default function Settings() {
   const { toast } = useToast();
   const [isUpdating, setIsUpdating] = useState(false);
   const { user } = useAuth();
+  const [location, setLocation] = useLocation();
+  const search = useSearch();
+  
+  // Parse query parameters for tab and userId
+  const params = new URLSearchParams(search);
+  const tabParam = params.get('tab');
+  const userIdParam = params.get('userId');
+  
+  // Default to current user if not specified
+  const viewUserId = userIdParam ? parseInt(userIdParam, 10) : user?.id;
+  
+  // Determine if the current user can edit this profile
+  const canEdit = user?.role === "manager" || viewUserId === user?.id;
 
   const { data: currentUser, isLoading } = useQuery({
     queryKey: ["/api/salespersons/1"],
@@ -81,11 +97,21 @@ export default function Settings() {
     );
   }
 
+  // Set the initial tab value based on URL parameters
+  const [activeTab, setActiveTab] = useState<string>("profile");
+
+  // Initialize tab from URL parameter
+  useEffect(() => {
+    if (tabParam && ["profile", "notifications", "appearance", "company", "users"].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-[#1E293B] mb-6">Settings</h1>
       
-      <Tabs defaultValue="profile" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
@@ -97,107 +123,14 @@ export default function Settings() {
         </TabsList>
         
         <TabsContent value="profile">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="md:col-span-2">
-              <CardHeader className="p-6 border-b border-gray-200">
-                <h2 className="text-lg font-semibold text-[#1E293B]">Profile Information</h2>
-              </CardHeader>
-              <CardContent className="p-6">
-                <form onSubmit={handleProfileUpdate} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input
-                      id="name"
-                      name="name"
-                      value={profile.name}
-                      onChange={handleInputChange}
-                      placeholder="Your full name"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email Address</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={profile.email}
-                      onChange={handleInputChange}
-                      placeholder="Your email address"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Input
-                      id="role"
-                      name="role"
-                      value={profile.role}
-                      onChange={handleInputChange}
-                      placeholder="Your role"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      name="phone"
-                      value={profile.phone}
-                      onChange={handleInputChange}
-                      placeholder="Your phone number"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="avatarUrl">Profile Picture URL</Label>
-                    <Input
-                      id="avatarUrl"
-                      name="avatarUrl"
-                      value={profile.avatarUrl}
-                      onChange={handleInputChange}
-                      placeholder="URL to your profile picture"
-                    />
-                  </div>
-                  
-                  <Button type="submit" disabled={isUpdating}>
-                    {isUpdating ? "Saving..." : "Save Changes"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
+          <div className="space-y-6">
+            {/* User profile component */}
+            <UserProfile userId={viewUserId || 0} />
             
-            <Card>
-              <CardHeader className="p-6 border-b border-gray-200">
-                <h2 className="text-lg font-semibold text-[#1E293B]">Your Profile</h2>
-              </CardHeader>
-              <CardContent className="p-6 flex flex-col items-center text-center">
-                <Avatar className="h-24 w-24 mb-4">
-                  <AvatarImage src={profile.avatarUrl || ""} alt={profile.name} />
-                  <AvatarFallback className="text-lg">
-                    {profile.name
-                      ? profile.name
-                          .split(" ")
-                          .map(n => n[0])
-                          .join("")
-                          .toUpperCase()
-                      : "U"}
-                  </AvatarFallback>
-                </Avatar>
-                <h3 className="text-xl font-semibold mb-1">{profile.name}</h3>
-                <p className="text-gray-500 mb-3">{profile.role}</p>
-                <div className="text-sm text-gray-500 space-y-1 w-full">
-                  <p className="flex justify-between">
-                    <span>Email:</span>
-                    <span className="text-gray-700">{profile.email}</span>
-                  </p>
-                  <p className="flex justify-between">
-                    <span>Phone:</span>
-                    <span className="text-gray-700">{profile.phone || "Not provided"}</span>
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            {/* Change password component (only for the current user) */}
+            {viewUserId === user?.id && (
+              <ChangePassword />
+            )}
           </div>
         </TabsContent>
         
