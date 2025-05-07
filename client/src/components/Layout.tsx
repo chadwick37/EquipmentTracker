@@ -40,7 +40,7 @@ export default function Layout({ children }: LayoutProps) {
   });
   
   const { data: users = [] } = useQuery<any[]>({
-    queryKey: ["/api/users"],
+    queryKey: ["/api/users/salespeople"],
     enabled: !!user, // Only run query if user is authenticated
   });
 

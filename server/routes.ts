@@ -65,6 +65,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // List of salesperson users accessible by all authenticated users
+  app.get("/api/users/salespeople", isAuthenticated, async (req, res) => {
+    try {
+      const users = await storage.getUsers();
+      // Filter to only include active users with salesperson role or both roles if needed
+      const salespeople = users.filter(user => user.active && (user.role === "salesperson" || user.role === "manager"));
+      res.json(salespeople);
+    } catch (error) {
+      console.error("Error fetching salespeople:", error);
+      res.status(500).json({ message: "Failed to fetch salespeople" });
+    }
+  });
+  
   // Get a specific user (either the current user or managers can view any user)
   app.get("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
