@@ -24,17 +24,17 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const { user } = useAuth();
-  const { data: salespersons = [] } = useQuery({
+  const { data: salespersons = [] } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
     enabled: !!user, // Only run query if user is authenticated
   });
   
-  const { data: people = [] } = useQuery({
+  const { data: people = [] } = useQuery<any[]>({
     queryKey: ["/api/people"],
     enabled: !!user, // Only run query if user is authenticated
   });
   
-  const { data: leadSources = [] } = useQuery({
+  const { data: leadSources = [] } = useQuery<any[]>({
     queryKey: ["/api/lead-sources"],
     enabled: !!user, // Only run query if user is authenticated
   });
@@ -120,9 +120,9 @@ export default function Layout({ children }: LayoutProps) {
                         <DialogContent className="sm:max-w-[600px]">
                           <DealForm
                             onSubmit={handleCreateDeal}
-                            salespersons={salespersons as any[]}
-                            allPeople={people as any[]} 
-                            leadSources={leadSources as any[]}
+                            salespersons={salespersons}
+                            allPeople={people} 
+                            leadSources={leadSources}
                           />
                         </DialogContent>
                       </Dialog>
