@@ -121,19 +121,30 @@ export default function AuthPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-primary-900 to-primary-700 flex-col justify-center p-12 text-white">
-        <div>
-          <h1 className="text-4xl font-bold mb-6">BRIM CRM</h1>
-          <h2 className="text-2xl mb-4">Welcome to your dealership management platform</h2>
-          <p className="text-lg opacity-90 mb-8">
-            Specialized for agricultural and construction equipment sales teams, providing 
-            advanced lead management and deal tracking capabilities.
-          </p>
-          <div className="space-y-4">
-            <div className="flex items-center">
-              <div className="mr-3 p-2 bg-white/20 rounded-full">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      {/* Hero Section - Inspired by PipelineCRM */}
+      <div className="hidden md:flex md:w-1/2 bg-[#14213D] flex-col justify-center p-12">
+        <div className="text-center">
+          <h1 className="text-5xl font-bold mb-4 text-white">
+            <span className="block">CRM for</span>
+            <span className="text-[#4CD7D0]">Salespeople</span>
+            <span className="block text-white">, by Salespeople</span>
+          </h1>
+          
+          <h2 className="text-xl text-white/90 mb-8 max-w-md mx-auto">
+            A specialized platform for agricultural and construction equipment sales teams
+          </h2>
+          
+          <div className="bg-[#1D2A4A] rounded-lg p-6 mb-8 text-left">
+            <p className="text-white/80 italic mb-4">
+              "BRIM CRM has transformed how we track deals and manage customer relationships. The intuitive interface means our team actually uses it every day."
+            </p>
+            <p className="text-[#4CD7D0] font-medium">- Equipment Sales Manager</p>
+          </div>
+          
+          <div className="space-y-5 text-left">
+            <div className="flex items-center bg-[#1D2A4A] p-4 rounded-lg">
+              <div className="mr-4 p-2 bg-[#4CD7D0] rounded-full">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
                   <polyline points="7.5 4.21 12 6.81 16.5 4.21"></polyline>
                   <polyline points="7.5 19.79 7.5 14.6 3 12"></polyline>
@@ -143,13 +154,14 @@ export default function AuthPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="font-medium">Real-time Pipeline Visualization</h3>
-                <p className="text-sm opacity-75">Track deals through your sales pipeline</p>
+                <h3 className="font-semibold text-white">Real-time Pipeline Visualization</h3>
+                <p className="text-white/70">Track deals through your sales pipeline</p>
               </div>
             </div>
-            <div className="flex items-center">
-              <div className="mr-3 p-2 bg-white/20 rounded-full">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+            
+            <div className="flex items-center bg-[#1D2A4A] p-4 rounded-lg">
+              <div className="mr-4 p-2 bg-[#4CD7D0] rounded-full">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="9" cy="7" r="4"></circle>
                   <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -157,20 +169,21 @@ export default function AuthPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="font-medium">Comprehensive Contact Management</h3>
-                <p className="text-sm opacity-75">Manage contacts, leads, and customers</p>
+                <h3 className="font-semibold text-white">Contact Management</h3>
+                <p className="text-white/70">Manage leads, contacts, and customers</p>
               </div>
             </div>
-            <div className="flex items-center">
-              <div className="mr-3 p-2 bg-white/20 rounded-full">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+            
+            <div className="flex items-center bg-[#1D2A4A] p-4 rounded-lg">
+              <div className="mr-4 p-2 bg-[#4CD7D0] rounded-full">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                 </svg>
               </div>
               <div>
-                <h3 className="font-medium">Activity Tracking</h3>
-                <p className="text-sm opacity-75">Record all interactions with customers</p>
+                <h3 className="font-semibold text-white">Activity Tracking</h3>
+                <p className="text-white/70">Record all interactions with customers</p>
               </div>
             </div>
           </div>
@@ -178,38 +191,48 @@ export default function AuthPage() {
       </div>
 
       {/* Auth Forms */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-4">
+      <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-gray-50">
         <div className="w-full max-w-md">
+          <div className="mb-8 text-center">
+            <h2 className="text-3xl font-bold text-[#14213D] mb-2">Welcome to BRIM CRM</h2>
+            <p className="text-slate-600">Your dealership management solution</p>
+          </div>
+          
           <Tabs 
             defaultValue="login" 
             value={activeTab}
             onValueChange={setActiveTab}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-2 mb-8">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="register" disabled={!inviteToken}>Register</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 mb-6 bg-slate-100">
+              <TabsTrigger value="login" className="data-[state=active]:bg-[#14213D] data-[state=active]:text-white">
+                Login
+              </TabsTrigger>
+              <TabsTrigger value="register" disabled={!inviteToken} className="data-[state=active]:bg-[#14213D] data-[state=active]:text-white">
+                Register
+              </TabsTrigger>
             </TabsList>
             
             <TabsContent value="login">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Login to your account</CardTitle>
+              <Card className="border-none shadow-lg">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-[#14213D] text-2xl">Login to your account</CardTitle>
                   <CardDescription>Enter your credentials to access the CRM</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Form {...loginForm}>
-                    <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                    <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-5">
                       <FormField
                         control={loginForm.control}
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Email</FormLabel>
+                            <FormLabel className="text-[#14213D]">Email</FormLabel>
                             <FormControl>
                               <Input 
                                 placeholder="email@example.com" 
-                                type="email" 
+                                type="email"
+                                className="h-11 border-slate-300"
                                 {...field} 
                               />
                             </FormControl>
@@ -222,11 +245,12 @@ export default function AuthPage() {
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Password</FormLabel>
+                            <FormLabel className="text-[#14213D]">Password</FormLabel>
                             <FormControl>
                               <Input 
                                 placeholder="Enter your password" 
-                                type="password" 
+                                type="password"
+                                className="h-11 border-slate-300" 
                                 {...field} 
                               />
                             </FormControl>
@@ -237,12 +261,12 @@ export default function AuthPage() {
                       
                       <Button 
                         type="submit" 
-                        className="w-full" 
+                        className="w-full h-11 bg-[#4CD7D0] hover:bg-[#3AC7C0] text-[#14213D] font-medium text-lg" 
                         disabled={loginMutation.isPending}
                       >
                         {loginMutation.isPending ? (
                           <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                             Logging in...
                           </>
                         ) : (
@@ -252,40 +276,46 @@ export default function AuthPage() {
                     </form>
                   </Form>
                 </CardContent>
-                <CardFooter className="flex justify-center">
-                  <p className="text-sm text-muted-foreground">
-                    Need an account? Contact your manager for an invitation.
-                  </p>
+                <CardFooter className="flex justify-center pb-6">
+                  <div className="text-center">
+                    <p className="text-slate-600">
+                      Need an account? Contact your manager for an invitation.
+                    </p>
+                    <div className="mt-4 text-xs text-slate-500">
+                      <span>Default logins: </span>
+                      <span className="font-mono bg-slate-100 px-1 py-0.5 rounded">admin@brimcrm.com</span> / 
+                      <span className="font-mono bg-slate-100 px-1 py-0.5 rounded">password123</span>
+                    </div>
+                  </div>
                 </CardFooter>
               </Card>
             </TabsContent>
             
             <TabsContent value="register">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Complete your registration</CardTitle>
-                  <CardDescription>
-                    Create your account with the invitation you received
-                  </CardDescription>
+              <Card className="border-none shadow-lg">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-[#14213D] text-2xl">Complete your registration</CardTitle>
+                  <CardDescription>Create your account with the invitation you received</CardDescription>
                 </CardHeader>
                 <CardContent>
                   {validatingInvitation ? (
                     <div className="flex flex-col items-center justify-center py-8">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-                      <p>Validating your invitation...</p>
+                      <Loader2 className="h-8 w-8 animate-spin text-[#4CD7D0] mb-4" />
+                      <p className="text-slate-600">Validating your invitation...</p>
                     </div>
                   ) : (
                     <Form {...registerForm}>
-                      <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                      <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-5">
                         <FormField
                           control={registerForm.control}
                           name="token"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Invitation Token</FormLabel>
+                              <FormLabel className="text-[#14213D]">Invitation Token</FormLabel>
                               <FormControl>
                                 <Input 
                                   placeholder="Your invitation token" 
+                                  className="h-11 border-slate-300"
                                   {...field}
                                   disabled={!!inviteToken}
                                 />
@@ -299,11 +329,12 @@ export default function AuthPage() {
                           name="email"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Email</FormLabel>
+                              <FormLabel className="text-[#14213D]">Email</FormLabel>
                               <FormControl>
                                 <Input 
                                   placeholder="email@example.com" 
                                   type="email" 
+                                  className="h-11 border-slate-300"
                                   {...field}
                                   disabled={validateInvitationMutation.isSuccess}
                                 />
@@ -318,10 +349,11 @@ export default function AuthPage() {
                             name="firstName"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>First Name</FormLabel>
+                                <FormLabel className="text-[#14213D]">First Name</FormLabel>
                                 <FormControl>
                                   <Input 
                                     placeholder="John" 
+                                    className="h-11 border-slate-300"
                                     {...field} 
                                   />
                                 </FormControl>
@@ -334,10 +366,11 @@ export default function AuthPage() {
                             name="lastName"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Last Name</FormLabel>
+                                <FormLabel className="text-[#14213D]">Last Name</FormLabel>
                                 <FormControl>
                                   <Input 
                                     placeholder="Doe" 
+                                    className="h-11 border-slate-300"
                                     {...field} 
                                   />
                                 </FormControl>
@@ -351,11 +384,12 @@ export default function AuthPage() {
                           name="password"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Password</FormLabel>
+                              <FormLabel className="text-[#14213D]">Password</FormLabel>
                               <FormControl>
                                 <Input 
                                   placeholder="Create a password" 
                                   type="password" 
+                                  className="h-11 border-slate-300"
                                   {...field} 
                                 />
                               </FormControl>
@@ -368,11 +402,12 @@ export default function AuthPage() {
                           name="confirmPassword"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Confirm Password</FormLabel>
+                              <FormLabel className="text-[#14213D]">Confirm Password</FormLabel>
                               <FormControl>
                                 <Input 
                                   placeholder="Confirm your password" 
                                   type="password" 
+                                  className="h-11 border-slate-300"
                                   {...field} 
                                 />
                               </FormControl>
@@ -383,12 +418,12 @@ export default function AuthPage() {
                         
                         <Button 
                           type="submit" 
-                          className="w-full" 
+                          className="w-full h-11 bg-[#4CD7D0] hover:bg-[#3AC7C0] text-[#14213D] font-medium text-lg" 
                           disabled={registerMutation.isPending}
                         >
                           {registerMutation.isPending ? (
                             <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                               Creating account...
                             </>
                           ) : (
@@ -399,12 +434,12 @@ export default function AuthPage() {
                     </Form>
                   )}
                 </CardContent>
-                <CardFooter className="flex justify-center">
-                  <p className="text-sm text-muted-foreground">
+                <CardFooter className="flex justify-center pb-6">
+                  <p className="text-slate-600">
                     Already have an account?{" "}
                     <Button
                       variant="link"
-                      className="p-0 h-auto font-normal"
+                      className="p-0 h-auto font-medium text-[#14213D]"
                       onClick={() => setActiveTab("login")}
                     >
                       Login instead
