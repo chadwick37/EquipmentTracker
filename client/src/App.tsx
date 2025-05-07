@@ -31,7 +31,7 @@ function AppRoutes() {
         <ProtectedRoute path="/deals/:id/edit" component={DealDetail} />
         <ProtectedRoute path="/pipeline" component={Pipeline} />
         <ProtectedRoute path="/reports" component={Reports} />
-        <ProtectedRoute path="/settings" component={Settings} requiredRole="manager" />
+        <ProtectedRoute path="/settings" component={Settings} />
         <Route path="/auth" component={AuthPage} />
         <Route component={NotFound} />
       </Switch>

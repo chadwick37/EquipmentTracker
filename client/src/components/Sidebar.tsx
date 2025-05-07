@@ -30,7 +30,7 @@ const navigation = [
   { name: "Deals", href: "/deals", icon: Store },
   { name: "Pipeline", href: "/pipeline", icon: LayoutListIcon },
   { name: "Reports", href: "/reports", icon: ChartBarIcon },
-  { name: "Settings", href: "/settings", icon: Heading6, requireManager: true },
+  { name: "Settings", href: "/settings", icon: Heading6 },
 ];
 
 export default function Sidebar() {
@@ -39,9 +39,7 @@ export default function Sidebar() {
 
   // Filter navigation items based on user role
   const filteredNavigation = navigation.filter(item => {
-    if (item.requireManager) {
-      return user?.role === "manager";
-    }
+    // With requireManager removed from all items, just return all items
     return true;
   });
 
