@@ -99,18 +99,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You don't have permission to update this user's profile" });
       }
       
-      // If attempting to change email or role fields, restrict to managers only
-      if ((req.body.email || req.body.role) && req.user.role !== "manager") {
-        return res.status(403).json({ message: "Only managers can update email or role fields" });
-      }
+      // Build the update data object based on user role
+      let updateData = {}; 
       
-      const updateData = {
-        firstName: req.body.firstName,
-        lastName: req.body.lastName,
-        email: req.body.email,
-        avatarUrl: req.body.avatarUrl,
-        active: req.body.active
-      };
+      if (req.user.role === "manager") {
+        // Managers can update all fields
+        updateData = {
+          firstName: req.body.firstName,
+          lastName: req.body.lastName,
+          email: req.body.email,
+          avatarUrl: req.body.avatarUrl,
+          active: req.body.active,
+          role: req.body.role
+        };
+      } else {
+        // Salespeople can only update their name and avatar URL
+        updateData = {
+          firstName: req.body.firstName,
+          lastName: req.body.lastName,
+          avatarUrl: req.body.avatarUrl
+        };
+      }
       
       // Remove undefined values
       Object.keys(updateData).forEach(key => {
@@ -201,8 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
       
-      // Import the comparePasswords and hashPassword functions from auth.ts
-      const { comparePasswords, hashPassword } = require('./auth');
+      // Using the comparePasswords and hashPassword functions from auth.ts imports
       
       // Verify current password
       const isPasswordValid = await comparePasswords(currentPassword, user.passwordHash);
