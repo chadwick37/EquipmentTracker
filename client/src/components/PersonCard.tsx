@@ -102,19 +102,22 @@ export default function PersonCard({
             </Button>
           )}
           {/* Navigate to edit page for this specific person */}
-          <Button 
-            variant="ghost" 
-            size="sm"
-            title="Edit this person"
+          <a 
+            href={`/people/${person.id}/edit`}
+            target="_self"
             onClick={(e) => {
               e.stopPropagation();
-              // Go directly to the people edit page via the parent window
-              // This bypasses any react-router intercepting issues
-              window.open(`/people/${person.id}/edit`, '_parent');
+              console.log("Direct navigation link clicked for person:", person.id);
             }}
           >
-            <Pencil className="h-4 w-4" />
-          </Button>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              title="Edit this person"
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+          </a>
         </div>
       </div>
       <CardContent className="p-4 pt-3">
