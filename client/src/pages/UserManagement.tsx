@@ -16,6 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { useLocation } from "wouter";
 import { 
   AlertTriangleIcon, 
   CalendarIcon, 
@@ -234,13 +235,28 @@ export default function UserManagement() {
     resendInvitationMutation.mutate(id);
   };
   
+  // Get current user info from auth context
+  const { user: currentUser } = useAuth();
+  const [location, setLocation] = useLocation();
+  
   // Handle edit user
   const handleEditUser = (user: User) => {
-    window.location.href = `/settings?tab=profile&userId=${user.id}`;
+    // Use React routing instead of direct window.location manipulation
+    setLocation(`/settings?tab=profile&userId=${user.id}`);
   };
   
   // Handle change role
   const handleChangeRole = (user: User) => {
+    // Can't change your own role
+    if (user.id === currentUser?.id) {
+      toast({
+        title: "Cannot change your own role",
+        description: "You are not allowed to change your own role.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setSelectedUser(user);
     setNewRole(user.role);
     setIsChangeRoleDialogOpen(true);
@@ -248,6 +264,16 @@ export default function UserManagement() {
   
   // Handle delete user
   const handleDeleteUser = (user: User) => {
+    // Can't delete your own account
+    if (user.id === currentUser?.id) {
+      toast({
+        title: "Cannot delete your own account",
+        description: "You are not allowed to delete your own account.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setSelectedUser(user);
     setIsDeleteUserDialogOpen(true);
   };
@@ -394,7 +420,7 @@ export default function UserManagement() {
                           <CardContent className="p-0">
                             <div className="flex items-center p-4">
                               <Avatar className="h-10 w-10 mr-4">
-                                <AvatarImage src={user.avatarUrl} />
+                                {user.avatarUrl && <AvatarImage src={user.avatarUrl} />}
                                 <AvatarFallback>
                                   {user.firstName.charAt(0)}{user.lastName.charAt(0)}
                                 </AvatarFallback>
@@ -422,18 +448,37 @@ export default function UserManagement() {
                                       <span className="h-4 w-4 mr-2">✏️</span>
                                       Edit User
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleChangeRole(user)}>
-                                      <span className="h-4 w-4 mr-2">👤</span>
-                                      Change Role
-                                    </DropdownMenuItem>
+                                    
+                                    {user.id === currentUser?.id ? (
+                                      <DropdownMenuItem disabled className="opacity-50 cursor-not-allowed">
+                                        <span className="h-4 w-4 mr-2">👤</span>
+                                        Change Role
+                                        <span className="ml-2 text-xs text-muted-foreground">(Cannot change own role)</span>
+                                      </DropdownMenuItem>
+                                    ) : (
+                                      <DropdownMenuItem onClick={() => handleChangeRole(user)}>
+                                        <span className="h-4 w-4 mr-2">👤</span>
+                                        Change Role
+                                      </DropdownMenuItem>
+                                    )}
+                                    
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem 
-                                      onClick={() => handleDeleteUser(user)}
-                                      className="text-red-600"
-                                    >
-                                      <TrashIcon className="h-4 w-4 mr-2" />
-                                      Delete User
-                                    </DropdownMenuItem>
+                                    
+                                    {user.id === currentUser?.id ? (
+                                      <DropdownMenuItem disabled className="opacity-50 cursor-not-allowed text-red-600">
+                                        <TrashIcon className="h-4 w-4 mr-2" />
+                                        Delete User
+                                        <span className="ml-2 text-xs text-muted-foreground">(Cannot delete own account)</span>
+                                      </DropdownMenuItem>
+                                    ) : (
+                                      <DropdownMenuItem 
+                                        onClick={() => handleDeleteUser(user)}
+                                        className="text-red-600"
+                                      >
+                                        <TrashIcon className="h-4 w-4 mr-2" />
+                                        Delete User
+                                      </DropdownMenuItem>
+                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </div>
