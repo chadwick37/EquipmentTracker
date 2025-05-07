@@ -108,10 +108,9 @@ export default function PersonCard({
             title="Edit this person"
             onClick={(e) => {
               e.stopPropagation();
-              // Debug what's happening
-              console.log("Edit button clicked for person:", person.id);
-              // Using our standalone HTML page that avoids React routing altogether
-              window.location.href = `/personedit.html?id=${person.id}`;
+              // Go directly to the people edit page via the parent window
+              // This bypasses any react-router intercepting issues
+              window.open(`/people/${person.id}/edit`, '_parent');
             }}
           >
             <Pencil className="h-4 w-4" />
