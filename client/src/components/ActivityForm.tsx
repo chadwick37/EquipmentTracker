@@ -94,15 +94,30 @@ export default function ActivityForm({
   
   // Update the notifyUsers field when selections change
   useEffect(() => {
-    if (selectedUsers.length > 0) {
-      form.setValue('notifyUsers', selectedUsers.join(','));
-    } else {
-      form.setValue('notifyUsers', '');
+    // Only update if selectedUsers changed and avoid infinite loops
+    const currentValue = form.getValues('notifyUsers');
+    const newValue = selectedUsers.length > 0 ? selectedUsers.join(',') : '';
+    
+    // Only update if the value is different to prevent infinite loops
+    if (currentValue !== newValue) {
+      form.setValue('notifyUsers', newValue);
     }
-  }, [selectedUsers, form]);
+  }, [selectedUsers]);
 
   const handleSubmit = (values: FormValues) => {
     onSubmit(values);
+  };
+
+  // Helper function to toggle user selection
+  const toggleUserSelection = (userId: number) => {
+    setSelectedUsers(prevSelected => {
+      const isCurrentlySelected = prevSelected.includes(userId);
+      if (isCurrentlySelected) {
+        return prevSelected.filter(id => id !== userId);
+      } else {
+        return [...prevSelected, userId];
+      }
+    });
   };
 
   const activityType = form.watch("type");
@@ -285,22 +300,16 @@ export default function ActivityForm({
                         <CommandItem
                           key={user.id}
                           onSelect={() => {
-                            if (isSelected) {
-                              setSelectedUsers(selectedUsers.filter(id => id !== user.id));
-                            } else {
-                              setSelectedUsers([...selectedUsers, user.id]);
-                            }
+                            // Use a single source of truth for selection toggle
+                            toggleUserSelection(user.id);
                           }}
                         >
                           <div className="flex items-center gap-2 w-full">
                             <Checkbox 
                               checked={isSelected}
-                              onCheckedChange={(checked) => {
-                                if (checked) {
-                                  setSelectedUsers([...selectedUsers, user.id]);
-                                } else {
-                                  setSelectedUsers(selectedUsers.filter(id => id !== user.id));
-                                }
+                              onCheckedChange={() => {
+                                // Use the same function for both toggling methods
+                                toggleUserSelection(user.id);
                               }}
                             />
                             <span className="flex-1">
@@ -327,7 +336,7 @@ export default function ActivityForm({
                       {user.firstName} {user.lastName}
                       <X 
                         className="h-3 w-3 cursor-pointer" 
-                        onClick={() => setSelectedUsers(selectedUsers.filter(id => id !== userId))}
+                        onClick={() => toggleUserSelection(userId)}
                       />
                     </Badge>
                   ) : null;
