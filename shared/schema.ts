@@ -26,18 +26,27 @@ export const invitationStatusEnum = pgEnum('invitation_status', [
   'expired'
 ]);
 
-// Salesperson table
-export const salespersons = pgTable("salespersons", {
+// Users table - authentication, access control, and salesperson info all in one
+export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  role: text("role").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  role: userRoleEnum("role").notNull().default("salesperson"),
   phone: text("phone"),
   avatarUrl: text("avatar_url"),
+  active: boolean("active").notNull().default(true),
+  lastLogin: timestamp("last_login"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const insertSalespersonSchema = createInsertSchema(salespersons).omit({
+export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastLogin: true,
 });
 
 // People table (renamed from Leads)
@@ -54,7 +63,7 @@ export const people = pgTable("people", {
   zip: text("zip"),
   type: text("type"), // Agriculture or Equipment
   status: text("status").notNull().default("Active"), // Active, Inactive
-  assignedTo: integer("assigned_to").references(() => salespersons.id),
+  assignedTo: integer("assigned_to").references(() => users.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -102,7 +111,7 @@ export const deals = pgTable("deals", {
   stage: text("stage").notNull().default("Lead"), // Lead, Contacted, Demo Scheduled, Proposal, Negotiation, Won, Lost
   type: text("type"), // Agriculture or Equipment
   notes: text("notes"),
-  assignedTo: integer("assigned_to").references(() => salespersons.id),
+  assignedTo: integer("assigned_to").references(() => users.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   closedAt: timestamp("closed_at"),
@@ -124,7 +133,7 @@ export const tasks = pgTable("tasks", {
   completed: boolean("completed").notNull().default(false),
   dealId: integer("deal_id").references(() => deals.id),
   personId: integer("person_id").references(() => people.id),
-  assignedTo: integer("assigned_to").references(() => salespersons.id),
+  assignedTo: integer("assigned_to").references(() => users.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -141,7 +150,7 @@ export const activities = pgTable("activities", {
   description: text("description"),
   dealId: integer("deal_id").notNull().references(() => deals.id),
   personId: integer("person_id").references(() => people.id),
-  createdBy: integer("created_by").references(() => salespersons.id),
+  createdBy: integer("created_by").references(() => users.id),
   notifyOwner: boolean("notify_owner").default(false),
   emailSent: boolean("email_sent").default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -151,29 +160,6 @@ export const insertActivitySchema = createInsertSchema(activities).omit({
   id: true,
   createdAt: true,
   emailSent: true,
-});
-
-// Users table - authenticaton and access control
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  firstName: text("first_name").notNull(),
-  lastName: text("last_name").notNull(),
-  role: userRoleEnum("role").notNull().default("salesperson"),
-  avatarUrl: text("avatar_url"),
-  active: boolean("active").notNull().default(true),
-  lastLogin: timestamp("last_login"),
-  salespersonId: integer("salesperson_id").references(() => salespersons.id),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
-
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  lastLogin: true,
 });
 
 // User Invitations table - for inviting new users
@@ -199,9 +185,6 @@ export const insertInvitationSchema = createInsertSchema(invitations).omit({
 });
 
 // Types
-export type Salesperson = typeof salespersons.$inferSelect;
-export type InsertSalesperson = z.infer<typeof insertSalespersonSchema>;
-
 export type Person = typeof people.$inferSelect;
 export type InsertPerson = z.infer<typeof insertPersonSchema>;
 

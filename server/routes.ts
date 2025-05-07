@@ -6,10 +6,10 @@ import {
   insertPersonSchema, 
   insertDealSchema, 
   insertTaskSchema, 
-  insertSalespersonSchema,
   insertLeadSourceSchema,
   insertDealPersonSchema,
-  insertActivitySchema
+  insertActivitySchema,
+  insertUserSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, comparePasswords, hashPassword } from "./auth";
@@ -83,7 +83,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Special endpoint to handle assignment dropdowns - merges user and salesperson info
+  // New simplified assignment dropdown endpoint - all in users table now
   app.get("/api/user-assignments", async (req, res) => {
     try {
       // First check if the user is authenticated  
@@ -91,21 +91,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
       
-      // Get both users and salespersons
+      // Get active users that can be assigned
       const users = await storage.getUsers();
-      const salespersons = await storage.getSalespersons();
       
-      // Create assignment options by mapping users to their salesperson records
+      // Create assignment options directly from users
       const assignmentOptions = users
-        .filter(user => user.active && user.salespersonId)
+        .filter(user => user.active)
         .map(user => {
-          const salesperson = salespersons.find(s => s.id === user.salespersonId);
           return {
-            id: user.salespersonId,  // This is the salesperson ID that should be stored
-            userId: user.id,         // This is the user ID 
-            name: salesperson ? salesperson.name : `${user.firstName} ${user.lastName}`,
+            id: user.id,  // The user ID is now directly used for assignment
+            name: `${user.firstName} ${user.lastName}`,
             email: user.email,
-            role: user.role
+            role: user.role,
+            phone: user.phone
           };
         });
       
@@ -429,64 +427,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // We will move the protection middleware below
   // Authentication-related routes are already defined in setupAuth
-  // Salesperson routes
+  // Salesperson routes - now mapped to users with salesperson role
   app.get("/api/salespersons", async (req, res) => {
-    const salespersons = await storage.getSalespersons();
-    res.json(salespersons);
+    try {
+      const users = await storage.getUsers();
+      // Format user data to match old salesperson format for backwards compatibility
+      const salespersons = users
+        .filter(user => user.active && (user.role === "salesperson" || user.role === "manager"))
+        .map(user => ({
+          id: user.id,
+          name: `${user.firstName} ${user.lastName}`,
+          email: user.email,
+          role: user.role === "manager" ? "Sales Manager" : "Sales Representative",
+          phone: user.phone || null,
+          avatarUrl: user.avatarUrl
+        }));
+      
+      res.json(salespersons);
+    } catch (error) {
+      console.error("Error fetching salespersons:", error);
+      res.status(500).json({ message: "Failed to fetch salespersons" });
+    }
   });
   
   app.get("/api/salespersons/:id", async (req, res) => {
-    const id = parseInt(req.params.id);
-    const salesperson = await storage.getSalesperson(id);
-    
-    if (!salesperson) {
-      return res.status(404).json({ message: "Salesperson not found" });
-    }
-    
-    res.json(salesperson);
-  });
-  
-  app.post("/api/salespersons", async (req, res) => {
-    try {
-      const data = insertSalespersonSchema.parse(req.body);
-      const salesperson = await storage.createSalesperson(data);
-      res.status(201).json(salesperson);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid salesperson data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to create salesperson" });
-    }
-  });
-  
-  app.put("/api/salespersons/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const data = insertSalespersonSchema.partial().parse(req.body);
-      const salesperson = await storage.updateSalesperson(id, data);
+      const user = await storage.getUser(id);
       
-      if (!salesperson) {
+      if (!user) {
         return res.status(404).json({ message: "Salesperson not found" });
       }
       
+      // Format as a salesperson for backwards compatibility
+      const salesperson = {
+        id: user.id,
+        name: `${user.firstName} ${user.lastName}`,
+        email: user.email,
+        role: user.role === "manager" ? "Sales Manager" : "Sales Representative",
+        phone: user.phone || null,
+        avatarUrl: user.avatarUrl
+      };
+      
       res.json(salesperson);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid salesperson data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to update salesperson" });
+      console.error("Error fetching salesperson:", error);
+      res.status(500).json({ message: "Failed to fetch salesperson" });
     }
   });
   
-  app.delete("/api/salespersons/:id", async (req, res) => {
-    const id = parseInt(req.params.id);
-    const success = await storage.deleteSalesperson(id);
-    
-    if (!success) {
-      return res.status(404).json({ message: "Salesperson not found" });
-    }
-    
-    res.status(204).end();
+  // For creating salespeople, use the invitation system instead
+  app.post("/api/salespersons", isManager, async (req, res) => {
+    return res.status(400).json({ 
+      message: "Creating salespeople is now handled through the user invitation system at /api/invitations"
+    });
+  });
+  
+  // For updating salespeople, use the user update endpoint instead
+  app.put("/api/salespersons/:id", isManager, async (req, res) => {
+    return res.status(400).json({ 
+      message: "Updating salespeople is now handled through the user management system at /api/users/:id"
+    });
+  });
+  
+  // Deleting salespersons is now mapped to user management
+  app.delete("/api/salespersons/:id", isManager, async (req, res) => {
+    return res.status(400).json({ 
+      message: "Deleting salespeople is now handled through the user management system at /api/users/:id"
+    });
   });
   
   // People routes (formerly Lead routes)
@@ -989,19 +997,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Get the person's details to get their email
           const person = await storage.getPerson(data.personId);
           
-          // Get the salesperson details
-          const salesperson = data.createdBy 
-            ? await storage.getSalesperson(data.createdBy) 
+          // Get the user details (was previously salesperson)
+          const user = data.createdBy 
+            ? await storage.getUser(data.createdBy) 
             : null;
           
           // Only send if the person has an email
           if (person && person.email) {
+            // Use the existing sendEmail function that adds the from field automatically
             const emailSent = await sendEmail({
               to: person.email,
               subject: data.title,
               html: data.description || '',
-              text: data.description || '',
-              from: salesperson?.email || 'noreply@brimcrm.com'
+              text: data.description || ''
             });
             
             if (emailSent) {
