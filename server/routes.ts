@@ -1007,7 +1007,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Use the existing sendEmail function that adds the from field automatically
             const emailSent = await sendEmail({
               to: person.email,
-              subject: data.title,
+              subject: `${user ? user.firstName + ' ' + user.lastName + ' - ' : ''}${data.type} from BRIM CRM`,
               html: data.description || '',
               text: data.description || ''
             });
