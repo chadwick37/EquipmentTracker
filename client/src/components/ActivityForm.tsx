@@ -25,7 +25,6 @@ const activityTypes = [
 
 const formSchema = z.object({
   type: z.string(),
-  title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
   dealId: z.number(),
   personId: z.number().optional(),
@@ -60,7 +59,6 @@ export default function ActivityForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       type: defaultValues?.type || "Note",
-      title: defaultValues?.title || "",
       description: defaultValues?.description || "",
       dealId: dealId,
       personId: personId || defaultValues?.personId,
@@ -100,20 +98,6 @@ export default function ActivityForm({
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Title</FormLabel>
-                <FormControl>
-                  <Input placeholder="Activity title" {...field} />
-                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

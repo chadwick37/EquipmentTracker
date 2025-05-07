@@ -146,7 +146,7 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
 export const activities = pgTable("activities", {
   id: serial("id").primaryKey(),
   type: activityTypeEnum("type").notNull(),
-  title: text("title").notNull(),
+  title: text("title"), // Made optional
   description: text("description"),
   dealId: integer("deal_id").notNull().references(() => deals.id),
   personId: integer("person_id").references(() => people.id),

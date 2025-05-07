@@ -94,7 +94,6 @@ export default function ActivityList({ activities, showDealInfo = false }: Activ
                     {formatTimeAgo(activity.createdAt)}
                   </span>
                 </div>
-                <CardTitle className="text-base font-medium">{activity.title}</CardTitle>
                 {activity.person && (
                   <CardDescription>
                     Related to: {activity.person.contactName}
