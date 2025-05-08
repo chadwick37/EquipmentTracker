@@ -7,7 +7,7 @@ import { storage } from './storage';
 const clientId = process.env.GOOGLE_CLIENT_ID;
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const redirectUrl = process.env.NODE_ENV === 'production'
-  ? `${process.env.REPLIT_DOMAINS?.split(',')[0] || ''}/api/gmail/oauth-callback`
+  ? `https://${process.env.REPLIT_DOMAINS?.split(',')[0] || ''}/api/gmail/oauth-callback`
   : 'http://localhost:5000/api/gmail/oauth-callback';
 
 // Scopes required for Gmail API
