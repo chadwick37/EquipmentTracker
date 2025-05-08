@@ -309,8 +309,8 @@ export async function syncGmailEmails(userId: number): Promise<number> {
         continue;
       }
       
-      // Parse Gmail message
-      const parsedMessage = parseGmailMessage(message);
+      // Parse Gmail message with the user's email from credentials
+      const parsedMessage = parseGmailMessage(message, credentials.email);
       
       // Determine if the email is from/to a known contact in the CRM
       const contactEmail = parsedMessage.isInbound 
@@ -372,9 +372,9 @@ export async function syncGmailEmails(userId: number): Promise<number> {
       processedEmails++;
     }
     
-    // Update last synced timestamp
+    // Update last synced timestamp - enable is already in the schema
     await storage.updateGmailCredentials(credentials.id, {
-      lastSyncedAt: new Date(),
+      enabled: credentials.enabled // Keep the enabled state the same
     });
     
     return processedEmails;

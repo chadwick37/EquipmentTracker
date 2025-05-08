@@ -1,0 +1,396 @@
+import { Router, Request, Response } from "express";
+import { storage } from "../storage";
+import * as gmailService from "../gmail";
+import crypto from "crypto";
+
+/**
+ * Gmail API Routes
+ */
+export const gmailRouter = Router();
+
+/**
+ * Check if a user has Gmail integration set up
+ */
+gmailRouter.get("/status", async (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const userId = req.user!.id;
+    const credentials = await storage.getGmailCredentialsByUserId(userId);
+
+    res.json({
+      connected: !!credentials,
+      enabled: credentials?.enabled || false,
+      email: credentials?.email,
+      lastSyncedAt: credentials?.lastSyncedAt,
+    });
+  } catch (error) {
+    console.error("Error checking Gmail status:", error);
+    res.status(500).json({ message: "Failed to check Gmail status" });
+  }
+});
+
+/**
+ * Start the OAuth flow by redirecting to Google's authorization page
+ */
+gmailRouter.get("/auth", (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Generate a state token to prevent CSRF
+    const state = crypto.randomBytes(16).toString("hex");
+    (req.session as any).gmailOAuthState = state;
+
+    // Get the authorization URL
+    const authUrl = gmailService.getAuthUrl(state);
+
+    // Redirect to Google's authorization page
+    res.json({ authUrl });
+  } catch (error) {
+    console.error("Error starting Gmail OAuth flow:", error);
+    res.status(500).json({ message: "Failed to start Gmail OAuth flow" });
+  }
+});
+
+/**
+ * Handle the OAuth callback from Google
+ */
+gmailRouter.get("/oauth-callback", async (req, res) => {
+  try {
+    const { code, state } = req.query as { code: string; state: string };
+
+    // Verify state token to prevent CSRF
+    if (!req.session.gmailOAuthState || req.session.gmailOAuthState !== state) {
+      return res.status(400).send(`
+        <html>
+          <head><title>Authentication Failed</title></head>
+          <body>
+            <h1>Authentication Failed</h1>
+            <p>Invalid state parameter. Please try again.</p>
+            <script>
+              setTimeout(() => {
+                window.close();
+              }, 3000);
+            </script>
+          </body>
+        </html>
+      `);
+    }
+
+    // Clear the state token
+    delete req.session.gmailOAuthState;
+
+    // Check if user is authenticated
+    if (!req.isAuthenticated()) {
+      return res.status(401).send(`
+        <html>
+          <head><title>Authentication Failed</title></head>
+          <body>
+            <h1>Authentication Failed</h1>
+            <p>You need to be logged in to connect your Gmail account.</p>
+            <script>
+              setTimeout(() => {
+                window.close();
+              }, 3000);
+            </script>
+          </body>
+        </html>
+      `);
+    }
+
+    const userId = req.user!.id;
+
+    // Exchange the authorization code for tokens
+    const tokens = await gmailService.getTokenFromCode(code);
+
+    // Create Gmail client to get user profile
+    const oauth2Client = gmailService.createOAuth2Client();
+    oauth2Client.setCredentials(tokens);
+
+    // Get Gmail user profile to get email address
+    const gmail = gmailService.createGmailClient({
+      id: 0, // Temporary ID
+      userId,
+      email: "", // Will be filled in below
+      accessToken: tokens.access_token!,
+      refreshToken: tokens.refresh_token!,
+      expiryDate: new Date(tokens.expiry_date!),
+      scope: tokens.scope!,
+      enabled: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const profile = await gmail.users.getProfile({ userId: "me" });
+    const email = profile.data.emailAddress;
+
+    // Check if credentials already exist for this user
+    const existingCredentials = await storage.getGmailCredentialsByUserId(userId);
+
+    if (existingCredentials) {
+      // Update existing credentials
+      await storage.updateGmailCredentials(existingCredentials.id, {
+        email,
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token! || existingCredentials.refreshToken, // Keep existing refresh token if not provided
+        expiryDate: new Date(tokens.expiry_date!),
+        scope: tokens.scope!,
+        enabled: true,
+      });
+    } else {
+      // Create new credentials
+      await storage.createGmailCredentials({
+        userId,
+        email,
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token!,
+        expiryDate: new Date(tokens.expiry_date!),
+        scope: tokens.scope!,
+        enabled: true,
+      });
+    }
+
+    // Return a success message to the user
+    res.send(`
+      <html>
+        <head><title>Gmail Connected</title></head>
+        <body>
+          <h1>Gmail Connected Successfully</h1>
+          <p>Your Gmail account (${email}) has been connected to BRIM CRM.</p>
+          <p>You can now close this window and return to the application.</p>
+          <script>
+            window.opener.postMessage({ type: 'GMAIL_CONNECTED', email: '${email}' }, '*');
+            setTimeout(() => {
+              window.close();
+            }, 3000);
+          </script>
+        </body>
+      </html>
+    `);
+  } catch (error) {
+    console.error("Error handling Gmail OAuth callback:", error);
+    res.status(500).send(`
+      <html>
+        <head><title>Authentication Failed</title></head>
+        <body>
+          <h1>Authentication Failed</h1>
+          <p>An error occurred while connecting your Gmail account. Please try again.</p>
+          <script>
+            setTimeout(() => {
+              window.close();
+            }, 3000);
+          </script>
+        </body>
+      </html>
+    `);
+  }
+});
+
+/**
+ * Disconnect Gmail integration
+ */
+gmailRouter.post("/disconnect", async (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const userId = req.user!.id;
+    const credentials = await storage.getGmailCredentialsByUserId(userId);
+
+    if (!credentials) {
+      return res.status(404).json({ message: "Gmail integration not found" });
+    }
+
+    // Delete credentials
+    await storage.deleteGmailCredentials(credentials.id);
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Error disconnecting Gmail:", error);
+    res.status(500).json({ message: "Failed to disconnect Gmail" });
+  }
+});
+
+/**
+ * Enable/disable Gmail integration
+ */
+gmailRouter.post("/toggle", async (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { enabled } = req.body;
+    const userId = req.user!.id;
+    const credentials = await storage.getGmailCredentialsByUserId(userId);
+
+    if (!credentials) {
+      return res.status(404).json({ message: "Gmail integration not found" });
+    }
+
+    // Update enabled status
+    const updatedCredentials = await storage.enableGmailCredentials(credentials.id, enabled);
+
+    res.json({
+      connected: true,
+      enabled: updatedCredentials?.enabled || false,
+      email: updatedCredentials?.email,
+      lastSyncedAt: updatedCredentials?.lastSyncedAt,
+    });
+  } catch (error) {
+    console.error("Error toggling Gmail:", error);
+    res.status(500).json({ message: "Failed to toggle Gmail" });
+  }
+});
+
+/**
+ * Sync emails from Gmail
+ */
+gmailRouter.post("/sync", async (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const userId = req.user!.id;
+    const credentials = await storage.getGmailCredentialsByUserId(userId);
+
+    if (!credentials) {
+      return res.status(404).json({ message: "Gmail integration not found" });
+    }
+
+    if (!credentials.enabled) {
+      return res.status(400).json({ message: "Gmail integration is disabled" });
+    }
+
+    // Start email sync process
+    const processedCount = await gmailService.syncGmailEmails(userId);
+
+    // Return result
+    res.json({
+      success: true,
+      processedCount,
+    });
+  } catch (error) {
+    console.error("Error syncing Gmail emails:", error);
+    res.status(500).json({ message: "Failed to sync Gmail emails" });
+  }
+});
+
+/**
+ * Get synced emails
+ */
+gmailRouter.get("/emails", async (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const userId = req.user!.id;
+    let personId = req.query.personId ? parseInt(req.query.personId as string) : undefined;
+
+    // Get emails
+    let emails;
+    if (personId) {
+      emails = await storage.getEmailMessagesByPersonId(personId);
+    } else {
+      emails = await storage.getEmailMessages(userId);
+    }
+
+    res.json(emails);
+  } catch (error) {
+    console.error("Error fetching Gmail emails:", error);
+    res.status(500).json({ message: "Failed to fetch Gmail emails" });
+  }
+});
+
+/**
+ * Send email via Gmail
+ */
+gmailRouter.post("/send", async (req, res) => {
+  try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { to, subject, body, personId, dealId } = req.body;
+    const userId = req.user!.id;
+
+    // Validate required fields
+    if (!to || !subject || !body || !dealId) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    // Get Gmail credentials
+    const credentials = await storage.getGmailCredentialsByUserId(userId);
+
+    if (!credentials) {
+      return res.status(404).json({ message: "Gmail integration not found" });
+    }
+
+    if (!credentials.enabled) {
+      return res.status(400).json({ message: "Gmail integration is disabled" });
+    }
+
+    // Get person details if personId is provided
+    let toName;
+    if (personId) {
+      const person = await storage.getPerson(personId);
+      toName = person?.contactName;
+    }
+
+    // Send email
+    const gmailMessageId = await gmailService.sendGmailEmail(
+      credentials,
+      to,
+      subject,
+      body,
+      toName
+    );
+
+    // Create activity record
+    const activity = await storage.createActivity({
+      type: "Email",
+      description: `Subject: ${subject}\n\n${body}`,
+      dealId,
+      personId: personId || null,
+      createdBy: userId,
+      notifyOwner: false,
+      notifyOthers: false,
+    });
+
+    // Store email message
+    const emailMessage = await storage.createEmailMessage({
+      userId,
+      personId: personId || null,
+      gmailMessageId,
+      threadId: gmailMessageId, // Same as message ID for sent messages
+      subject,
+      snippet: body.substring(0, 100),
+      bodyHtml: body,
+      bodyText: body.replace(/<[^>]*>/g, ""), // Strip HTML tags for text version
+      fromEmail: credentials.email,
+      fromName: `${req.user!.firstName} ${req.user!.lastName}`,
+      toEmail: to,
+      toName: toName || null,
+      date: new Date(),
+      isInbound: false,
+      activityId: activity.id,
+      processed: true,
+    });
+
+    res.json({
+      success: true,
+      emailMessage,
+      activity,
+    });
+  } catch (error) {
+    console.error("Error sending Gmail email:", error);
+    res.status(500).json({ message: "Failed to send email" });
+  }
+});

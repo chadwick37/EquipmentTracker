@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 import { setupAuth, comparePasswords, hashPassword } from "./auth";
 import { sendInvitationEmail } from "./email";
+import { gmailRouter } from "./routes/gmail";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication
@@ -1245,6 +1246,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const leadSources = await storage.getLeadSources();
     res.json(leadSources);
   });
+  
+  // Gmail integration routes
+  app.use("/api/gmail", gmailRouter);
 
   const httpServer = createServer(app);
   return httpServer;
