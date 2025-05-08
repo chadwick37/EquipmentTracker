@@ -728,6 +728,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Extract 'people' array from request body before validation
       const people = req.body.people;
+      console.log("People from client for new deal:", people);
       
       // Create a data object without the people array for validation
       const dealData = {...req.body};
@@ -783,6 +784,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Extract 'people' array from request body before validation
       const people = req.body.people;
+      console.log("People from client:", people);
       
       // Create a data object without the people array for validation
       const dealData = {...req.body};
