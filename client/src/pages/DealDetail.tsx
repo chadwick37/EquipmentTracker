@@ -40,83 +40,34 @@ export default function DealDetail() {
   const handleSubmit = async (values: any) => {
     try {
       if (isEditing) {
-        // Extract people IDs from values for separate processing
+        // Make sure people property is an array
         const peopleIds = Array.isArray(values.people) ? values.people : [];
         
-        // Make a copy of values without the people property
-        const dealData = { ...values };
-        delete dealData.people;
+        // Use the server's built-in people handling by including people in the update
+        const dealData = { 
+          ...values,
+          people: peopleIds  // Keep the people array for server-side processing
+        };
         
-        // Update the deal (without people data)
+        // Update the deal (with people data)
         await apiRequest("PUT", `/api/deals/${id}`, dealData);
-        
-        // Now handle people associations
-        if (peopleIds.length > 0) {
-          try {
-            // Get current associations 
-            const response = await apiRequest("GET", `/api/deals/${id}/people`);
-            const currentDealPeople = response as unknown as any[];
-            const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
-            
-            console.log("Updating people for deal:", id, "with people:", peopleIds);
-            console.log("Existing people IDs:", currentPeopleIds);
-            
-            // Add new associations
-            const peopleToAdd = peopleIds.filter((personId: number) => 
-              !currentPeopleIds.includes(personId)
-            );
-            
-            for (const personId of peopleToAdd) {
-              await apiRequest("POST", `/api/deals/${id}/people`, { 
-                personId, 
-                isPrimary: currentDealPeople.length === 0 // First person is primary
-              });
-            }
-            
-            // Remove old associations
-            const peopleToRemove = currentPeopleIds.filter((personId: number) => 
-              !peopleIds.includes(personId)
-            );
-            
-            for (const personId of peopleToRemove) {
-              await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
-              // Also invalidate this person's deals query to keep UI in sync
-              queryClient.invalidateQueries({ queryKey: [`/api/people/${personId}/deals`] });
-            }
-          } catch (peopleError) {
-            console.error("Error handling people associations:", peopleError);
-          }
-        }
         
         toast({
           title: "Deal updated",
           description: "The deal has been successfully updated.",
         });
       } else {
-        // Extract people IDs from values for separate processing
+        // Make sure people property is an array
         const peopleIds = Array.isArray(values.people) ? values.people : [];
         
-        // Make a copy of values without the people property
-        const dealData = { ...values };
-        delete dealData.people;
+        // Include people array in the create request
+        const dealData = { 
+          ...values,
+          people: peopleIds // Keep the people array for server-side processing
+        };
         
-        // Create the new deal without people data
-        const response = await apiRequest("POST", "/api/deals", dealData);
-        const newDeal = response as any;
-        
-        // Add people associations if any
-        if (peopleIds.length > 0) {
-          try {
-            for (let i = 0; i < peopleIds.length; i++) {
-              await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
-                personId: peopleIds[i],
-                isPrimary: i === 0 // First person is primary
-              });
-            }
-          } catch (peopleError) {
-            console.error("Error handling people associations:", peopleError);
-          }
-        }
+        // Create the new deal with people data
+        await apiRequest("POST", "/api/deals", dealData);
         
         toast({
           title: "Deal added",
