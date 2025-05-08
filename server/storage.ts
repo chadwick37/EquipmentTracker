@@ -75,6 +75,7 @@ export interface IStorage {
   getActivitiesByPerson(personId: number): Promise<Activity[]>;
   getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: User } | undefined>;
   getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: User }>>;
+  getActivitiesByPersonWithDetails(personId: number): Promise<Array<Activity & { person?: Person, createdBy?: User, deal?: Deal }>>;
   markEmailAsSent(id: number): Promise<Activity | undefined>;
   
   // User methods
@@ -451,6 +452,39 @@ export class DatabaseStorage implements IStorage {
       .from(schema.activities)
       .where(eq(schema.activities.personId, personId))
       .orderBy(desc(schema.activities.createdAt));
+  }
+  
+  async getActivitiesByPersonWithDetails(personId: number): Promise<Array<Activity & { person?: Person, createdBy?: User, deal?: Deal }>> {
+    const activities = await this.getActivitiesByPerson(personId);
+    const activitiesWithDetails = [];
+
+    for (const activity of activities) {
+      // Get deal details if available
+      let deal: Deal | undefined;
+      if (activity.dealId) {
+        [deal] = await db
+          .select()
+          .from(schema.deals)
+          .where(eq(schema.deals.id, activity.dealId));
+      }
+
+      // Get creator details if available
+      let createdBy: User | undefined;
+      if (activity.createdBy) {
+        [createdBy] = await db
+          .select()
+          .from(schema.users)
+          .where(eq(schema.users.id, activity.createdBy));
+      }
+
+      activitiesWithDetails.push({
+        ...activity,
+        deal,
+        createdBy,
+      });
+    }
+
+    return activitiesWithDetails;
   }
 
   async getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: User } | undefined> {

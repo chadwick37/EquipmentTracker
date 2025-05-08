@@ -1014,7 +1014,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get("/api/people/:id/activities", async (req, res) => {
     const personId = parseInt(req.params.id);
-    const activities = await storage.getActivitiesByPerson(personId);
+    const activities = await storage.getActivitiesByPersonWithDetails(personId);
     res.json(activities);
   });
   
