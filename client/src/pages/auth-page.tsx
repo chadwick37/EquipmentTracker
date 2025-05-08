@@ -540,7 +540,7 @@ export default function AuthPage() {
 
                         <Button
                           type="submit"
-                          className="w-full h-11 bg-[#4CD7D0] hover:bg-[#3AC7C0] text-[#14213D] font-medium text-lg"
+                          className="w-full h-11 bg-[#FFDE15] hover:bg-[#FFCE15] text-[#14213D] font-medium text-lg"
                           disabled={registerMutation.isPending}
                         >
                           {registerMutation.isPending ? (

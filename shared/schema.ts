@@ -186,6 +186,55 @@ export const insertInvitationSchema = createInsertSchema(invitations).omit({
   updatedAt: true,
 });
 
+// Gmail Credentials table - for storing OAuth tokens
+export const gmailCredentials = pgTable("gmail_credentials", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id).unique(),
+  email: text("email").notNull(),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  expiryDate: timestamp("expiry_date").notNull(),
+  scope: text("scope").notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  lastSyncedAt: timestamp("last_synced_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertGmailCredentialsSchema = createInsertSchema(gmailCredentials).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastSyncedAt: true,
+});
+
+// Email Messages table - for storing synced emails
+export const emailMessages = pgTable("email_messages", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  personId: integer("person_id").references(() => people.id),
+  gmailMessageId: text("gmail_message_id").notNull().unique(),
+  threadId: text("thread_id").notNull(),
+  subject: text("subject"),
+  snippet: text("snippet"),
+  bodyHtml: text("body_html"),
+  bodyText: text("body_text"),
+  fromEmail: text("from_email").notNull(),
+  fromName: text("from_name"),
+  toEmail: text("to_email").notNull(), 
+  toName: text("to_name"),
+  date: timestamp("date").notNull(),
+  isInbound: boolean("is_inbound").notNull(),
+  activityId: integer("activity_id").references(() => activities.id),
+  processed: boolean("processed").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertEmailMessageSchema = createInsertSchema(emailMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type Person = typeof people.$inferSelect;
 export type InsertPerson = z.infer<typeof insertPersonSchema>;
@@ -198,6 +247,12 @@ export type InsertDealPerson = z.infer<typeof insertDealPersonSchema>;
 
 export type Deal = typeof deals.$inferSelect;
 export type InsertDeal = z.infer<typeof insertDealSchema>;
+
+export type GmailCredentials = typeof gmailCredentials.$inferSelect;
+export type InsertGmailCredentials = z.infer<typeof insertGmailCredentialsSchema>;
+
+export type EmailMessage = typeof emailMessages.$inferSelect;
+export type InsertEmailMessage = z.infer<typeof insertEmailMessageSchema>;
 
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
