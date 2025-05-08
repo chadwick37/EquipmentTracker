@@ -12,6 +12,7 @@ import { useLocation, useSearch } from "wouter";
 import UserManagement from "./UserManagement";
 import UserProfile from "@/components/UserProfile";
 import ChangePassword from "@/components/ChangePassword";
+import GmailIntegration from "@/components/GmailIntegration";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -32,7 +33,7 @@ export default function Settings() {
 
   // Initialize tab from URL parameter
   useEffect(() => {
-    if (tabParam && ["profile", "notifications", "appearance", "company", "users"].includes(tabParam)) {
+    if (tabParam && ["profile", "notifications", "appearance", "company", "users", "integrations"].includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -46,6 +47,7 @@ export default function Settings() {
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="integrations">Integrations</TabsTrigger>
           {user?.role === "manager" && (
             <TabsTrigger value="company">Company</TabsTrigger>
           )}
@@ -265,6 +267,13 @@ export default function Settings() {
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+
+        <TabsContent value="integrations">
+          <div className="space-y-6">
+            <h2 className="text-xl font-semibold text-[#1E293B]">Email Integrations</h2>
+            <GmailIntegration />
+          </div>
         </TabsContent>
 
         <TabsContent value="users">

@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { storage } from "../storage";
 import * as gmailService from "../gmail";
 import crypto from "crypto";
+import { google } from "googleapis";
 
 /**
  * Gmail API Routes
@@ -64,7 +65,7 @@ gmailRouter.get("/oauth-callback", async (req, res) => {
     const { code, state } = req.query as { code: string; state: string };
 
     // Verify state token to prevent CSRF
-    if (!req.session.gmailOAuthState || req.session.gmailOAuthState !== state) {
+    if (!(req.session as any).gmailOAuthState || (req.session as any).gmailOAuthState !== state) {
       return res.status(400).send(`
         <html>
           <head><title>Authentication Failed</title></head>
@@ -82,7 +83,7 @@ gmailRouter.get("/oauth-callback", async (req, res) => {
     }
 
     // Clear the state token
-    delete req.session.gmailOAuthState;
+    delete (req.session as any).gmailOAuthState;
 
     // Check if user is authenticated
     if (!req.isAuthenticated()) {
@@ -110,20 +111,9 @@ gmailRouter.get("/oauth-callback", async (req, res) => {
     // Create Gmail client to get user profile
     const oauth2Client = gmailService.createOAuth2Client();
     oauth2Client.setCredentials(tokens);
-
-    // Get Gmail user profile to get email address
-    const gmail = gmailService.createGmailClient({
-      id: 0, // Temporary ID
-      userId,
-      email: "", // Will be filled in below
-      accessToken: tokens.access_token!,
-      refreshToken: tokens.refresh_token!,
-      expiryDate: new Date(tokens.expiry_date!),
-      scope: tokens.scope!,
-      enabled: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    
+    // Use the OAuth client to get Gmail user profile
+    const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
 
     const profile = await gmail.users.getProfile({ userId: "me" });
     const email = profile.data.emailAddress;
