@@ -377,7 +377,12 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                   render={({ field }) => (
                     <FormItem className="hidden">
                       <FormControl>
-                        <Input type="hidden" {...field} value={field.value?.join(',')} />
+                        <Input 
+                          type="hidden" 
+                          {...field} 
+                          // Don't convert array to string - let it be handled by the form's JSON serialization
+                          value={Array.isArray(field.value) ? JSON.stringify(field.value) : '[]'} 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
