@@ -8,7 +8,8 @@ import {
   MapPin, 
   Star, 
   StarOff,
-  Pencil
+  Pencil,
+  X
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
@@ -31,12 +32,16 @@ interface PersonCardProps {
   person: Person;
   isPrimary?: boolean;
   onSetAsPrimary?: () => void;
+  onRemove?: () => void;
+  removable?: boolean;
 }
 
 export default function PersonCard({ 
   person, 
   isPrimary = false,
-  onSetAsPrimary 
+  onSetAsPrimary,
+  onRemove,
+  removable = false
 }: PersonCardProps) {
   // Use wouter's location hook for programmatic navigation
   const [, setLocation] = useLocation();
@@ -119,6 +124,23 @@ export default function PersonCard({
           >
             <Pencil className="h-4 w-4" />
           </Button>
+          
+          {/* Remove person button */}
+          {removable && onRemove && (
+            <Button 
+              variant="ghost" 
+              size="sm"
+              className="text-red-500 hover:text-red-700 hover:bg-red-50"
+              title="Remove person from deal"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onRemove();
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
       <CardContent className="p-4 pt-3">

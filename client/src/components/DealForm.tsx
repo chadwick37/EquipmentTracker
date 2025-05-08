@@ -149,6 +149,16 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
   useEffect(() => {
     form.setValue("people", selectedPeopleIds);
   }, [selectedPeopleIds, form]);
+  
+  // Ensure the form validation recognizes the people array
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === "people" && Array.isArray(value.people)) {
+        console.log("Form people value changed:", value.people);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   const handleSubmit = (values: z.infer<typeof formSchema>) => {
     // Convert amount string to number and ensure people array is passed correctly
@@ -458,11 +468,17 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
                       key={`person-${person.id}`}
                       person={person}
                       isPrimary={isPrimary}
+                      removable={true}
                       onSetAsPrimary={
                         !isPrimary && deal?.id
                           ? () => handleSetPrimary(person.id)
                           : undefined
                       }
+                      onRemove={() => {
+                        // Remove this person from the selected people
+                        const newSelectedIds = selectedPeopleIds.filter(id => id !== person.id);
+                        handleUpdatePeople(newSelectedIds);
+                      }}
                     />
                   );
                 })
