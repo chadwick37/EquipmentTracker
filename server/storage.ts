@@ -9,7 +9,9 @@ import {
   Task, InsertTask,
   Activity, InsertActivity,
   User, InsertUser,
-  Invitation, InsertInvitation
+  Invitation, InsertInvitation,
+  GmailCredentials, InsertGmailCredentials,
+  EmailMessage, InsertEmailMessage
 } from "@shared/schema";
 
 export interface IStorage {
@@ -92,6 +94,26 @@ export interface IStorage {
   createInvitation(data: Omit<InsertInvitation, 'token' | 'status' | 'expiresAt'> & { token: string, expiresAt: Date }): Promise<Invitation>;
   updateInvitationStatus(id: number, status: 'pending' | 'accepted' | 'expired'): Promise<Invitation | undefined>;
   deleteInvitation(id: number): Promise<boolean>;
+  
+  // Gmail Credentials methods
+  getGmailCredentials(id: number): Promise<GmailCredentials | undefined>;
+  getGmailCredentialsByUserId(userId: number): Promise<GmailCredentials | undefined>;
+  createGmailCredentials(credentials: InsertGmailCredentials): Promise<GmailCredentials>;
+  updateGmailCredentials(id: number, credentials: Partial<InsertGmailCredentials>): Promise<GmailCredentials | undefined>;
+  deleteGmailCredentials(id: number): Promise<boolean>;
+  enableGmailCredentials(id: number, enabled: boolean): Promise<GmailCredentials | undefined>;
+  
+  // Email Messages methods
+  getEmailMessages(userId: number): Promise<EmailMessage[]>;
+  getEmailMessage(id: number): Promise<EmailMessage | undefined>;
+  getEmailMessageByGmailId(gmailMessageId: string): Promise<EmailMessage | undefined>;
+  getEmailMessagesByPersonId(personId: number): Promise<EmailMessage[]>;
+  createEmailMessage(message: InsertEmailMessage): Promise<EmailMessage>;
+  updateEmailMessage(id: number, message: Partial<InsertEmailMessage>): Promise<EmailMessage | undefined>;
+  deleteEmailMessage(id: number): Promise<boolean>;
+  
+  // Additional Person methods for email integration
+  getPersonByEmail(email: string): Promise<Person | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -432,46 +454,71 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: User } | undefined> {
-    const [result] = await db
-      .select({
-        activity: schema.activities,
-        person: schema.people,
-        user: schema.users,
-      })
+    const [activity] = await db
+      .select()
       .from(schema.activities)
-      .where(eq(schema.activities.id, id))
-      .leftJoin(schema.people, eq(schema.activities.personId, schema.people.id))
-      .leftJoin(schema.users, eq(schema.activities.createdBy, schema.users.id));
-    
-    if (!result) return undefined;
-    
-    // Fix TypeScript issues with complex joins
+      .where(eq(schema.activities.id, id));
+
+    if (!activity) {
+      return undefined;
+    }
+
+    // Get person details if available
+    let person: Person | undefined;
+    if (activity.personId) {
+      [person] = await db
+        .select()
+        .from(schema.people)
+        .where(eq(schema.people.id, activity.personId));
+    }
+
+    // Get creator details if available
+    let createdBy: User | undefined;
+    if (activity.createdBy) {
+      [createdBy] = await db
+        .select()
+        .from(schema.users)
+        .where(eq(schema.users.id, activity.createdBy));
+    }
+
     return {
-      ...result.activity,
-      person: result.person || undefined,
-      createdBy: result.user || undefined,
+      ...activity,
+      person,
+      createdBy,
     };
   }
 
   async getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: User }>> {
-    const results = await db
-      .select({
-        activity: schema.activities,
-        person: schema.people,
-        user: schema.users,
-      })
-      .from(schema.activities)
-      .where(eq(schema.activities.dealId, dealId))
-      .leftJoin(schema.people, eq(schema.activities.personId, schema.people.id))
-      .leftJoin(schema.users, eq(schema.activities.createdBy, schema.users.id))
-      .orderBy(desc(schema.activities.createdAt));
-    
-    // Fix TypeScript issues with complex joins
-    return results.map(result => ({
-      ...result.activity,
-      person: result.person || undefined,
-      createdBy: result.user || undefined,
-    }));
+    const activities = await this.getActivitiesByDeal(dealId);
+    const activitiesWithDetails = [];
+
+    for (const activity of activities) {
+      // Get person details if available
+      let person: Person | undefined;
+      if (activity.personId) {
+        [person] = await db
+          .select()
+          .from(schema.people)
+          .where(eq(schema.people.id, activity.personId));
+      }
+
+      // Get creator details if available
+      let createdBy: User | undefined;
+      if (activity.createdBy) {
+        [createdBy] = await db
+          .select()
+          .from(schema.users)
+          .where(eq(schema.users.id, activity.createdBy));
+      }
+
+      activitiesWithDetails.push({
+        ...activity,
+        person,
+        createdBy,
+      });
+    }
+
+    return activitiesWithDetails;
   }
 
   async markEmailAsSent(id: number): Promise<Activity | undefined> {
@@ -482,7 +529,7 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return updatedActivity;
   }
-  
+
   // User methods
   async getUsers(): Promise<User[]> {
     return await db.select().from(schema.users);
@@ -494,7 +541,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+    const [user] = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.email, email));
     return user;
   }
 
@@ -518,36 +568,51 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateLastLogin(id: number): Promise<User | undefined> {
-    const [user] = await db
+    const [updatedUser] = await db
       .update(schema.users)
       .set({ lastLogin: new Date() })
       .where(eq(schema.users.id, id))
       .returning();
-    return user;
+    return updatedUser;
   }
-  
+
   // Invitation methods
   async getInvitations(): Promise<Invitation[]> {
     return await db.select().from(schema.invitations);
   }
 
   async getInvitation(id: number): Promise<Invitation | undefined> {
-    const [invitation] = await db.select().from(schema.invitations).where(eq(schema.invitations.id, id));
+    const [invitation] = await db
+      .select()
+      .from(schema.invitations)
+      .where(eq(schema.invitations.id, id));
     return invitation;
   }
 
   async getInvitationByToken(token: string): Promise<Invitation | undefined> {
-    const [invitation] = await db.select().from(schema.invitations).where(eq(schema.invitations.token, token));
+    const [invitation] = await db
+      .select()
+      .from(schema.invitations)
+      .where(eq(schema.invitations.token, token));
     return invitation;
   }
 
   async getInvitationByEmail(email: string): Promise<Invitation | undefined> {
-    const [invitation] = await db.select().from(schema.invitations).where(eq(schema.invitations.email, email));
+    const [invitation] = await db
+      .select()
+      .from(schema.invitations)
+      .where(eq(schema.invitations.email, email));
     return invitation;
   }
 
   async createInvitation(data: Omit<InsertInvitation, 'token' | 'status' | 'expiresAt'> & { token: string, expiresAt: Date }): Promise<Invitation> {
-    const [invitation] = await db.insert(schema.invitations).values(data).returning();
+    const [invitation] = await db
+      .insert(schema.invitations)
+      .values({
+        ...data,
+        status: "pending",
+      })
+      .returning();
     return invitation;
   }
 
@@ -563,6 +628,122 @@ export class DatabaseStorage implements IStorage {
   async deleteInvitation(id: number): Promise<boolean> {
     const result = await db.delete(schema.invitations).where(eq(schema.invitations.id, id));
     return !!result;
+  }
+
+  // Gmail Credentials methods
+  async getGmailCredentials(id: number): Promise<GmailCredentials | undefined> {
+    const [credentials] = await db
+      .select()
+      .from(schema.gmailCredentials)
+      .where(eq(schema.gmailCredentials.id, id));
+    return credentials;
+  }
+
+  async getGmailCredentialsByUserId(userId: number): Promise<GmailCredentials | undefined> {
+    const [credentials] = await db
+      .select()
+      .from(schema.gmailCredentials)
+      .where(eq(schema.gmailCredentials.userId, userId));
+    return credentials;
+  }
+
+  async createGmailCredentials(credentials: InsertGmailCredentials): Promise<GmailCredentials> {
+    const [newCredentials] = await db
+      .insert(schema.gmailCredentials)
+      .values(credentials)
+      .returning();
+    return newCredentials;
+  }
+
+  async updateGmailCredentials(id: number, credentials: Partial<InsertGmailCredentials>): Promise<GmailCredentials | undefined> {
+    const [updatedCredentials] = await db
+      .update(schema.gmailCredentials)
+      .set(credentials)
+      .where(eq(schema.gmailCredentials.id, id))
+      .returning();
+    return updatedCredentials;
+  }
+
+  async deleteGmailCredentials(id: number): Promise<boolean> {
+    const result = await db
+      .delete(schema.gmailCredentials)
+      .where(eq(schema.gmailCredentials.id, id));
+    return !!result;
+  }
+
+  async enableGmailCredentials(id: number, enabled: boolean): Promise<GmailCredentials | undefined> {
+    const [updatedCredentials] = await db
+      .update(schema.gmailCredentials)
+      .set({ enabled })
+      .where(eq(schema.gmailCredentials.id, id))
+      .returning();
+    return updatedCredentials;
+  }
+
+  // Email Messages methods
+  async getEmailMessages(userId: number): Promise<EmailMessage[]> {
+    return await db
+      .select()
+      .from(schema.emailMessages)
+      .where(eq(schema.emailMessages.userId, userId))
+      .orderBy(desc(schema.emailMessages.date));
+  }
+
+  async getEmailMessage(id: number): Promise<EmailMessage | undefined> {
+    const [message] = await db
+      .select()
+      .from(schema.emailMessages)
+      .where(eq(schema.emailMessages.id, id));
+    return message;
+  }
+
+  async getEmailMessageByGmailId(gmailMessageId: string): Promise<EmailMessage | undefined> {
+    const [message] = await db
+      .select()
+      .from(schema.emailMessages)
+      .where(eq(schema.emailMessages.gmailMessageId, gmailMessageId));
+    return message;
+  }
+
+  async getEmailMessagesByPersonId(personId: number): Promise<EmailMessage[]> {
+    return await db
+      .select()
+      .from(schema.emailMessages)
+      .where(eq(schema.emailMessages.personId, personId))
+      .orderBy(desc(schema.emailMessages.date));
+  }
+
+  async createEmailMessage(message: InsertEmailMessage): Promise<EmailMessage> {
+    const [newMessage] = await db
+      .insert(schema.emailMessages)
+      .values(message)
+      .returning();
+    return newMessage;
+  }
+
+  async updateEmailMessage(id: number, message: Partial<InsertEmailMessage>): Promise<EmailMessage | undefined> {
+    const [updatedMessage] = await db
+      .update(schema.emailMessages)
+      .set(message)
+      .where(eq(schema.emailMessages.id, id))
+      .returning();
+    return updatedMessage;
+  }
+
+  async deleteEmailMessage(id: number): Promise<boolean> {
+    const result = await db
+      .delete(schema.emailMessages)
+      .where(eq(schema.emailMessages.id, id));
+    return !!result;
+  }
+
+  // Additional Person methods for email integration
+  async getPersonByEmail(email: string): Promise<Person | undefined> {
+    const [person] = await db
+      .select()
+      .from(schema.people)
+      .where(eq(schema.people.email, email));
+    return person;
   }
 }
 

@@ -84,7 +84,8 @@ export async function checkAndRefreshToken(credentials: GmailCredentials): Promi
   });
   
   // Check if token is expired
-  const isTokenExpired = oauth2Client.isTokenExpiring();
+  // Token is expired if it's less than 5 minutes from expiry
+  const isTokenExpired = credentials.expiryDate.getTime() - Date.now() < 5 * 60 * 1000;
   
   if (isTokenExpired) {
     console.log(`Refreshing token for user ${credentials.userId}`);
@@ -160,7 +161,7 @@ export async function fetchEmails(credentials: GmailCredentials, maxResults = 10
 /**
  * Parse Gmail message
  */
-export function parseGmailMessage(message: any): {
+export function parseGmailMessage(message: any, userEmail: string): {
   id: string;
   threadId: string;
   subject: string;
@@ -179,8 +180,8 @@ export function parseGmailMessage(message: any): {
   const date = new Date(parseInt(headers.find((h: any) => h.name === 'Date')?.value || Date.now()));
   
   // Determine if the email is inbound based on the 'to' address
-  // If the email is to the authenticated user, it's inbound
-  const isInbound = to.email === credentials.email;
+  // Compare with the user's email
+  const isInbound = to.email === userEmail;
   
   // Parse body
   let bodyHtml = '';
