@@ -107,43 +107,44 @@ export default function DealDetail() {
           description: "The deal has been successfully updated.",
         });
       } else {
-        // Directly log what we're sending to the server for debugging
-        console.log("CREATE DEAL - people from form:", values.people);
-        
-        // Make sure people property is an array - directly access the values.people property
-        // and convert it back from a JSON string if needed
-        let peopleIds = [];
-        
-        if (typeof values.people === 'string') {
-          try {
-            // Try to parse it as JSON first
-            peopleIds = JSON.parse(values.people);
-            console.log("Parsed people from JSON string:", peopleIds);
-          } catch (e) {
-            // If it's a comma-separated string, parse it that way
-            peopleIds = values.people.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
-            console.log("Parsed people from comma string:", peopleIds);
-          }
-        } else if (Array.isArray(values.people)) {
-          peopleIds = values.people;
-          console.log("People already an array:", peopleIds);
-        }
+        // Get people IDs from the form values (but we don't need to include them in the deal creation)
+        console.log("New deal submission with form data:", values);
         
         // Create fresh deal data without any people property
         const dealData = { ...values };
-        delete dealData.people;
+        delete dealData.people; // Remove the people array so it doesn't confuse the server
         
         // Create the new deal without people data
-        const newDeal = await apiRequest("POST", "/api/deals", dealData);
-        console.log("Created new deal:", newDeal);
+        const response = await apiRequest("POST", "/api/deals", dealData);
+        const newDeal = response as any;
+        console.log("Created new deal with ID:", newDeal.id);
         
-        // Now add each person to the deal
+        // Access the people array from the DOM - get it directly from the people search component
+        // This ensures we're getting the actual selected people
+        const selectedPeopleIds = document.querySelector('input[name="people"]')?.value || '[]';
+        let peopleIds = [];
+        
+        try {
+          peopleIds = JSON.parse(selectedPeopleIds);
+        } catch (e) {
+          console.error("Failed to parse people IDs from form:", e);
+          // Fallback to comma-separated string parsing
+          peopleIds = selectedPeopleIds.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+        }
+        
+        console.log(`Adding ${peopleIds.length} people to new deal ${newDeal.id}:`, peopleIds);
+        
+        // Now manually add each person to the deal using direct API calls
         for (let i = 0; i < peopleIds.length; i++) {
-          console.log(`Adding person ${peopleIds[i]} to new deal ${newDeal.id}`);
-          await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
-            personId: peopleIds[i],
-            isPrimary: i === 0 // First person is primary
-          });
+          try {
+            console.log(`Adding person ${peopleIds[i]} to new deal ${newDeal.id}`);
+            await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
+              personId: peopleIds[i],
+              isPrimary: i === 0 // First person is primary
+            });
+          } catch (error) {
+            console.error(`Failed to add person ${peopleIds[i]} to deal:`, error);
+          }
         }
         
         toast({

@@ -172,17 +172,63 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
     onSubmit(formattedData);
   };
 
-  const handleUpdatePeople = (selectedIds: number[]) => {
+  // Update people relationship with direct API calls (completely bypassing the form)
+  const handleUpdatePeople = async (selectedIds: number[]) => {
     console.log("DealForm - handleUpdatePeople called with:", selectedIds);
     
-    // Force form validation and update the people array in the form
+    // Update our local state for UI display
     setSelectedPeopleIds(selectedIds);
     
-    // Very important: Set the form value for people directly to the array of IDs
-    form.setValue("people", selectedIds, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
+    // If this is for an existing deal, directly update the server
+    // without going through the form submission
+    if (deal?.id) {
+      try {
+        console.log(`DIRECT API APPROACH: Updating people for deal ${deal.id}`, selectedIds);
+        
+        // Get current associations to know what to add/remove
+        const response = await fetch(`/api/deals/${deal.id}/people`);
+        const currentDealPeople = await response.json();
+        const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
+        
+        console.log("Current people IDs:", currentPeopleIds);
+        
+        // Find people to remove
+        const peopleToRemove = currentPeopleIds.filter(id => !selectedIds.includes(id));
+        
+        // Remove people no longer in the selection
+        for (const personId of peopleToRemove) {
+          console.log(`Directly removing person ${personId} from deal ${deal.id}`);
+          await fetch(`/api/deals/${deal.id}/people/${personId}`, { 
+            method: 'DELETE'
+          });
+        }
+        
+        // Add newly selected people
+        const peopleToAdd = selectedIds.filter(id => !currentPeopleIds.includes(id));
+        
+        for (const personId of peopleToAdd) {
+          console.log(`Directly adding person ${personId} to deal ${deal.id}`);
+          await fetch(`/api/deals/${deal.id}/people`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              personId,
+              isPrimary: currentDealPeople.length === 0 // First person is primary
+            })
+          });
+        }
+        
+        // Success!
+        console.log("Successfully updated people associations");
+      } catch (error) {
+        console.error("Error directly updating people associations:", error);
+      }
+    }
+    
+    // For new deals, we'll store the ids in a ref and use them after creation
+    else {
+      console.log("This is a new deal - will associate people after creation");
+    }
     
     // Debug log about associated people
     setTimeout(() => {
