@@ -207,6 +207,16 @@ export default function PersonDetail() {
           </Card>
         )}
         
+        {/* Email Section - Only show if editing and the person has an email */}
+        {isEditing && person?.email && (
+          <EmailList 
+            personId={parseInt(id)} 
+            dealId={personDeals && personDeals.length > 0 ? personDeals[0].id : undefined} // Use the first deal if available
+            personEmail={person.email}
+            personName={person.contactName}
+          />
+        )}
+        
         {/* Activities Section - Only show if editing */}
         {isEditing && (
           <Card>
@@ -234,16 +244,6 @@ export default function PersonDetail() {
               )}
             </CardContent>
           </Card>
-        )}
-        
-        {/* Email Section - Only show if editing and the person has an email */}
-        {isEditing && person?.email && (
-          <EmailList 
-            personId={parseInt(id)} 
-            dealId={personDeals && personDeals.length > 0 ? personDeals[0].id : undefined} // Use the first deal if available
-            personEmail={person.email}
-            personName={person.contactName}
-          />
         )}
       </div>
     </div>

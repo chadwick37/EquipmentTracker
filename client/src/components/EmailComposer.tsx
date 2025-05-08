@@ -39,7 +39,7 @@ const EmailComposer = ({
   const [to, setTo] = useState(defaultTo);
   const [subject, setSubject] = useState(defaultSubject);
   const [body, setBody] = useState('');
-  const editorRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
 
   // Apply LTR direction and cleanup on unmount
   useEffect(() => {
@@ -86,9 +86,9 @@ const EmailComposer = ({
     setSubject(defaultSubject);
     setBody('');
     
-    // Reset the contentEditable div directly as well
+    // Reset the textarea directly as well
     if (editorRef.current) {
-      editorRef.current.innerHTML = '';
+      editorRef.current.value = '';
     }
   };
 
@@ -129,25 +129,91 @@ const EmailComposer = ({
     });
   };
 
-  // Simple text editor handlers
+  // Simple text formatting functions for plain textarea
   const handleBold = () => {
-    document.execCommand('bold', false);
-    editorRef.current?.focus();
+    // We'll just use markdown style formatting for plaintext
+    if (editorRef.current) {
+      const start = editorRef.current.selectionStart;
+      const end = editorRef.current.selectionEnd;
+      const selectedText = body.substring(start, end);
+      const newText = `**${selectedText}**`;
+      
+      const newBody = body.substring(0, start) + newText + body.substring(end);
+      setBody(newBody);
+      
+      // Refocus after update
+      setTimeout(() => {
+        if (editorRef.current) {
+          editorRef.current.focus();
+          editorRef.current.setSelectionRange(start + 2, end + 2);
+        }
+      }, 0);
+    }
   };
 
   const handleItalic = () => {
-    document.execCommand('italic', false);
-    editorRef.current?.focus();
+    if (editorRef.current) {
+      const start = editorRef.current.selectionStart;
+      const end = editorRef.current.selectionEnd;
+      const selectedText = body.substring(start, end);
+      const newText = `_${selectedText}_`;
+      
+      const newBody = body.substring(0, start) + newText + body.substring(end);
+      setBody(newBody);
+      
+      // Refocus after update
+      setTimeout(() => {
+        if (editorRef.current) {
+          editorRef.current.focus();
+          editorRef.current.setSelectionRange(start + 1, end + 1);
+        }
+      }, 0);
+    }
   };
 
   const handleUnderline = () => {
-    document.execCommand('underline', false);
-    editorRef.current?.focus();
+    if (editorRef.current) {
+      const start = editorRef.current.selectionStart;
+      const end = editorRef.current.selectionEnd;
+      const selectedText = body.substring(start, end);
+      const newText = `_${selectedText}_`;
+      
+      const newBody = body.substring(0, start) + newText + body.substring(end);
+      setBody(newBody);
+      
+      // Refocus after update
+      setTimeout(() => {
+        if (editorRef.current) {
+          editorRef.current.focus();
+          editorRef.current.setSelectionRange(start + 1, end + 1);
+        }
+      }, 0);
+    }
   };
 
   const handleBulletList = () => {
-    document.execCommand('insertUnorderedList', false);
-    editorRef.current?.focus();
+    if (editorRef.current) {
+      const start = editorRef.current.selectionStart;
+      const end = editorRef.current.selectionEnd;
+      const selectedText = body.substring(start, end);
+      
+      // Split text by newlines and add bullets
+      const bulletedText = selectedText
+        .split('\n')
+        .map(line => line.trim() ? `• ${line}` : line)
+        .join('\n');
+      
+      const newBody = body.substring(0, start) + bulletedText + body.substring(end);
+      setBody(newBody);
+      
+      // Refocus after update
+      setTimeout(() => {
+        if (editorRef.current) {
+          editorRef.current.focus();
+          editorRef.current.setSelectionRange(start, start + bulletedText.length);
+        }
+      }, 0);
+    }
   };
 
   return (
@@ -222,21 +288,17 @@ const EmailComposer = ({
               </Button>
             </div>
             
-            <div
+            <textarea
               ref={editorRef}
-              contentEditable
-              className="min-h-[200px] max-h-[400px] overflow-y-auto border rounded-md p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
-              onInput={(e) => {
-                // Ensure text direction is maintained
-                if (e.currentTarget) {
-                  e.currentTarget.style.direction = 'ltr';
-                  e.currentTarget.style.textAlign = 'left';
-                  setBody(e.currentTarget.innerHTML);
-                }
+              className="min-h-[200px] max-h-[400px] w-full overflow-y-auto border rounded-md p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
+              onChange={(e) => setBody(e.target.value)}
+              value={body}
+              placeholder="Write your email here..."
+              style={{ 
+                direction: 'ltr', 
+                textAlign: 'left',
+                resize: 'vertical'
               }}
-              dir="ltr" // Force left-to-right text direction
-              style={{ direction: 'ltr', textAlign: 'left' }} // Explicitly set text direction and alignment
-              dangerouslySetInnerHTML={{ __html: body }}
             />
           </div>
         </div>
