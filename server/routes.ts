@@ -726,9 +726,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Creating new deal with data:", req.body);
       
-      // Extract 'people' array from request body before validation
-      const people = req.body.people;
-      console.log("People from client for new deal:", people);
+      // Extract and parse the 'people' array from request body before validation
+      let people = null;
+      
+      // Check if people exists and parse it if it's a string
+      if (req.body.people) {
+        try {
+          if (typeof req.body.people === 'string') {
+            // First try to parse as JSON
+            try {
+              people = JSON.parse(req.body.people);
+              console.log("Successfully parsed people from JSON string:", people);
+            } catch (e) {
+              // If JSON parsing fails, try comma-separated format
+              people = req.body.people.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+              console.log("Parsed people from comma-separated string:", people);
+            }
+          } else if (Array.isArray(req.body.people)) {
+            // It's already an array
+            people = req.body.people;
+            console.log("People is already an array:", people);
+          }
+        } catch (err) {
+          console.error("Error parsing people:", err);
+        }
+      }
+      
+      console.log("Final people value for processing new deal:", people);
       
       // Create a data object without the people array for validation
       const dealData = {...req.body};
@@ -782,9 +806,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = parseInt(req.params.id);
       console.log("Updating deal:", id, "with data:", req.body);
       
-      // Extract 'people' array from request body before validation
-      const people = req.body.people;
-      console.log("People from client:", people);
+      // Extract and parse the 'people' array from request body before validation
+      let people = null;
+      
+      // Check if people exists and parse it if it's a string
+      if (req.body.people) {
+        try {
+          if (typeof req.body.people === 'string') {
+            // First try to parse as JSON
+            try {
+              people = JSON.parse(req.body.people);
+              console.log("Successfully parsed people from JSON string:", people);
+            } catch (e) {
+              // If JSON parsing fails, try comma-separated format
+              people = req.body.people.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+              console.log("Parsed people from comma-separated string:", people);
+            }
+          } else if (Array.isArray(req.body.people)) {
+            // It's already an array
+            people = req.body.people;
+            console.log("People is already an array:", people);
+          }
+        } catch (err) {
+          console.error("Error parsing people:", err);
+        }
+      }
+      
+      console.log("Final people value for processing:", people);
       
       // Create a data object without the people array for validation
       const dealData = {...req.body};

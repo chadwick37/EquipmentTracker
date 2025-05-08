@@ -177,7 +177,12 @@ export default function DealForm({ deal, onSubmit, salespersons, leadSources, al
     
     // Force form validation and update the people array in the form
     setSelectedPeopleIds(selectedIds);
-    form.setValue("people", selectedIds);
+    
+    // Very important: Set the form value for people directly to the array of IDs
+    form.setValue("people", selectedIds, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     
     // Debug log about associated people
     setTimeout(() => {
