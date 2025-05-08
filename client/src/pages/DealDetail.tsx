@@ -40,34 +40,111 @@ export default function DealDetail() {
   const handleSubmit = async (values: any) => {
     try {
       if (isEditing) {
-        // Make sure people property is an array
-        const peopleIds = Array.isArray(values.people) ? values.people : [];
+        // Directly log what we're sending to the server for debugging
+        console.log("EDIT DEAL - people from form:", values.people);
         
-        // Use the server's built-in people handling by including people in the update
-        const dealData = { 
-          ...values,
-          people: peopleIds  // Keep the people array for server-side processing
-        };
+        // Make sure people property is an array - directly access the values.people property
+        // and convert it back from a JSON string if needed
+        let peopleIds = [];
         
-        // Update the deal (with people data)
+        if (typeof values.people === 'string') {
+          try {
+            // Try to parse it as JSON first
+            peopleIds = JSON.parse(values.people);
+            console.log("Parsed people from JSON string:", peopleIds);
+          } catch (e) {
+            // If it's a comma-separated string, parse it that way
+            peopleIds = values.people.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+            console.log("Parsed people from comma string:", peopleIds);
+          }
+        } else if (Array.isArray(values.people)) {
+          peopleIds = values.people;
+          console.log("People already an array:", peopleIds);
+        }
+        
+        // Create fresh deal data without any people property
+        const dealData = { ...values };
+        delete dealData.people;
+        
+        // Update the deal (without people data first)
         await apiRequest("PUT", `/api/deals/${id}`, dealData);
+        
+        // Now manually handle the people associations
+        console.log(`Manually updating people for deal ${id}:`, peopleIds);
+        
+        // Get current associations 
+        const response = await apiRequest("GET", `/api/deals/${id}/people`);
+        const currentDealPeople = response as unknown as any[];
+        const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
+        
+        console.log("Current people IDs:", currentPeopleIds);
+        
+        // Add new associations
+        const peopleToAdd = peopleIds.filter((personId: number) => 
+          !currentPeopleIds.includes(personId)
+        );
+        
+        for (const personId of peopleToAdd) {
+          console.log(`Adding person ${personId} to deal ${id}`);
+          await apiRequest("POST", `/api/deals/${id}/people`, { 
+            personId, 
+            isPrimary: currentDealPeople.length === 0 // First person is primary
+          });
+        }
+        
+        // Remove old associations
+        const peopleToRemove = currentPeopleIds.filter((personId: number) => 
+          !peopleIds.includes(personId)
+        );
+        
+        for (const personId of peopleToRemove) {
+          console.log(`Removing person ${personId} from deal ${id}`);
+          await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+        }
         
         toast({
           title: "Deal updated",
           description: "The deal has been successfully updated.",
         });
       } else {
-        // Make sure people property is an array
-        const peopleIds = Array.isArray(values.people) ? values.people : [];
+        // Directly log what we're sending to the server for debugging
+        console.log("CREATE DEAL - people from form:", values.people);
         
-        // Include people array in the create request
-        const dealData = { 
-          ...values,
-          people: peopleIds // Keep the people array for server-side processing
-        };
+        // Make sure people property is an array - directly access the values.people property
+        // and convert it back from a JSON string if needed
+        let peopleIds = [];
         
-        // Create the new deal with people data
-        await apiRequest("POST", "/api/deals", dealData);
+        if (typeof values.people === 'string') {
+          try {
+            // Try to parse it as JSON first
+            peopleIds = JSON.parse(values.people);
+            console.log("Parsed people from JSON string:", peopleIds);
+          } catch (e) {
+            // If it's a comma-separated string, parse it that way
+            peopleIds = values.people.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+            console.log("Parsed people from comma string:", peopleIds);
+          }
+        } else if (Array.isArray(values.people)) {
+          peopleIds = values.people;
+          console.log("People already an array:", peopleIds);
+        }
+        
+        // Create fresh deal data without any people property
+        const dealData = { ...values };
+        delete dealData.people;
+        
+        // Create the new deal without people data
+        const newDeal = await apiRequest("POST", "/api/deals", dealData);
+        console.log("Created new deal:", newDeal);
+        
+        // Now add each person to the deal
+        for (let i = 0; i < peopleIds.length; i++) {
+          console.log(`Adding person ${peopleIds[i]} to new deal ${newDeal.id}`);
+          await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
+            personId: peopleIds[i],
+            isPrimary: i === 0 // First person is primary
+          });
+        }
         
         toast({
           title: "Deal added",
