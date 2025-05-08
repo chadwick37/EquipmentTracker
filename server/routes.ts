@@ -1076,8 +1076,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const userIds = data.notifyUsers.split(',').map(id => parseInt(id));
           
-          // Get deal details for better context in notification
-          const deal = await storage.getDeal(data.dealId);
+          // Get deal details for better context in notification (if dealId is provided)
+          const deal = data.dealId ? await storage.getDeal(data.dealId) : null;
           
           // Get related person if any
           const personInfo = data.personId ? await storage.getPerson(data.personId) : null;
@@ -1085,13 +1085,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           for (const userId of userIds) {
             const user = await storage.getUser(userId);
             if (user && user.email) {
-              const subject = `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${deal?.title || 'a deal'}`;
+              // Determine if this is for a deal, person, or both
+              let contextDesc = '';
+              if (deal) {
+                contextDesc = `deal ${deal.title}`;
+              } 
+              if (personInfo) {
+                contextDesc = contextDesc 
+                  ? `${contextDesc} related to ${personInfo.contactName}`
+                  : `contact ${personInfo.contactName}`;
+              }
+              
+              const subject = `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${contextDesc || 'your CRM'}`;
               
               // Create a more detailed message for the notification
               let message = `
                 <h3>New Activity: ${data.type}</h3>
-                <p><strong>Deal:</strong> ${deal?.title || 'Unknown'}</p>
-                ${personInfo ? `<p><strong>Related Contact:</strong> ${personInfo.contactName}</p>` : ''}
+                ${deal ? `<p><strong>Deal:</strong> ${deal.title}</p>` : ''}
+                ${personInfo ? `<p><strong>Contact:</strong> ${personInfo.contactName}</p>` : ''}
                 <p><strong>Added by:</strong> ${creator ? `${creator.firstName} ${creator.lastName}` : 'Unknown'}</p>
                 <p><strong>Details:</strong></p>
                 <div style="padding: 10px; border-left: 3px solid #ccc;">

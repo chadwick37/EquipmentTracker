@@ -327,7 +327,7 @@ gmailRouter.post("/send", async (req, res) => {
     const userId = req.user!.id;
 
     // Validate required fields
-    if (!to || !subject || !body || !dealId) {
+    if (!to || !subject || !body) {
       return res.status(400).json({ message: "Missing required fields" });
     }
 
@@ -358,16 +358,19 @@ gmailRouter.post("/send", async (req, res) => {
       toName
     );
 
-    // Create activity record
-    const activity = await storage.createActivity({
-      type: "Email",
-      description: `Subject: ${subject}\n\n${body}`,
-      dealId,
-      personId: personId || null,
-      createdBy: userId,
-      notifyOwner: false,
-      notifyOthers: false,
-    });
+    // Create activity record if we have either a deal or a person
+    let activity;
+    if (dealId || personId) {
+      activity = await storage.createActivity({
+        type: "Email",
+        description: `Subject: ${subject}\n\n${body}`,
+        dealId: dealId || null, // Make dealId optional
+        personId: personId || null,
+        createdBy: userId,
+        notifyOwner: false,
+        notifyOthers: false,
+      });
+    }
 
     // Store email message
     const emailMessage = await storage.createEmailMessage({
@@ -385,7 +388,7 @@ gmailRouter.post("/send", async (req, res) => {
       toName: toName || null,
       date: new Date(),
       isInbound: false,
-      activityId: activity.id,
+      activityId: activity?.id || null, // Activity may be undefined if no deal or person
       processed: true,
     });
 
