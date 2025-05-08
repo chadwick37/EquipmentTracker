@@ -2,7 +2,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChevronLeft, FileEdit, DollarSign, CalendarDays } from "lucide-react";
+import { ChevronLeft, FileEdit, DollarSign, CalendarDays, Mail } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import PersonForm from "@/components/PersonForm";
@@ -10,6 +10,7 @@ import { Person, Deal } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate, getStageBackgroundColor } from "@/lib/utils";
 import { Link } from "wouter";
+import EmailList from "@/components/EmailList";
 
 export default function PersonDetail() {
   const [, setLocation] = useLocation();
@@ -196,6 +197,16 @@ export default function PersonDetail() {
               )}
             </CardContent>
           </Card>
+        )}
+        
+        {/* Email Section - Only show if editing and the person has an email */}
+        {isEditing && person?.email && personDeals && personDeals.length > 0 && (
+          <EmailList 
+            personId={parseInt(id)} 
+            dealId={personDeals[0].id} // Use the first deal for the email association
+            personEmail={person.email}
+            personName={person.contactName}
+          />
         )}
       </div>
     </div>
