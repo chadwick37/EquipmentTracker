@@ -26,7 +26,7 @@ const activityTypes = [
 const formSchema = z.object({
   type: z.string(),
   description: z.string().optional(),
-  dealId: z.number(),
+  dealId: z.number().optional(), // Make dealId optional
   personId: z.number().optional(),
   createdBy: z.number(),
   notifyOwner: z.boolean().default(false),
@@ -37,7 +37,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 interface ActivityFormProps {
-  dealId: number;
+  dealId?: number; // Make dealId optional
   salespersonId: number;
   personId?: number;
   onSubmit: (data: FormValues) => void;

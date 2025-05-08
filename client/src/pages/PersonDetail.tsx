@@ -1,16 +1,18 @@
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ChevronLeft, FileEdit, DollarSign, CalendarDays, Mail } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronLeft, FileEdit, DollarSign, CalendarDays, Mail, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import PersonForm from "@/components/PersonForm";
-import { Person, Deal } from "@shared/schema";
+import { Person, Deal, Activity } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate, getStageBackgroundColor } from "@/lib/utils";
 import { Link } from "wouter";
 import EmailList from "@/components/EmailList";
+import ActivityList from "@/components/ActivityList";
+import AddPersonActivityDialog from "@/components/AddPersonActivityDialog";
 
 export default function PersonDetail() {
   const [, setLocation] = useLocation();
@@ -35,7 +37,13 @@ export default function PersonDetail() {
     enabled: isEditing,
   });
   
-  const isLoading = isPersonLoading || isSalespersonsLoading || isDealsLoading;
+  // Fetch activities associated with this person
+  const { data: activities = [], isLoading: isActivitiesLoading } = useQuery<Activity[]>({
+    queryKey: isEditing ? [`/api/people/${id}/activities`] : ["skip-activities-query"],
+    enabled: isEditing,
+  });
+  
+  const isLoading = isPersonLoading || isSalespersonsLoading || isDealsLoading || isActivitiesLoading;
   
   const handleSubmit = async (values: any) => {
     try {
@@ -194,6 +202,35 @@ export default function PersonDetail() {
                 <div className="py-6 text-center text-gray-500">
                   No deals associated with this person yet.
                 </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+        
+        {/* Activities Section - Only show if editing */}
+        {isEditing && (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <div>
+                <CardTitle className="text-xl font-semibold text-[#1E293B]">Activities</CardTitle>
+                <p className="text-gray-500 text-sm mt-1">
+                  Records of interactions with this contact
+                </p>
+              </div>
+              {person && (
+                <AddPersonActivityDialog
+                  personId={parseInt(id)}
+                  salespersonId={person.assignedTo || 1}
+                />
+              )}
+            </CardHeader>
+            <CardContent>
+              {isActivitiesLoading ? (
+                <div className="h-24 flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+                </div>
+              ) : (
+                <ActivityList activities={activities} showDealInfo={true} />
               )}
             </CardContent>
           </Card>
