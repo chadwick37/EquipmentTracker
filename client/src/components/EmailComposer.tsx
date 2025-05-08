@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,20 @@ const EmailComposer = ({
   const [body, setBody] = useState('');
   const editorRef = useRef<HTMLDivElement>(null);
 
+  // Apply LTR direction and cleanup on unmount
+  useEffect(() => {
+    // Set text direction when the component mounts
+    if (editorRef.current) {
+      editorRef.current.style.direction = 'ltr';
+      editorRef.current.style.textAlign = 'left';
+    }
+
+    // Reset when component unmounts
+    return () => {
+      setBody('');
+    };
+  }, []);
+
   // Mutation for sending email
   const sendEmailMutation = useMutation({
     mutationFn: async (data: { to: string; subject: string; body: string; dealId?: number; personId?: number }) => {
@@ -71,6 +85,11 @@ const EmailComposer = ({
     setTo(defaultTo);
     setSubject(defaultSubject);
     setBody('');
+    
+    // Reset the contentEditable div directly as well
+    if (editorRef.current) {
+      editorRef.current.innerHTML = '';
+    }
   };
 
   const handleSendEmail = () => {
@@ -206,9 +225,17 @@ const EmailComposer = ({
             <div
               ref={editorRef}
               contentEditable
-              className="min-h-[200px] max-h-[400px] overflow-y-auto border rounded-md p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 rtl:text-right"
-              onInput={(e) => setBody(e.currentTarget.innerHTML)}
+              className="min-h-[200px] max-h-[400px] overflow-y-auto border rounded-md p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 text-left"
+              onInput={(e) => {
+                // Ensure text direction is maintained
+                if (e.currentTarget) {
+                  e.currentTarget.style.direction = 'ltr';
+                  e.currentTarget.style.textAlign = 'left';
+                  setBody(e.currentTarget.innerHTML);
+                }
+              }}
               dir="ltr" // Force left-to-right text direction
+              style={{ direction: 'ltr', textAlign: 'left' }} // Explicitly set text direction and alignment
               dangerouslySetInnerHTML={{ __html: body }}
             />
           </div>
