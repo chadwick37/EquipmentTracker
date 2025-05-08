@@ -49,10 +49,14 @@ gmailRouter.get("/auth", (req, res) => {
     // Store the current host for the callback
     const protocol = req.protocol;
     const host = req.get('host') || '';
-    (req.session as any).gmailOAuthHost = `${protocol}://${host}`;
+    const currentHost = `${protocol}://${host}`;
+    (req.session as any).gmailOAuthHost = currentHost;
+    
+    // Create the full redirect URL
+    const redirectUrl = `${currentHost}/api/gmail/oauth-callback`;
 
-    // Get the authorization URL
-    const authUrl = gmailService.getAuthUrl(state);
+    // Get the authorization URL with the correct redirect URL
+    const authUrl = gmailService.getAuthUrl(state, redirectUrl);
 
     // Return the auth URL
     res.json({ authUrl });

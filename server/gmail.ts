@@ -38,15 +38,18 @@ export function createOAuth2Client(customRedirectUrl?: string): OAuth2Client {
 
 /**
  * Get authorization URL for Gmail OAuth
+ * @param state - State parameter for CSRF protection
+ * @param redirectUrl - Optional custom redirect URL
  */
-export function getAuthUrl(state: string): string {
-  const oauth2Client = createOAuth2Client();
+export function getAuthUrl(state: string, redirectUrl?: string): string {
+  const oauth2Client = createOAuth2Client(redirectUrl);
   
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: SCOPES,
     prompt: 'consent',
     state,
+    redirect_uri: redirectUrl, // Explicitly include the redirect_uri parameter
   });
 }
 
