@@ -124,22 +124,22 @@ gmailRouter.get("/oauth-callback", async (req, res) => {
     if (existingCredentials) {
       // Update existing credentials
       await storage.updateGmailCredentials(existingCredentials.id, {
-        email,
-        accessToken: tokens.access_token!,
-        refreshToken: tokens.refresh_token! || existingCredentials.refreshToken, // Keep existing refresh token if not provided
-        expiryDate: new Date(tokens.expiry_date!),
-        scope: tokens.scope!,
+        email: email || existingCredentials.email,
+        accessToken: tokens.access_token || existingCredentials.accessToken,
+        refreshToken: tokens.refresh_token || existingCredentials.refreshToken, // Keep existing refresh token if not provided
+        expiryDate: tokens.expiry_date ? new Date(tokens.expiry_date) : existingCredentials.expiryDate,
+        scope: tokens.scope || existingCredentials.scope,
         enabled: true,
       });
     } else {
       // Create new credentials
       await storage.createGmailCredentials({
         userId,
-        email,
-        accessToken: tokens.access_token!,
-        refreshToken: tokens.refresh_token!,
-        expiryDate: new Date(tokens.expiry_date!),
-        scope: tokens.scope!,
+        email: email || '',
+        accessToken: tokens.access_token || '',
+        refreshToken: tokens.refresh_token || '',
+        expiryDate: tokens.expiry_date ? new Date(tokens.expiry_date) : new Date(),
+        scope: tokens.scope || '',
         enabled: true,
       });
     }

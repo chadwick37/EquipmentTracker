@@ -372,9 +372,10 @@ export async function syncGmailEmails(userId: number): Promise<number> {
       processedEmails++;
     }
     
-    // Update last synced timestamp - enable is already in the schema
+    // Update last synced timestamp
     await storage.updateGmailCredentials(credentials.id, {
-      enabled: credentials.enabled // Keep the enabled state the same
+      enabled: credentials.enabled, // Keep the enabled state the same
+      lastSyncedAt: new Date() // Update the last synced timestamp
     });
     
     return processedEmails;
