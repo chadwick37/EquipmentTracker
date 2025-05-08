@@ -21,7 +21,7 @@ interface Email {
 
 interface EmailListProps {
   personId: number;
-  dealId: number;
+  dealId?: number;  // Make dealId optional
   personEmail?: string;
   personName?: string;
 }

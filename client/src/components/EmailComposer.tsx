@@ -21,7 +21,7 @@ interface EmailComposerProps {
   onClose: () => void;
   defaultTo?: string;
   defaultSubject?: string;
-  dealId: number;
+  dealId?: number;
   personId?: number;
   onEmailSent?: () => void;
 }
@@ -43,7 +43,7 @@ const EmailComposer = ({
 
   // Mutation for sending email
   const sendEmailMutation = useMutation({
-    mutationFn: async (data: { to: string; subject: string; body: string; dealId: number; personId?: number }) => {
+    mutationFn: async (data: { to: string; subject: string; body: string; dealId?: number; personId?: number }) => {
       const res = await apiRequest('POST', '/api/gmail/send', data);
       return await res.json();
     },
@@ -206,8 +206,9 @@ const EmailComposer = ({
             <div
               ref={editorRef}
               contentEditable
-              className="min-h-[200px] max-h-[400px] overflow-y-auto border rounded-md p-3 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="min-h-[200px] max-h-[400px] overflow-y-auto border rounded-md p-3 focus:outline-none focus:ring-1 focus:ring-blue-500 rtl:text-right"
               onInput={(e) => setBody(e.currentTarget.innerHTML)}
+              dir="ltr" // Force left-to-right text direction
               dangerouslySetInnerHTML={{ __html: body }}
             />
           </div>

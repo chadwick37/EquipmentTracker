@@ -200,10 +200,10 @@ export default function PersonDetail() {
         )}
         
         {/* Email Section - Only show if editing and the person has an email */}
-        {isEditing && person?.email && personDeals && personDeals.length > 0 && (
+        {isEditing && person?.email && (
           <EmailList 
             personId={parseInt(id)} 
-            dealId={personDeals[0].id} // Use the first deal for the email association
+            dealId={personDeals && personDeals.length > 0 ? personDeals[0].id : undefined} // Use the first deal if available
             personEmail={person.email}
             personName={person.contactName}
           />
