@@ -6,8 +6,10 @@ import { storage } from './storage';
 // Configure Google OAuth
 const clientId = process.env.GOOGLE_CLIENT_ID;
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+// In production, dynamically use the same host that the request came from
+// This is handled at request time in the oauth-callback endpoint
 const redirectUrl = process.env.NODE_ENV === 'production'
-  ? `https://${process.env.REPLIT_DOMAINS?.split(',')[0] || ''}/api/gmail/oauth-callback`
+  ? '' // This will be determined at request time
   : 'http://localhost:5000/api/gmail/oauth-callback';
 
 // Scopes required for Gmail API
@@ -20,8 +22,9 @@ const SCOPES = [
 
 /**
  * Create an OAuth2 client
+ * @param customRedirectUrl - Optional custom redirect URL for specific domain
  */
-export function createOAuth2Client(): OAuth2Client {
+export function createOAuth2Client(customRedirectUrl?: string): OAuth2Client {
   if (!clientId || !clientSecret) {
     throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables must be set');
   }
@@ -29,7 +32,7 @@ export function createOAuth2Client(): OAuth2Client {
   return new google.auth.OAuth2(
     clientId,
     clientSecret,
-    redirectUrl
+    customRedirectUrl || redirectUrl
   );
 }
 
@@ -49,11 +52,12 @@ export function getAuthUrl(state: string): string {
 
 /**
  * Exchange authorization code for tokens
+ * @param code - Authorization code from Google
+ * @param redirectUrl - Optional custom redirect URL that was used for authorization
  */
-export async function getTokenFromCode(code: string): Promise<any> {
-  const oauth2Client = createOAuth2Client();
-  const { tokens } = await oauth2Client.getToken(code);
-  return tokens;
+export async function getTokenFromCode(code: string, redirectUrl?: string): Promise<any> {
+  const oauth2Client = createOAuth2Client(redirectUrl);
+  return await oauth2Client.getToken(code);
 }
 
 /**

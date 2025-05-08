@@ -45,11 +45,16 @@ gmailRouter.get("/auth", (req, res) => {
     // Generate a state token to prevent CSRF
     const state = crypto.randomBytes(16).toString("hex");
     (req.session as any).gmailOAuthState = state;
+    
+    // Store the current host for the callback
+    const protocol = req.protocol;
+    const host = req.get('host') || '';
+    (req.session as any).gmailOAuthHost = `${protocol}://${host}`;
 
     // Get the authorization URL
     const authUrl = gmailService.getAuthUrl(state);
 
-    // Redirect to Google's authorization page
+    // Return the auth URL
     res.json({ authUrl });
   } catch (error) {
     console.error("Error starting Gmail OAuth flow:", error);
@@ -105,11 +110,17 @@ gmailRouter.get("/oauth-callback", async (req, res) => {
 
     const userId = req.user!.id;
 
+    // Get the host stored during the auth request
+    const storedHost = (req.session as any).gmailOAuthHost;
+    const redirectUri = storedHost ? `${storedHost}/api/gmail/oauth-callback` : undefined;
+    
+    // Make sure we're using the same redirect URI for the token exchange
+    const oauth2Client = gmailService.createOAuth2Client(redirectUri);
+    
     // Exchange the authorization code for tokens
-    const tokens = await gmailService.getTokenFromCode(code);
-
-    // Create Gmail client to get user profile
-    const oauth2Client = gmailService.createOAuth2Client();
+    const { tokens } = await oauth2Client.getToken(code);
+    
+    // Set the credentials for user profile request
     oauth2Client.setCredentials(tokens);
     
     // Use the OAuth client to get Gmail user profile
