@@ -25,10 +25,10 @@ function AppRoutes() {
         <ProtectedRoute path="/" component={Dashboard} />
         <ProtectedRoute path="/people" component={People} />
         <ProtectedRoute path="/people/new" component={PersonDetail} />
-        <ProtectedRoute path="/people/:id/edit" component={PersonDetail} />
+        <ProtectedRoute path="/people/:id" component={PersonDetail} />
         <ProtectedRoute path="/deals" component={Deals} />
         <ProtectedRoute path="/deals/new" component={DealDetail} />
-        <ProtectedRoute path="/deals/:id/edit" component={DealDetail} />
+        <ProtectedRoute path="/deals/:id" component={DealDetail} />
         <ProtectedRoute path="/pipeline" component={Pipeline} />
         <ProtectedRoute path="/reports" component={Reports} />
         <ProtectedRoute path="/settings" component={Settings} />

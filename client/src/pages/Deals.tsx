@@ -193,7 +193,7 @@ export default function Deals() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">Deals</h1>
-        <Link href="/deals/new">
+        <Link to="/deals/new">
           <Button className="flex items-center gap-2">
             <PlusIcon className="h-4 w-4" />
             Add Deal
@@ -242,7 +242,7 @@ export default function Deals() {
                   filteredDeals.map((deal: Deal) => (
                     <TableRow key={deal.id}>
                       <TableCell className="font-medium">
-                        <Link href={`/deals/${deal.id}/edit`}>
+                        <Link to={`/deals/${deal.id}`}>
                           <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
                             {deal.title}
                           </span>
@@ -265,7 +265,7 @@ export default function Deals() {
                       <TableCell>{formatDate(deal.createdAt)}</TableCell>
                       <TableCell>{formatDate(deal.updatedAt)}</TableCell>
                       <TableCell>
-                        <Link href={`/deals/${deal.id}/edit`}>
+                        <Link to={`/deals/${deal.id}`}>
                           <Button variant="ghost" size="sm">
                             Edit
                           </Button>

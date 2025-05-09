@@ -188,7 +188,7 @@ export default function People() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">People</h1>
-        <Link href="/people/new">
+        <Link to="/people/new">
           <Button className="flex items-center gap-2">
             <PlusIcon className="h-4 w-4" />
             Add Person
@@ -238,7 +238,7 @@ export default function People() {
                     <TableRow key={person.id}>
                       <TableCell className="font-medium">{person.company}</TableCell>
                       <TableCell>
-                        <Link href={`/people/${person.id}/edit`}>
+                        <Link to={`/people/${person.id}`}>
                           <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
                             {person.contactName}
                           </span>
@@ -261,7 +261,7 @@ export default function People() {
                       <TableCell>{formatDate(person.createdAt)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Link href={`/people/${person.id}/edit`}>
+                          <Link to={`/people/${person.id}`}>
                             <Button variant="ghost" size="sm">
                               Edit
                             </Button>
