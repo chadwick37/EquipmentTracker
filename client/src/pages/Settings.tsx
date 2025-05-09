@@ -13,6 +13,7 @@ import UserManagement from "./UserManagement";
 import UserProfile from "@/components/UserProfile";
 import ChangePassword from "@/components/ChangePassword";
 import GmailIntegration from "@/components/GmailIntegration";
+import CompanySettingsForm from "@/components/CompanySettingsForm";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -195,64 +196,7 @@ export default function Settings() {
                 <h2 className="text-lg font-semibold text-[#1E293B]">Company Information</h2>
               </CardHeader>
               <CardContent className="p-6">
-                <form className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="companyName">Company Name</Label>
-                    <Input
-                      id="companyName"
-                      placeholder="Your company name"
-                      defaultValue="BRIM Equipment Dealership"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="industry">Industry</Label>
-                    <Input
-                      id="industry"
-                      placeholder="Your industry"
-                      defaultValue="Agricultural & Construction Equipment"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="address">Address</Label>
-                    <Textarea
-                      id="address"
-                      placeholder="Company address"
-                      defaultValue="123 Equipment Lane, Machinery City, MC 12345"
-                      className="h-20"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input
-                      id="phone"
-                      placeholder="Company phone number"
-                      defaultValue="(555) 123-4567"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="website">Website</Label>
-                    <Input
-                      id="website"
-                      placeholder="Company website"
-                      defaultValue="https://www.brimcrm.com"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="logo">Company Logo URL</Label>
-                    <Input
-                      id="logo"
-                      placeholder="URL to company logo"
-                      defaultValue=""
-                    />
-                  </div>
-                  
-                  <Button>Save Company Information</Button>
-                </form>
+                <CompanySettingsForm />
               </CardContent>
             </Card>
           ) : (

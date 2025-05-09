@@ -33,6 +33,10 @@ export default function UserProfile({ userId }: UserProfileProps) {
     firstName: "",
     lastName: "",
     email: "",
+    phone: "",
+    website: "",
+    storeAddress: "",
+    jobTitle: "",
     avatarUrl: "",
   });
 
@@ -43,6 +47,10 @@ export default function UserProfile({ userId }: UserProfileProps) {
         firstName: user.firstName || "",
         lastName: user.lastName || "",
         email: user.email || "",
+        phone: user.phone || "",
+        website: user.website || "",
+        storeAddress: user.storeAddress || "",
+        jobTitle: user.jobTitle || "",
         avatarUrl: user.avatarUrl || "",
       });
     }
@@ -157,6 +165,54 @@ export default function UserProfile({ userId }: UserProfileProps) {
             </div>
             
             <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                name="phone"
+                value={profile.phone}
+                onChange={handleInputChange}
+                placeholder="Phone number"
+                disabled={!canEdit || isUpdating}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="jobTitle">Job Title</Label>
+              <Input
+                id="jobTitle"
+                name="jobTitle"
+                value={profile.jobTitle}
+                onChange={handleInputChange}
+                placeholder="Job title (e.g. Sales Manager)"
+                disabled={!canEdit || isUpdating}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="website">Personal Website</Label>
+              <Input
+                id="website"
+                name="website"
+                value={profile.website}
+                onChange={handleInputChange}
+                placeholder="Personal website URL"
+                disabled={!canEdit || isUpdating}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="storeAddress">Store Location</Label>
+              <Input
+                id="storeAddress"
+                name="storeAddress"
+                value={profile.storeAddress}
+                onChange={handleInputChange}
+                placeholder="Store or office location"
+                disabled={!canEdit || isUpdating}
+              />
+            </div>
+            
+            <div className="space-y-2">
               <Label htmlFor="avatarUrl">Profile Picture URL</Label>
               <Input
                 id="avatarUrl"
@@ -201,6 +257,24 @@ export default function UserProfile({ userId }: UserProfileProps) {
               <span>Email:</span>
               <span className="text-gray-700">{user.email}</span>
             </p>
+            {user.phone && (
+              <p className="flex justify-between">
+                <span>Phone:</span>
+                <span className="text-gray-700">{user.phone}</span>
+              </p>
+            )}
+            {user.jobTitle && (
+              <p className="flex justify-between">
+                <span>Job Title:</span>
+                <span className="text-gray-700">{user.jobTitle}</span>
+              </p>
+            )}
+            {user.storeAddress && (
+              <p className="flex justify-between">
+                <span>Store:</span>
+                <span className="text-gray-700">{user.storeAddress}</span>
+              </p>
+            )}
             <p className="flex justify-between">
               <span>Status:</span>
               <span className={user.active ? "text-green-600" : "text-red-600"}>
