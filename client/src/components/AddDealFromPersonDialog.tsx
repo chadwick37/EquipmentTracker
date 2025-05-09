@@ -229,7 +229,7 @@ export default function AddDealFromPersonDialog({ person }: AddDealFromPersonDia
                   <SelectValue placeholder="Select business type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {businessTypes.map((type) => (
+                  {businessTypes.map((type: { value: string; label: string }) => (
                     <SelectItem key={type.value} value={type.value}>
                       {type.label}
                     </SelectItem>
