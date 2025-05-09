@@ -276,21 +276,42 @@ export async function sendGmailEmail(
     
     // Build email content with proper MIME headers
     const toHeader = toName ? `${toName} <${to}>` : to;
+    
+    // Prepare the HTML content to ensure line breaks are preserved
+    let htmlBody = body;
+    
+    // If the body doesn't have HTML paragraph tags, properly format it
+    if (!htmlBody.includes('<p>') && !htmlBody.includes('</p>')) {
+      // Wrap the content in a div with proper styling for line breaks
+      htmlBody = `<div style="font-family: Arial, sans-serif; line-height: 1.6; white-space: pre-wrap;">${htmlBody}</div>`;
+    }
+    
+    // Create the full HTML document with proper DOCTYPE and structure
+    const fullHtml = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; }
+        p { margin-bottom: 1em; }
+        .email-body { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <div class="email-body">
+${htmlBody}
+    </div>
+</body>
+</html>`;
+    
     const emailLines = [
       `MIME-Version: 1.0`,
       `To: ${toHeader}`,
       `Subject: ${subject}`,
       `Content-Type: text/html; charset=utf-8`,
       '',
-      `<!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-      </head>
-      <body>
-        ${body}
-      </body>
-      </html>`
+      fullHtml
     ];
     
     const email = emailLines.join('\r\n');

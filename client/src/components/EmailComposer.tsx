@@ -150,6 +150,18 @@ const EmailComposer = ({
     enabled: includeSignature,
   });
 
+  // Function to convert plain text to HTML
+  const convertToHtml = (text: string): string => {
+    // First escape any existing HTML
+    const escaped = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    
+    // Preserve line breaks by converting them to <br> tags
+    return escaped.replace(/\n/g, '<br>');
+  };
+
   const handleSendEmail = async () => {
     if (!to) {
       toast({
@@ -179,8 +191,11 @@ const EmailComposer = ({
     }
 
     try {
+      // Convert plain text to HTML
+      const htmlBody = convertToHtml(body);
+      
       // Prepare email body with or without signature
-      let emailBody = body;
+      let emailBody = htmlBody;
       
       // Add signature if enabled
       if (includeSignature && authUser) {
@@ -190,7 +205,7 @@ const EmailComposer = ({
           authUser as any, 
           companyData ? companyData as any : null
         );
-        emailBody = `${body}\n${signatureHtml}`;
+        emailBody = `${htmlBody}<br><br>${signatureHtml}`;
       }
 
       sendEmailMutation.mutate({
