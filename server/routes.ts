@@ -170,9 +170,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = parseInt(req.params.id);
       
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+      
       // Check if the user is authorized to update this profile
       // Only allow if it's the user's own profile or if the requester is a manager
-      if (req.user.id !== userId && req.user.role !== "manager") {
+      if (!req.user || (req.user.id !== userId && req.user.role !== "manager")) {
         return res.status(403).json({ message: "You don't have permission to update this user's profile" });
       }
       
@@ -221,7 +225,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedUser);
     } catch (error) {
       console.error("Error updating user:", error);
-      res.status(500).json({ message: "Failed to update user" });
+      res.status(500).json({ 
+        message: error instanceof Error 
+          ? error.message 
+          : "Failed to update user" 
+      });
     }
   });
   
