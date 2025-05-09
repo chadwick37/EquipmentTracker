@@ -204,97 +204,24 @@ export const getEmailSignatureHtml = async (user: UserProfile, companyData: Comp
   if (!user) return '';
   
   const userName = `${user.firstName} ${user.lastName}`;
-  const logoPlaceholder = `<div style="width:80px;height:40px;background-color:#F7D02C;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#000">
-    ${companyData?.name ? companyData.name.substring(0, 4).toUpperCase() : 'BRIM'}
-  </div>`;
+  const logoPlaceholder = `<div style="width:80px;height:40px;background-color:#F7D02C;text-align:center;font-weight:bold;font-size:18px;color:#000;line-height:40px">${companyData?.name ? companyData.name.substring(0, 4).toUpperCase() : 'BRIM'}</div>`;
   
   const socialLinks = [];
   
   if (companyData?.facebookUrl) {
-    socialLinks.push(`
-      <a href="${companyData.facebookUrl}" style="display:inline-block;width:24px;height:24px;border-radius:50%;background-color:#1877F2;color:white;text-align:center;line-height:24px;text-decoration:none;margin-right:8px">f</a>
-    `);
+    socialLinks.push(`<a href="${companyData.facebookUrl}" style="display:inline-block;width:24px;height:24px;border-radius:50%;background-color:#1877F2;color:white;text-align:center;line-height:24px;text-decoration:none;margin-right:8px">f</a>`);
   }
   
   if (companyData?.linkedinUrl) {
-    socialLinks.push(`
-      <a href="${companyData.linkedinUrl}" style="display:inline-block;width:24px;height:24px;border-radius:50%;background-color:#0A66C2;color:white;text-align:center;line-height:24px;text-decoration:none;margin-right:8px">in</a>
-    `);
+    socialLinks.push(`<a href="${companyData.linkedinUrl}" style="display:inline-block;width:24px;height:24px;border-radius:50%;background-color:#0A66C2;color:white;text-align:center;line-height:24px;text-decoration:none;margin-right:8px">in</a>`);
   }
   
   if (companyData?.instagramUrl) {
-    socialLinks.push(`
-      <a href="${companyData.instagramUrl}" style="display:inline-block;width:24px;height:24px;border-radius:50%;background:linear-gradient(45deg,#405DE6,#5851DB,#833AB4,#C13584,#E1306C,#FD1D1D);color:white;text-align:center;line-height:24px;text-decoration:none;">ig</a>
-    `);
+    socialLinks.push(`<a href="${companyData.instagramUrl}" style="display:inline-block;width:24px;height:24px;border-radius:50%;background:linear-gradient(45deg,#405DE6,#5851DB,#833AB4,#C13584,#E1306C,#FD1D1D);color:white;text-align:center;line-height:24px;text-decoration:none;">ig</a>`);
   }
   
-  return `
-    <div style="margin-top:20px;padding-top:20px;border-top:1px solid #eaeaea;">
-      <table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;width:100%;max-width:550px">
-        <tbody>
-          <tr>
-            <td valign="top" style="vertical-align:top;padding-right:15px">
-              ${companyData?.logoUrl 
-                ? `<img src="${companyData.logoUrl}" alt="${companyData.name || 'Company Logo'}" style="max-width:100px;max-height:60px;" />`
-                : logoPlaceholder
-              }
-              
-              ${socialLinks.length > 0 
-                ? `<div style="margin-top:10px">${socialLinks.join('')}</div>` 
-                : ''
-              }
-            </td>
-            
-            <td valign="top" style="vertical-align:top;padding-left:15px;border-left:1px solid #eaeaea">
-              <div style="font-weight:bold;font-size:16px;margin-bottom:3px;color:#333">
-                ${userName}
-              </div>
-              
-              ${user.jobTitle 
-                ? `<div style="font-size:14px;color:#666;margin-bottom:6px">${user.jobTitle}</div>` 
-                : ''
-              }
-              
-              ${companyData?.name 
-                ? `<div style="font-size:14px;color:#666;margin-bottom:10px">${companyData.name}</div>` 
-                : ''
-              }
-              
-              <div style="border-top:1px solid #eaeaea;margin:6px 0;width:100%;max-width:300px"></div>
-              
-              ${user.phone 
-                ? `<div style="font-size:13px;margin:2px 0;color:#666">
-                    <span style="margin-right:5px">📞</span> 
-                    <a href="tel:${user.phone}" style="color:#2563EB;text-decoration:none">${user.phone}</a>
-                  </div>` 
-                : ''
-              }
-              
-              <div style="font-size:13px;margin:2px 0;color:#666">
-                <span style="margin-right:5px">✉️</span>
-                <a href="mailto:${user.email}" style="color:#2563EB;text-decoration:none">${user.email}</a>
-              </div>
-              
-              ${user.website 
-                ? `<div style="font-size:13px;margin:2px 0;color:#666">
-                    <span style="margin-right:5px">🌐</span>
-                    <a href="${user.website.startsWith('http') ? user.website : `https://${user.website}`}" style="color:#2563EB;text-decoration:none">${user.website.replace(/^https?:\/\//, '')}</a>
-                  </div>` 
-                : ''
-              }
-              
-              ${user.storeAddress 
-                ? `<div style="font-size:13px;margin:2px 0;color:#666">
-                    <span style="margin-right:5px">📍</span> ${user.storeAddress}
-                  </div>` 
-                : ''
-              }
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
+  // Create a compact HTML string with no unnecessary whitespace
+  return `<div style="margin-top:20px;padding-top:20px;border-top:1px solid #eaeaea;"><table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;width:100%;max-width:550px"><tbody><tr><td valign="top" style="vertical-align:top;padding-right:15px">${companyData?.logoUrl ? `<img src="${companyData.logoUrl}" alt="${companyData.name || 'Company Logo'}" style="max-width:100px;max-height:60px;" />` : logoPlaceholder}${socialLinks.length > 0 ? `<div style="margin-top:10px">${socialLinks.join('')}</div>` : ''}</td><td valign="top" style="vertical-align:top;padding-left:15px;border-left:1px solid #eaeaea"><div style="font-weight:bold;font-size:16px;margin-bottom:3px;color:#333">${userName}</div>${user.jobTitle ? `<div style="font-size:14px;color:#666;margin-bottom:6px">${user.jobTitle}</div>` : ''}${companyData?.name ? `<div style="font-size:14px;color:#666;margin-bottom:10px">${companyData.name}</div>` : ''}<div style="border-top:1px solid #eaeaea;margin:6px 0;width:100%;max-width:300px"></div>${user.phone ? `<div style="font-size:13px;margin:2px 0;color:#666"><span style="margin-right:5px">📞</span><a href="tel:${user.phone}" style="color:#2563EB;text-decoration:none">${user.phone}</a></div>` : ''}<div style="font-size:13px;margin:2px 0;color:#666"><span style="margin-right:5px">✉️</span><a href="mailto:${user.email}" style="color:#2563EB;text-decoration:none">${user.email}</a></div>${user.website ? `<div style="font-size:13px;margin:2px 0;color:#666"><span style="margin-right:5px">🌐</span><a href="${user.website.startsWith('http') ? user.website : `https://${user.website}`}" style="color:#2563EB;text-decoration:none">${user.website.replace(/^https?:\/\//, '')}</a></div>` : ''}${user.storeAddress ? `<div style="font-size:13px;margin:2px 0;color:#666"><span style="margin-right:5px">📍</span>${user.storeAddress}</div>` : ''}</td></tr></tbody></table></div>`;
 };
 
 export default EmailSignature;

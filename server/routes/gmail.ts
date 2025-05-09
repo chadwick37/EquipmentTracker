@@ -438,38 +438,58 @@ gmailRouter.post("/send", async (req, res) => {
       processed: true,
     });
 
-    // Send response as text instead of JSON to avoid response.json is not a function error
-    res.set('Content-Type', 'application/json');
-    res.send(JSON.stringify({
+    // Create a meaningful success response
+    res.status(200).json({
       success: true,
-      emailMessage,
-      activity,
-    }));
+      emailId: gmailMessageId,
+      message: "Email sent successfully"
+    });
   } catch (error: any) {
     console.error("Error sending Gmail email:", error);
     
     // Extract detailed error message if available
     let errorMessage = "Failed to send email";
+    let statusCode = 500;
     
     if (error.message) {
       errorMessage = error.message;
-    }
-    
-    if (error.response && error.response.data) {
-      console.error("API Error Response:", error.response.data);
       
-      if (typeof error.response.data === 'string') {
-        errorMessage = error.response.data;
-      } else if (error.response.data.error) {
-        errorMessage = error.response.data.error.message || errorMessage;
+      // Set appropriate status codes for common errors
+      if (error.message.includes("quota") || error.message.includes("rate limit")) {
+        statusCode = 429; // Too Many Requests
+        errorMessage = "Email sending rate limit exceeded. Please try again later.";
+      } else if (error.message.includes("authentication") || error.message.includes("auth")) {
+        statusCode = 401; // Unauthorized
+        errorMessage = "Gmail authentication error. Please reconnect your Gmail account.";
+      } else if (error.message.includes("invalid") && error.message.includes("email")) {
+        statusCode = 400; // Bad Request
+        errorMessage = "Invalid email address format.";
       }
     }
     
-    // Set content type to JSON to avoid parsing issues
-    res.set('Content-Type', 'application/json');
-    res.status(500).send(JSON.stringify({ 
-      message: errorMessage,
-      success: false
-    }));
+    // Log more details if available
+    if (error.response) {
+      console.error("API Error Response:", error.response.data || error.response);
+      
+      if (error.response.data) {
+        if (typeof error.response.data === 'string') {
+          errorMessage = error.response.data;
+        } else if (error.response.data.error) {
+          const googleError = error.response.data.error;
+          errorMessage = googleError.message || errorMessage;
+          
+          // Log detailed error info for debugging
+          if (googleError.errors && googleError.errors.length > 0) {
+            console.error("Detailed Gmail API error:", googleError.errors[0]);
+          }
+        }
+      }
+    }
+    
+    // Send a clearly formatted error response
+    res.status(statusCode).json({ 
+      success: false,
+      message: errorMessage
+    });
   }
 });
