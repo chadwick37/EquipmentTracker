@@ -74,9 +74,13 @@ const EmailComposer = ({
         // This ensures proper formatting in email displays
         let formattedBody = data.body;
         
-        // Replace line breaks with <br> tags but only if not already HTML
+        // Replace line breaks with proper HTML paragraph formatting
         if (!formattedBody.includes('<div') && !formattedBody.includes('<p>')) {
-          formattedBody = formattedBody.replace(/\n/g, '<br>');
+          // Convert double line breaks to paragraphs and single line breaks to <br>
+          formattedBody = formattedBody
+            .split('\n\n')
+            .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+            .join('');
         }
         
         const res = await apiRequest('POST', '/api/gmail/send', {
@@ -84,18 +88,31 @@ const EmailComposer = ({
           body: formattedBody
         });
         
-        // Try to parse as JSON
-        const text = await res.text();
-        try {
-          return JSON.parse(text);
-        } catch (parseError) {
-          // If it's not JSON but the request was successful
-          if (res.ok) {
-            return { success: true };
-          }
-          throw new Error("Invalid response format");
+        // For debugging
+        console.log("Email sent, response status:", res.status);
+        
+        // Don't try to parse response - just check if it was successful
+        if (res.ok) {
+          return { success: true };
         }
+        
+        // If there was an error, try to get the error message
+        let errorMessage;
+        try {
+          const errorData = await res.text();
+          try {
+            const parsed = JSON.parse(errorData);
+            errorMessage = parsed.message || "Failed to send email";
+          } catch (e) {
+            errorMessage = errorData || "Failed to send email";
+          }
+        } catch (e) {
+          errorMessage = "Failed to send email";
+        }
+        
+        throw new Error(errorMessage);
       } catch (error: any) {
+        console.error("Email send error:", error);
         throw new Error(error.message || "Failed to send email");
       }
     },

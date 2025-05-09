@@ -383,6 +383,24 @@ gmailRouter.post("/send", async (req, res) => {
       });
     }
 
+    // Strip HTML tags and clean up the email body for storage
+    // First, extract the content part of the email (without signature)
+    let cleanBodyForSnippet = body;
+    let cleanBodyHtml = body;
+    let cleanBodyText = body;
+    
+    // Strip out the signature for the snippet and bodyText
+    const signatureIndex = body.indexOf('<div style="margin-top:20px;padding-top:20px;border-top:');
+    if (signatureIndex > 0) {
+      cleanBodyForSnippet = body.substring(0, signatureIndex);
+    }
+    
+    // Create a plain text version for the bodyText field by stripping all HTML tags
+    cleanBodyText = cleanBodyForSnippet.replace(/<[^>]*>/g, "");
+    
+    // For snippet, get the first ~100 characters of text content
+    const snippet = cleanBodyText.substring(0, 100);
+    
     // Store email message
     const emailMessage = await storage.createEmailMessage({
       userId,
@@ -390,9 +408,9 @@ gmailRouter.post("/send", async (req, res) => {
       gmailMessageId,
       threadId: gmailMessageId, // Same as message ID for sent messages
       subject,
-      snippet: body.substring(0, 100),
-      bodyHtml: body,
-      bodyText: body.replace(/<[^>]*>/g, ""), // Strip HTML tags for text version
+      snippet: snippet,
+      bodyHtml: cleanBodyHtml, // Keep HTML formatting for the HTML version
+      bodyText: cleanBodyText, // Text-only version
       fromEmail: credentials.email,
       fromName: `${req.user!.firstName} ${req.user!.lastName}`,
       toEmail: to,
