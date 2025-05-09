@@ -61,6 +61,11 @@ export default function UserProfile({ userId }: UserProfileProps) {
     mutationFn: async (data: typeof profile) => {
       setIsUpdating(true);
       const response = await apiRequest("PATCH", `/api/users/${userId}`, data);
+      // Check if response is OK before returning parsed JSON
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update profile");
+      }
       return await response.json();
     },
     onSuccess: () => {
@@ -189,25 +194,25 @@ export default function UserProfile({ userId }: UserProfileProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="website">Personal Website</Label>
+              <Label htmlFor="website">Company Website</Label>
               <Input
                 id="website"
                 name="website"
                 value={profile.website}
                 onChange={handleInputChange}
-                placeholder="Personal website URL"
+                placeholder="Company website URL"
                 disabled={!canEdit || isUpdating}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="storeAddress">Store Location</Label>
+              <Label htmlFor="storeAddress">Store Address</Label>
               <Input
                 id="storeAddress"
                 name="storeAddress"
                 value={profile.storeAddress}
                 onChange={handleInputChange}
-                placeholder="Store or office location"
+                placeholder="Store or office address"
                 disabled={!canEdit || isUpdating}
               />
             </div>

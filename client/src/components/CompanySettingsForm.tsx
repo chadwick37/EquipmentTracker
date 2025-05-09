@@ -74,6 +74,11 @@ export default function CompanySettingsForm() {
   const saveCompanySettings = useMutation({
     mutationFn: async (data: CompanyFormValues) => {
       const response = await apiRequest("PUT", "/api/company", data);
+      // Check if response is OK before returning parsed JSON
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to save company settings");
+      }
       return await response.json();
     },
     onSuccess: () => {
