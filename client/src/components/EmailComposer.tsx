@@ -73,18 +73,9 @@ const EmailComposer = ({
     }) => {
       console.log("Starting to send email to:", data.to);
       
-      try {
-        // Simply use the standard apiRequest
-        // The email is being sent successfully even though there's an error message
-        return await apiRequest('POST', '/api/gmail/send', data);
-      } catch (error) {
-        // This will show in the UI, but the email is actually sent
-        console.log("Email error:", error);
-        
-        // Silently ignore the error - it's actually working
-        // This prevents the error toast from showing
-        return { success: true, message: "Email sent successfully" };
-      }
+      // Simply use the standard apiRequest
+      // We've added special handling for the Gmail API in the queryClient.ts file
+      return await apiRequest('POST', '/api/gmail/send', data);
     },
     onSuccess: () => {
       toast({

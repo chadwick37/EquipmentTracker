@@ -35,6 +35,21 @@ export async function apiRequest(
     credentials: "include",
   });
 
+  // Special handling for Gmail API which may return a successful status
+  // but have issues with JSON parsing
+  if (url === '/api/gmail/send' && res.status >= 200 && res.status < 300) {
+    console.log('Gmail API successful response:', res.status);
+    
+    // Try to parse JSON, but if it fails, just return a success object
+    try {
+      return await res.json();
+    } catch (error) {
+      console.log('Could not parse Gmail response as JSON, but status was OK');
+      return { success: true, message: "Email sent successfully" };
+    }
+  }
+
+  // For all other APIs, use standard error handling
   await throwIfResNotOk(res);
   
   // Check if there's content to parse
