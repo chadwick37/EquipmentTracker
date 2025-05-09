@@ -668,6 +668,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(204).end();
   });
   
+  // Company settings routes
+  app.get("/api/company", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      const settings = await storage.getCompanySettings();
+      res.json(settings || {});
+    } catch (error) {
+      console.error("Error fetching company settings:", error);
+      res.status(500).json({ error: "Failed to fetch company settings" });
+    }
+  });
+
+  app.put("/api/company", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      // Only managers can update company settings
+      if (req.user?.role !== "manager") {
+        return res.status(403).json({ error: "Only managers can update company settings" });
+      }
+      
+      const settings = await storage.updateCompanySettings(req.body);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating company settings:", error);
+      res.status(500).json({ error: "Failed to update company settings" });
+    }
+  });
+  
   // Deal routes
   app.get("/api/deals", async (req, res) => {
     const assignedTo = req.query.assignedTo ? parseInt(req.query.assignedTo as string) : undefined;
