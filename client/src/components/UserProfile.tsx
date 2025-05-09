@@ -60,13 +60,8 @@ export default function UserProfile({ userId }: UserProfileProps) {
   const updateProfile = useMutation({
     mutationFn: async (data: typeof profile) => {
       setIsUpdating(true);
-      const response = await apiRequest("PATCH", `/api/users/${userId}`, data);
-      // Check if response is OK before returning parsed JSON
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to update profile");
-      }
-      return await response.json();
+      // apiRequest already handles error checking and JSON parsing
+      return await apiRequest("PATCH", `/api/users/${userId}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}`] });

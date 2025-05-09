@@ -1367,12 +1367,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.put("/api/company", isAuthenticated, isManager, async (req, res) => {
     try {
+      if (!req.body) {
+        return res.status(400).json({ message: "Missing company settings data" });
+      }
+      
       const settings = req.body;
       const updatedSettings = await storage.updateCompanySettings(settings);
+      
+      if (!updatedSettings) {
+        return res.status(500).json({ message: "Failed to update company settings" });
+      }
+      
       res.json(updatedSettings);
     } catch (error) {
       console.error("Error updating company settings:", error);
-      res.status(500).json({ message: "Failed to update company settings" });
+      res.status(500).json({ 
+        message: error instanceof Error 
+          ? error.message
+          : "Failed to update company settings" 
+      });
     }
   });
 

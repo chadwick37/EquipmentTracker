@@ -73,13 +73,8 @@ export default function CompanySettingsForm() {
   // Save company settings mutation
   const saveCompanySettings = useMutation({
     mutationFn: async (data: CompanyFormValues) => {
-      const response = await apiRequest("PUT", "/api/company", data);
-      // Check if response is OK before returning parsed JSON
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to save company settings");
-      }
-      return await response.json();
+      // apiRequest already handles error checking and JSON parsing
+      return await apiRequest("PUT", "/api/company", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/company"] });
