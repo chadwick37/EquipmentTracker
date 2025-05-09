@@ -11,7 +11,8 @@ import {
   User, InsertUser,
   Invitation, InsertInvitation,
   GmailCredentials, InsertGmailCredentials,
-  EmailMessage, InsertEmailMessage
+  EmailMessage, InsertEmailMessage,
+  CompanySettings, InsertCompanySettings
 } from "@shared/schema";
 
 export interface IStorage {
@@ -115,6 +116,10 @@ export interface IStorage {
   
   // Additional Person methods for email integration
   getPersonByEmail(email: string): Promise<Person | undefined>;
+  
+  // Company Settings methods
+  getCompanySettings(): Promise<CompanySettings | undefined>;
+  updateCompanySettings(settings: Partial<InsertCompanySettings>): Promise<CompanySettings | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -778,6 +783,45 @@ export class DatabaseStorage implements IStorage {
       .from(schema.people)
       .where(eq(schema.people.email, email));
     return person;
+  }
+  
+  // Company settings methods
+  async getCompanySettings(): Promise<CompanySettings | undefined> {
+    const [settings] = await db
+      .select()
+      .from(schema.companySettings);
+    return settings;
+  }
+  
+  async updateCompanySettings(settings: Partial<InsertCompanySettings>): Promise<CompanySettings | undefined> {
+    // Check if any settings exist
+    const existingSettings = await this.getCompanySettings();
+    
+    if (existingSettings) {
+      // Update existing settings
+      const [updated] = await db
+        .update(schema.companySettings)
+        .set({
+          ...settings,
+          updatedAt: new Date()
+        })
+        .where(eq(schema.companySettings.id, existingSettings.id))
+        .returning();
+      return updated;
+    } else {
+      // Create new settings if name is provided
+      if (!settings.name) {
+        settings.name = "BRIM Equipment Dealership"; // Default value
+      }
+      
+      const [created] = await db
+        .insert(schema.companySettings)
+        .values({
+          ...settings as InsertCompanySettings
+        })
+        .returning();
+      return created;
+    }
   }
 }
 

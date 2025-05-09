@@ -1344,6 +1344,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Gmail integration routes
   app.use("/api/gmail", gmailRouter);
+  
+  // Company Settings routes
+  app.get("/api/company", isAuthenticated, async (req, res) => {
+    try {
+      const settings = await storage.getCompanySettings();
+      // Return empty object if no settings exist yet
+      res.json(settings || {});
+    } catch (error) {
+      console.error("Error fetching company settings:", error);
+      res.status(500).json({ message: "Failed to fetch company settings" });
+    }
+  });
+  
+  app.put("/api/company", isAuthenticated, isManager, async (req, res) => {
+    try {
+      const settings = req.body;
+      const updatedSettings = await storage.updateCompanySettings(settings);
+      res.json(updatedSettings);
+    } catch (error) {
+      console.error("Error updating company settings:", error);
+      res.status(500).json({ message: "Failed to update company settings" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

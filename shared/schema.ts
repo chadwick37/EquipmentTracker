@@ -35,6 +35,9 @@ export const users = pgTable("users", {
   lastName: text("last_name").notNull(),
   role: userRoleEnum("role").notNull().default("salesperson"),
   phone: text("phone"),
+  website: text("website"),
+  storeAddress: text("store_address"),
+  jobTitle: text("job_title"),
   avatarUrl: text("avatar_url"),
   active: boolean("active").notNull().default(true),
   lastLogin: timestamp("last_login"),
@@ -304,3 +307,28 @@ export type PersonWithDeals = z.infer<typeof personWithDealsSchema>;
 export type DealWithTasks = z.infer<typeof dealWithTasksSchema>;
 export type DealWithPeople = z.infer<typeof dealWithPeopleSchema>;
 export type DealWithActivities = z.infer<typeof dealWithActivitiesSchema>;
+
+// Company Settings table
+export const companySettings = pgTable("company_settings", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  industry: text("industry"),
+  address: text("address"),
+  phone: text("phone"),
+  website: text("website"),
+  logoUrl: text("logo_url"),
+  facebookUrl: text("facebook_url"),
+  instagramUrl: text("instagram_url"),
+  linkedinUrl: text("linkedin_url"),
+  supportEmail: text("support_email"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const companySettingsSchema = createInsertSchema(companySettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertCompanySettings = z.infer<typeof companySettingsSchema>;
+export type CompanySettings = typeof companySettings.$inferSelect;
