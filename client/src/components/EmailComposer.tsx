@@ -70,7 +70,19 @@ const EmailComposer = ({
       includeSignature?: boolean;
     }) => {
       const res = await apiRequest('POST', '/api/gmail/send', data);
-      return await res.json();
+      
+      // Handle the response properly
+      try {
+        // Try to parse as JSON
+        return await res.json();
+      } catch (error) {
+        // If it's not JSON, return a success object
+        if (res.ok) {
+          return { success: true };
+        }
+        // If there was an error, throw it
+        throw new Error(`Failed to send email: ${res.statusText}`);
+      }
     },
     onSuccess: () => {
       toast({

@@ -395,13 +395,15 @@ gmailRouter.post("/send", async (req, res) => {
       processed: true,
     });
 
-    res.json({
+    // Send response as text instead of JSON to avoid response.json is not a function error
+    res.set('Content-Type', 'application/json');
+    res.send(JSON.stringify({
       success: true,
       emailMessage,
       activity,
-    });
+    }));
   } catch (error) {
     console.error("Error sending Gmail email:", error);
-    res.status(500).json({ message: "Failed to send email" });
+    res.status(500).send(JSON.stringify({ message: "Failed to send email" }));
   }
 });
