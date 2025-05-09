@@ -272,120 +272,66 @@ export default function DealDetail() {
           </CardContent>
         </Card>
         
-        {/* Associated People Section */}
-        {isEditing && (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div>
-                <CardTitle className="text-xl font-semibold text-[#1E293B]">Associated People</CardTitle>
-                <p className="text-gray-500 text-sm mt-1">
-                  People involved in this deal
-                </p>
-              </div>
-              {deal && (
-                <PersonSearchDialog
-                  onSelect={async (selectedIds) => {
-                    try {
-                      console.log("Selected People IDs:", selectedIds);
-                      // Get current associations 
-                      const response = await apiRequest("GET", `/api/deals/${id}/people`);
-                      const currentDealPeople = response as unknown as any[];
-                      const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
-                      
-                      // Add new associations
-                      const peopleToAdd = selectedIds.filter((personId: number) => 
-                        !currentPeopleIds.includes(personId)
-                      );
-                      
-                      for (const personId of peopleToAdd) {
-                        console.log(`Adding person ${personId} to deal ${id}`);
-                        await apiRequest("POST", `/api/deals/${id}/people`, { 
-                          personId, 
-                          isPrimary: currentDealPeople.length === 0 // First person is primary
-                        });
-                      }
-                      
-                      // Remove old associations
-                      const peopleToRemove = currentPeopleIds.filter((personId: number) => 
-                        !selectedIds.includes(personId)
-                      );
-                      
-                      for (const personId of peopleToRemove) {
-                        console.log(`Removing person ${personId} from deal ${id}`);
-                        await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
-                      }
-                      
-                      // Invalidate and refresh the deal people cache
-                      queryClient.invalidateQueries({ queryKey: [`/api/deals/${id}/people-with-details`] });
-                      
-                      toast({
-                        title: "Success",
-                        description: "Associated people have been updated.",
-                      });
-                    } catch (error) {
-                      console.error("Error updating associated people:", error);
-                      toast({
-                        title: "Error",
-                        description: "Failed to update associated people. Please try again.",
-                        variant: "destructive",
-                      });
-                    }
-                  }} 
-                  selectedPeople={dealPeople.map((dp: any) => dp.personId)}
-                  trigger={
-                    <Button variant="outline" size="sm">
-                      Manage People
-                    </Button>
+        {/* People Management */}
+        {isEditing && deal && (
+          <div className="flex justify-end mb-4">
+            <PersonSearchDialog
+              onSelect={async (selectedIds) => {
+                try {
+                  console.log("Selected People IDs:", selectedIds);
+                  // Get current associations 
+                  const response = await apiRequest("GET", `/api/deals/${id}/people`);
+                  const currentDealPeople = response as unknown as any[];
+                  const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
+                  
+                  // Add new associations
+                  const peopleToAdd = selectedIds.filter((personId: number) => 
+                    !currentPeopleIds.includes(personId)
+                  );
+                  
+                  for (const personId of peopleToAdd) {
+                    console.log(`Adding person ${personId} to deal ${id}`);
+                    await apiRequest("POST", `/api/deals/${id}/people`, { 
+                      personId, 
+                      isPrimary: currentDealPeople.length === 0 // First person is primary
+                    });
                   }
-                  people={people as any[]}
-                />
-              )}
-            </CardHeader>
-            <CardContent>
-              {isDealPeopleLoading ? (
-                <div className="h-24 flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                </div>
-              ) : dealPeople && dealPeople.length > 0 ? (
-                <div className="space-y-4 divide-y divide-gray-100">
-                  {dealPeople.map((dp: any) => (
-                    <div key={dp.personId} className="pt-4 first:pt-0">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <Link to={`/people/${dp.personId}`} className="text-lg font-medium hover:text-primary hover:underline flex items-center">
-                            {dp.person.contactName}
-                            <User className="ml-2 h-4 w-4" />
-                          </Link>
-                          <div className="flex mt-2 space-x-4">
-                            {dp.person.company && (
-                              <div className="text-gray-500 text-sm">
-                                {dp.person.company}
-                              </div>
-                            )}
-                            {dp.person.email && (
-                              <div className="flex items-center text-gray-500 text-sm">
-                                <Mail className="h-4 w-4 mr-1" />
-                                {dp.person.email}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        {dp.isPrimary && (
-                          <div className="text-xs bg-blue-100 text-blue-800 rounded-full px-2 py-0.5">
-                            Primary
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-6 text-center text-gray-500">
-                  No people associated with this deal yet.
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                  
+                  // Remove old associations
+                  const peopleToRemove = currentPeopleIds.filter((personId: number) => 
+                    !selectedIds.includes(personId)
+                  );
+                  
+                  for (const personId of peopleToRemove) {
+                    console.log(`Removing person ${personId} from deal ${id}`);
+                    await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
+                  }
+                  
+                  // Invalidate and refresh the deal people cache
+                  queryClient.invalidateQueries({ queryKey: [`/api/deals/${id}/people-with-details`] });
+                  
+                  toast({
+                    title: "Success",
+                    description: "Associated people have been updated.",
+                  });
+                } catch (error) {
+                  console.error("Error updating associated people:", error);
+                  toast({
+                    title: "Error",
+                    description: "Failed to update associated people. Please try again.",
+                    variant: "destructive",
+                  });
+                }
+              }} 
+              selectedPeople={dealPeople.map((dp: any) => dp.personId)}
+              trigger={
+                <Button variant="outline" size="sm">
+                  Manage Associated People
+                </Button>
+              }
+              people={people as any[]}
+            />
+          </div>
         )}
         
         {/* Activities Section */}

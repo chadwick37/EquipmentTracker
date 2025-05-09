@@ -119,7 +119,7 @@ export default function PersonCard({
               console.log("Using wouter navigation for person:", person.id);
               
               // Use wouter's programmatic navigation
-              setLocation(`/people/${person.id}/edit`);
+              setLocation(`/people/${person.id}`);
             }}
           >
             <Pencil className="h-4 w-4" />
@@ -162,7 +162,14 @@ export default function PersonCard({
           {fullAddress && (
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-muted-foreground" />
-              <span>{fullAddress}</span>
+              <a 
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                {fullAddress}
+              </a>
             </div>
           )}
         </div>
