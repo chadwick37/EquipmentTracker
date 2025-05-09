@@ -323,7 +323,7 @@ gmailRouter.post("/send", async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    const { to, subject, body, personId, dealId } = req.body;
+    const { to, subject, body, personId, dealId, includeSignature } = req.body;
     const userId = req.user!.id;
 
     // Validate required fields
@@ -348,13 +348,16 @@ gmailRouter.post("/send", async (req, res) => {
       const person = await storage.getPerson(personId);
       toName = person?.contactName;
     }
-
+    
+    // The email body already has the signature included from the client-side
+    // if includeSignature is true, so we can send it as is
+    
     // Send email
     const gmailMessageId = await gmailService.sendGmailEmail(
       credentials,
       to,
       subject,
-      body,
+      body, // This already includes the signature from the client
       toName
     );
 

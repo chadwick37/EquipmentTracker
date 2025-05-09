@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { 
   Dialog, 
   DialogContent, 
@@ -16,7 +17,7 @@ import {
 import { Loader2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import EmailSignature from "@/components/EmailSignature";
+import EmailSignature, { getEmailSignatureHtml } from "@/components/EmailSignature";
 
 interface EmailComposerProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ const EmailComposer = ({
   const [to, setTo] = useState(defaultTo);
   const [subject, setSubject] = useState(defaultSubject);
   const [body, setBody] = useState('');
+  const [includeSignature, setIncludeSignature] = useState(true);
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
   // Apply LTR direction and cleanup on unmount
@@ -59,7 +61,14 @@ const EmailComposer = ({
 
   // Mutation for sending email
   const sendEmailMutation = useMutation({
-    mutationFn: async (data: { to: string; subject: string; body: string; dealId?: number; personId?: number }) => {
+    mutationFn: async (data: { 
+      to: string; 
+      subject: string; 
+      body: string; 
+      dealId?: number; 
+      personId?: number;
+      includeSignature?: boolean;
+    }) => {
       const res = await apiRequest('POST', '/api/gmail/send', data);
       return await res.json();
     },
@@ -94,7 +103,14 @@ const EmailComposer = ({
     }
   };
 
-  const handleSendEmail = () => {
+  // Get user and company data for the signature
+  const { user: authUser } = useAuth();
+  const { data: companyData } = useQuery({
+    queryKey: ['/api/company'],
+    enabled: includeSignature,
+  });
+
+  const handleSendEmail = async () => {
     if (!to) {
       toast({
         title: "Missing recipient",
@@ -122,13 +138,32 @@ const EmailComposer = ({
       return;
     }
 
-    sendEmailMutation.mutate({
-      to,
-      subject,
-      body,
-      dealId,
-      personId
-    });
+    try {
+      // Prepare email body with or without signature
+      let emailBody = body;
+      
+      // Add signature if enabled
+      if (includeSignature && authUser) {
+        // Get HTML signature and append it to the email body
+        const signatureHtml = await getEmailSignatureHtml(authUser, companyData || null);
+        emailBody = `${body}\n${signatureHtml}`;
+      }
+
+      sendEmailMutation.mutate({
+        to,
+        subject,
+        body: emailBody,
+        dealId,
+        personId,
+        includeSignature
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to prepare email with signature",
+        variant: "destructive",
+      });
+    }
   };
 
   // Simple text formatting functions for plain textarea
@@ -302,6 +337,21 @@ const EmailComposer = ({
                 resize: 'vertical'
               }}
             />
+            
+            {/* Email Signature Toggle */}
+            <div className="flex items-center justify-end space-x-2 pt-2">
+              <Label htmlFor="include-signature" className="text-sm text-gray-500">
+                Include signature
+              </Label>
+              <Switch
+                id="include-signature"
+                checked={includeSignature}
+                onCheckedChange={setIncludeSignature}
+              />
+            </div>
+            
+            {/* Email Signature Preview */}
+            {includeSignature && <EmailSignature />}
           </div>
         </div>
         
