@@ -2,6 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 import { Facebook, Instagram, Linkedin } from "lucide-react";
+import { CompanySettings } from "@shared/schema";
+
+// Define a custom User type with all the fields we need
+type UserProfile = {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  jobTitle?: string;
+  phone?: string;
+  website?: string;
+  storeAddress?: string;
+};
 
 interface EmailSignatureProps {
   includeSignature?: boolean;
@@ -9,19 +23,21 @@ interface EmailSignatureProps {
 }
 
 const EmailSignature = ({ includeSignature = true, userId }: EmailSignatureProps) => {
-  const { user: currentUser } = useAuth();
+  const { user: authUser } = useAuth();
+  // Cast the auth user to our UserProfile type
+  const currentUser = authUser as UserProfile;
   
   // Use either the provided userId or the current user's id
   const userIdToUse = userId || currentUser?.id;
   
   // Query user data if userId is provided and different from current user
-  const { data: userData, isLoading: isUserLoading } = useQuery({
+  const { data: userData, isLoading: isUserLoading } = useQuery<UserProfile>({
     queryKey: [userId && userId !== currentUser?.id ? `/api/users/${userId}` : null],
     enabled: !!userId && userId !== currentUser?.id,
   });
   
   // Use company settings for logo and social media links
-  const { data: companyData, isLoading: isCompanyLoading } = useQuery({
+  const { data: companyData, isLoading: isCompanyLoading } = useQuery<CompanySettings>({
     queryKey: ['/api/company'],
     enabled: includeSignature,
   });
@@ -33,8 +49,8 @@ const EmailSignature = ({ includeSignature = true, userId }: EmailSignatureProps
     return <div className="text-xs text-gray-400">Loading signature...</div>;
   }
   
-  // Determine which user data to use
-  const user = userId && userId !== currentUser?.id ? userData : currentUser;
+  // Determine which user data to use and ensure it's typed correctly
+  const user: UserProfile = userId && userId !== currentUser?.id ? userData as UserProfile : currentUser;
   
   if (!user) return null;
   
@@ -181,7 +197,7 @@ const EmailSignature = ({ includeSignature = true, userId }: EmailSignatureProps
 };
 
 // Function to convert the EmailSignature component to an HTML string
-export const getEmailSignatureHtml = async (user: any, companyData: any): Promise<string> => {
+export const getEmailSignatureHtml = async (user: UserProfile, companyData: CompanySettings | null): Promise<string> => {
   if (!user) return '';
   
   const userName = `${user.firstName} ${user.lastName}`;
