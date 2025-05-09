@@ -63,8 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
       try {
-        const res = await apiRequest("GET", "/api/auth/user");
-        return await res.json();
+        // apiRequest now returns the JSON directly
+        return await apiRequest("GET", "/api/auth/user");
       } catch (err) {
         // If we get a 401, just return not authenticated
         if (err instanceof Error && err.message.includes("401")) {
@@ -87,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle login
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
-      const res = await apiRequest("POST", "/api/auth/login", credentials);
-      return await res.json();
+      // apiRequest now returns the JSON directly
+      return await apiRequest("POST", "/api/auth/login", credentials);
     },
     onSuccess: (data) => {
       console.log("Login successful:", data);
@@ -121,8 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle register
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterData) => {
-      const res = await apiRequest("POST", "/api/auth/register", data);
-      return await res.json();
+      // apiRequest now returns the JSON directly
+      return await apiRequest("POST", "/api/auth/register", data);
     },
     onSuccess: (data) => {
       console.log("Registration successful:", data);
@@ -212,8 +212,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle password change
   const changePasswordMutation = useMutation({
     mutationFn: async (data: ChangePasswordData) => {
-      const res = await apiRequest("POST", "/api/auth/change-password", data);
-      return await res.json();
+      // apiRequest now returns the JSON directly
+      return await apiRequest("POST", "/api/auth/change-password", data);
     },
     onSuccess: () => {
       toast({
@@ -233,8 +233,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle invitation validation
   const validateInvitationMutation = useMutation({
     mutationFn: async (token: string) => {
-      const res = await apiRequest("GET", `/api/invitations/validate/${token}`);
-      return await res.json();
+      // apiRequest now returns the JSON directly
+      return await apiRequest("GET", `/api/invitations/validate/${token}`);
     },
     onError: (error: Error) => {
       toast({
