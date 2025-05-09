@@ -145,7 +145,11 @@ const EmailComposer = ({
       // Add signature if enabled
       if (includeSignature && authUser) {
         // Get HTML signature and append it to the email body
-        const signatureHtml = await getEmailSignatureHtml(authUser, companyData || null);
+        // Cast company data to the correct type
+        const signatureHtml = await getEmailSignatureHtml(
+          authUser as any, 
+          companyData ? companyData as any : null
+        );
         emailBody = `${body}\n${signatureHtml}`;
       }
 

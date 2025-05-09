@@ -5,6 +5,9 @@ import { Facebook, Instagram, Linkedin } from "lucide-react";
 import { CompanySettings } from "@shared/schema";
 
 // Define a custom User type with all the fields we need
+// We'll extend the User type from schema but make fields optional where needed
+import { User } from "@shared/schema";
+
 type UserProfile = {
   id: number;
   email: string;
@@ -12,9 +15,9 @@ type UserProfile = {
   lastName: string;
   role: string;
   jobTitle?: string;
-  phone?: string;
-  website?: string;
-  storeAddress?: string;
+  phone?: string | null;
+  website?: string | null;
+  storeAddress?: string | null;
 };
 
 interface EmailSignatureProps {
