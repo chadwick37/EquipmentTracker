@@ -29,6 +29,7 @@ const formSchema = z.object({
   dealId: z.number().optional(), // Make dealId optional
   personId: z.number().optional(),
   createdBy: z.number(),
+  emailSubject: z.string().optional(),
   notifyOwner: z.boolean().default(false),
   notifyOthers: z.boolean().default(false),
   notifyUsers: z.string().optional(),
@@ -78,6 +79,7 @@ export default function ActivityForm({
       dealId: dealId,
       personId: personId || defaultValues?.personId,
       createdBy: salespersonId,
+      emailSubject: defaultValues?.emailSubject || "",
       notifyOwner: defaultValues?.notifyOwner || false,
       notifyOthers: defaultValues?.notifyOthers || false,
       notifyUsers: defaultValues?.notifyUsers || "",
@@ -216,29 +218,51 @@ export default function ActivityForm({
         />
 
         {isEmail && (
-          <FormField
-            control={form.control}
-            name="notifyOwner"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <FormLabel className="text-base">Send Email Notification</FormLabel>
+          <>
+            <FormField
+              control={form.control}
+              name="emailSubject"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email Subject</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Enter email subject"
+                      {...field}
+                    />
+                  </FormControl>
                   <FormDescription>
-                    Send this email to the contact if they have an email address
+                    Custom subject line for the email
                   </FormDescription>
-                </div>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setShowNotifyOptions(checked);
-                    }}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="notifyOwner"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">Send Email Notification</FormLabel>
+                    <FormDescription>
+                      Send this email to the contact if they have an email address
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        setShowNotifyOptions(checked);
+                      }}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </>
         )}
         
         {/* Notify Others (for all activity types) */}

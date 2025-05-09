@@ -1131,7 +1131,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // Only send if the person has an email
           if (person && person.email) {
-            const subject = `${creator ? creator.firstName + ' ' + creator.lastName + ' - ' : ''}${data.type} from BRIM CRM`;
+            // Use custom subject if provided, otherwise generate default subject
+            const subject = data.emailSubject 
+              ? data.emailSubject 
+              : `${creator ? creator.firstName + ' ' + creator.lastName + ' - ' : ''}${data.type} from BRIM CRM`;
+            
             const emailSent = await sendNotification(
               person.email, 
               creator, 
