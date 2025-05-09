@@ -76,7 +76,7 @@ export default function AddActivityDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden">
         <DialogHeader>
           <DialogTitle>Add New Activity</DialogTitle>
           <DialogDescription>

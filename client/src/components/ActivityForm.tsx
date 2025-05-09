@@ -138,7 +138,7 @@ export default function ActivityForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6 max-h-[70vh] overflow-auto pr-2">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
             control={form.control}
@@ -328,7 +328,7 @@ export default function ActivityForm({
                 className="mb-4"
               />
               
-              <div className="border rounded-md p-3 space-y-2 max-h-60 overflow-y-auto">
+              <div className="border rounded-md p-3 space-y-2 max-h-48 overflow-y-auto">
                 {filteredUsers.length === 0 && (
                   <div className="py-6 text-center text-muted-foreground">
                     No users found
