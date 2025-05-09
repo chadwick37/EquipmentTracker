@@ -1177,7 +1177,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   : `contact ${personInfo.contactName}`;
               }
               
-              const subject = `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${contextDesc || 'your CRM'}`;
+              // Use custom subject when provided or generate default subject
+              const subject = data.emailSubject
+                ? data.emailSubject
+                : `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${contextDesc || 'your CRM'}`;
               
               // Create a more detailed message for the notification
               let message = `
