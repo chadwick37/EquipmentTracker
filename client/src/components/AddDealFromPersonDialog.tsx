@@ -98,11 +98,17 @@ export default function AddDealFromPersonDialog({ person }: AddDealFromPersonDia
       
       // Create the deal
       const response = await apiRequest("POST", "/api/deals", formattedData);
+      // The response is the actual deal object
       const newDeal = response as any;
       
-      console.log("Created new deal with ID:", newDeal.id);
+      console.log("Created new deal:", newDeal);
+      
+      if (!newDeal || !newDeal.id) {
+        throw new Error("Failed to create deal. Server didn't return a valid deal ID.");
+      }
       
       // Associate the person with the deal
+      console.log(`Associating person ${person.id} with deal ${newDeal.id}`);
       await apiRequest("POST", `/api/deals/${newDeal.id}/people`, {
         personId: person.id,
         isPrimary: true

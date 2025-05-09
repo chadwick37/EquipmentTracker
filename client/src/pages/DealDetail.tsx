@@ -115,8 +115,7 @@ export default function DealDetail() {
         delete dealData.people; // Remove the people array so it doesn't confuse the server
         
         // Create the new deal without people data
-        const response = await apiRequest("POST", "/api/deals", dealData);
-        const newDeal = response as any;
+        const newDeal = await apiRequest("POST", "/api/deals", dealData);
         console.log("Created new deal with ID:", newDeal.id);
         
         // Access the people array from the DOM - get it directly from the people search component

@@ -22,7 +22,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
-): Promise<Response> {
+): Promise<any> {
   // Normalize the URL to ensure we're always accessing the current server
   const apiUrl = getApiUrl(url);
   
@@ -36,7 +36,19 @@ export async function apiRequest(
   });
 
   await throwIfResNotOk(res);
-  return res;
+  
+  // Check if there's content to parse
+  if (res.status === 204) { // No Content
+    return null;
+  }
+  
+  // Parse JSON response
+  try {
+    return await res.json();
+  } catch (error) {
+    console.error("Error parsing JSON response:", error);
+    return res;
+  }
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
