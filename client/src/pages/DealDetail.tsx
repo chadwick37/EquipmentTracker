@@ -272,68 +272,6 @@ export default function DealDetail() {
           </CardContent>
         </Card>
         
-        {/* People Management */}
-        {isEditing && deal && (
-          <div className="flex justify-end mb-4">
-            <PersonSearchDialog
-              onSelect={async (selectedIds) => {
-                try {
-                  console.log("Selected People IDs:", selectedIds);
-                  // Get current associations 
-                  const response = await apiRequest("GET", `/api/deals/${id}/people`);
-                  const currentDealPeople = response as unknown as any[];
-                  const currentPeopleIds = currentDealPeople.map((dp: any) => dp.personId);
-                  
-                  // Add new associations
-                  const peopleToAdd = selectedIds.filter((personId: number) => 
-                    !currentPeopleIds.includes(personId)
-                  );
-                  
-                  for (const personId of peopleToAdd) {
-                    console.log(`Adding person ${personId} to deal ${id}`);
-                    await apiRequest("POST", `/api/deals/${id}/people`, { 
-                      personId, 
-                      isPrimary: currentDealPeople.length === 0 // First person is primary
-                    });
-                  }
-                  
-                  // Remove old associations
-                  const peopleToRemove = currentPeopleIds.filter((personId: number) => 
-                    !selectedIds.includes(personId)
-                  );
-                  
-                  for (const personId of peopleToRemove) {
-                    console.log(`Removing person ${personId} from deal ${id}`);
-                    await apiRequest("DELETE", `/api/deals/${id}/people/${personId}`);
-                  }
-                  
-                  // Invalidate and refresh the deal people cache
-                  queryClient.invalidateQueries({ queryKey: [`/api/deals/${id}/people-with-details`] });
-                  
-                  toast({
-                    title: "Success",
-                    description: "Associated people have been updated.",
-                  });
-                } catch (error) {
-                  console.error("Error updating associated people:", error);
-                  toast({
-                    title: "Error",
-                    description: "Failed to update associated people. Please try again.",
-                    variant: "destructive",
-                  });
-                }
-              }} 
-              selectedPeople={dealPeople.map((dp: any) => dp.personId)}
-              trigger={
-                <Button variant="outline" size="sm">
-                  Manage Associated People
-                </Button>
-              }
-              people={people as any[]}
-            />
-          </div>
-        )}
-        
         {/* Activities Section */}
         {isEditing && (
           <Card>
