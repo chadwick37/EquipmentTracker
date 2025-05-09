@@ -69,19 +69,34 @@ const EmailComposer = ({
       personId?: number;
       includeSignature?: boolean;
     }) => {
-      const res = await apiRequest('POST', '/api/gmail/send', data);
-      
-      // Handle the response properly
       try {
-        // Try to parse as JSON
-        return await res.json();
-      } catch (error) {
-        // If it's not JSON, return a success object
-        if (res.ok) {
-          return { success: true };
+        // Convert plain text line breaks to HTML line breaks for the server
+        // This ensures proper formatting in email displays
+        let formattedBody = data.body;
+        
+        // Replace line breaks with <br> tags but only if not already HTML
+        if (!formattedBody.includes('<div') && !formattedBody.includes('<p>')) {
+          formattedBody = formattedBody.replace(/\n/g, '<br>');
         }
-        // If there was an error, throw it
-        throw new Error(`Failed to send email: ${res.statusText}`);
+        
+        const res = await apiRequest('POST', '/api/gmail/send', {
+          ...data,
+          body: formattedBody
+        });
+        
+        // Try to parse as JSON
+        const text = await res.text();
+        try {
+          return JSON.parse(text);
+        } catch (parseError) {
+          // If it's not JSON but the request was successful
+          if (res.ok) {
+            return { success: true };
+          }
+          throw new Error("Invalid response format");
+        }
+      } catch (error: any) {
+        throw new Error(error.message || "Failed to send email");
       }
     },
     onSuccess: () => {

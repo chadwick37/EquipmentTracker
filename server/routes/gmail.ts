@@ -364,9 +364,17 @@ gmailRouter.post("/send", async (req, res) => {
     // Create activity record if we have either a deal or a person
     let activity;
     if (dealId || personId) {
+      // Strip out the signature if it's included for activity log
+      // Look for a signature marker in the body (the margin-top div that starts the signature)
+      let cleanBody = body;
+      const signatureIndex = body.indexOf('<div style="margin-top:20px;padding-top:20px;border-top:');
+      if (signatureIndex > 0) {
+        cleanBody = body.substring(0, signatureIndex);
+      }
+      
       activity = await storage.createActivity({
         type: "Email",
-        description: `Subject: ${subject}\n\n${body}`,
+        description: `Subject: ${subject}\n\n${cleanBody}`,
         dealId: dealId || null, // Make dealId optional
         personId: personId || null,
         createdBy: userId,
