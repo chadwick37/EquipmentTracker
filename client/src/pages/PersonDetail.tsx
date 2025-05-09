@@ -13,6 +13,7 @@ import { Link } from "wouter";
 import EmailList from "@/components/EmailList";
 import ActivityList from "@/components/ActivityList";
 import AddPersonActivityDialog from "@/components/AddPersonActivityDialog";
+import AddDealFromPersonDialog from "@/components/AddDealFromPersonDialog";
 
 export default function PersonDetail() {
   const [, setLocation] = useLocation();
@@ -155,14 +156,18 @@ export default function PersonDetail() {
         {/* Associated Deals Section - Only show if editing */}
         {isEditing && (
           <Card>
-            <CardContent className="pt-6">
-              <div className="mb-4">
-                <h2 className="text-xl font-semibold text-[#1E293B]">Associated Deals</h2>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <div>
+                <CardTitle className="text-xl font-semibold text-[#1E293B]">Associated Deals</CardTitle>
                 <p className="text-gray-500 text-sm mt-1">
                   Deals this person is involved with
                 </p>
               </div>
-              
+              {person && (
+                <AddDealFromPersonDialog person={person} />
+              )}
+            </CardHeader>
+            <CardContent>
               {isDealsLoading ? (
                 <div className="h-24 flex items-center justify-center">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
