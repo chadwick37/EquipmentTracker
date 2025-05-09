@@ -69,47 +69,79 @@ const EmailComposer = ({
       personId?: number;
       includeSignature?: boolean;
     }) => {
+      console.log("Starting to send email to:", data.to);
+      
       try {
-        // Keep the email body as plain text
+        // Keep the email body as plain text (now with HTML for line breaks)
         // The server will handle proper HTML formatting
+        console.log("Making API request to send email");
         
         const res = await apiRequest('POST', '/api/gmail/send', data);
         
         // For debugging
-        console.log("Email sent, response status:", res.status);
+        console.log("Email response received, status:", res.status, "ok:", res.ok);
         
-        // Don't try to parse response as JSON - just check if it was successful
+        // If successful, return early
         if (res.ok) {
-          return { success: true };
+          try {
+            // Try to parse the JSON response
+            const jsonData = await res.json();
+            console.log("Success response data:", jsonData);
+            return jsonData;
+          } catch (e) {
+            // If can't parse JSON but response was OK, still return success
+            console.log("Response was OK but not JSON parseable");
+            return { success: true };
+          }
         }
         
-        // If there was an error response, get the message
+        // Handle error response
+        console.log("Email send failed with status:", res.status);
+        
+        // Get detailed error message
         let errorMessage = "Failed to send email";
+        let responseText = "";
+        
         try {
-          // First try to read the response text
-          const text = await res.text();
-          console.log("Error response:", text);
+          // Get the response text
+          responseText = await res.text();
+          console.log("Error response text:", responseText);
           
-          // Try to parse it as JSON
-          try {
-            const data = JSON.parse(text);
-            if (data && data.message) {
-              errorMessage = data.message;
+          // Try to parse as JSON
+          if (responseText && responseText.trim().startsWith('{')) {
+            try {
+              const errorData = JSON.parse(responseText);
+              console.log("Parsed error data:", errorData);
+              
+              if (errorData && errorData.message) {
+                errorMessage = errorData.message;
+              }
+            } catch (jsonError) {
+              console.error("Failed to parse error JSON:", jsonError);
+              // If not parseable as JSON, use the raw text
+              if (responseText && responseText.length > 0) {
+                errorMessage = responseText;
+              }
             }
-          } catch (e) {
-            // If it's not valid JSON, use the text directly
-            if (text && text.length > 0) {
-              errorMessage = text;
-            }
+          } else if (responseText) {
+            // Use plain text response as error message
+            errorMessage = responseText;
           }
         } catch (textError) {
-          console.error("Error reading response text:", textError);
+          console.error("Error getting response text:", textError);
         }
         
+        // Throw with the error message
+        console.error("Final error message:", errorMessage);
         throw new Error(errorMessage);
       } catch (error: any) {
+        // Log the full error
         console.error("Email send error:", error);
-        throw new Error(error.message || "Failed to send email");
+        
+        // Throw a clean error message
+        const message = error.message || "Failed to send email";
+        console.error("Throwing error with message:", message);
+        throw new Error(message);
       }
     },
     onSuccess: () => {

@@ -319,12 +319,18 @@ gmailRouter.get("/emails", async (req, res) => {
  */
 gmailRouter.post("/send", async (req, res) => {
   try {
+    console.log("Gmail send API called");
+    
     if (!req.isAuthenticated()) {
+      console.log("Unauthorized access attempt");
       return res.status(401).json({ message: "Unauthorized" });
     }
 
     const { to, subject, body, personId, dealId, includeSignature } = req.body;
     const userId = req.user!.id;
+    
+    console.log(`User ${userId} sending email to ${to}, subject: "${subject.substring(0, 30)}...", body length: ${body?.length || 0}`);
+    console.log("Email parameters:", { personId, dealId, includeSignature });
 
     // Validate required fields
     if (!to || !subject || !body) {
@@ -438,11 +444,16 @@ gmailRouter.post("/send", async (req, res) => {
       processed: true,
     });
 
+    console.log("Email sent successfully, sending response");
+    
     // Create a meaningful success response
+    // Don't include large objects in the response as they may cause JSON serialization issues
     res.status(200).json({
       success: true,
       emailId: gmailMessageId,
-      message: "Email sent successfully"
+      message: "Email sent successfully",
+      activityId: activity?.id || null,
+      emailMessageId: emailMessage?.id || null
     });
   } catch (error: any) {
     console.error("Error sending Gmail email:", error);
