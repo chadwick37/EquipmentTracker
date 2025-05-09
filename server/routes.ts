@@ -185,15 +185,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           firstName: req.body.firstName,
           lastName: req.body.lastName,
           email: req.body.email,
+          phone: req.body.phone,
+          website: req.body.website,
+          storeAddress: req.body.storeAddress,
+          jobTitle: req.body.jobTitle,
           avatarUrl: req.body.avatarUrl,
           active: req.body.active,
           role: req.body.role
         };
       } else {
-        // Salespeople can only update their name and avatar URL
+        // Salespeople can update more fields except sensitive ones like email/role
         updateData = {
           firstName: req.body.firstName,
           lastName: req.body.lastName,
+          phone: req.body.phone,
+          website: req.body.website,
+          storeAddress: req.body.storeAddress,
+          jobTitle: req.body.jobTitle,
           avatarUrl: req.body.avatarUrl
         };
       }
