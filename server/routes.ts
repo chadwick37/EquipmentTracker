@@ -9,7 +9,8 @@ import {
   insertLeadSourceSchema,
   insertDealPersonSchema,
   insertActivitySchema,
-  insertUserSchema
+  insertUserSchema,
+  Deal
 } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, comparePasswords, hashPassword } from "./auth";
@@ -1076,6 +1077,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Email notification functions
       const sendNotification = async (recipient: string, fromUser: any, subject: string, content: string) => {
         try {
+          // Check if the user has Gmail integration enabled
+          const currentUser = req.user as Express.User | undefined;
+          if (currentUser) {
+            const gmailCredentials = await storage.getGmailCredentialsByUserId(currentUser.id);
+            
+            if (gmailCredentials && gmailCredentials.enabled) {
+              try {
+                // If Gmail is enabled, use it to send the email
+                const { sendGmailEmail } = await import('./gmail');
+                await sendGmailEmail(
+                  gmailCredentials,
+                  recipient,
+                  subject,
+                  content
+                );
+                return true;
+              } catch (gmailError) {
+                console.error('Error sending email via Gmail:', gmailError);
+                // Fall back to SendGrid if Gmail fails
+              }
+            }
+          }
+          
+          // Otherwise use SendGrid
           const { sendEmail } = await import('./email');
           return await sendEmail({
             to: recipient,
@@ -1090,9 +1115,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Get the user details of who created the activity
+      // We need the complete user details here, not just the ID
+      const currentUser = req.user as Express.User | undefined;
       const creator = data.createdBy 
         ? await storage.getUser(data.createdBy) 
-        : null;
+        : (currentUser ? await storage.getUser(currentUser.id) : null);
       
       let emailSentToSomeone = false;
         
@@ -1256,7 +1283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     // Get deals by stage for pipeline visualization
     const pipelineStages = ['Lead', 'Contacted', 'Demo Scheduled', 'Proposal', 'Negotiation', 'Won', 'Lost'];
-    const dealsByStage = {};
+    const dealsByStage: { [stage: string]: { count: number, deals: Deal[], amount: number} } = {};
     
     for (const stage of pipelineStages) {
       const stageDeals = await storage.getDealsByStage(stage);
