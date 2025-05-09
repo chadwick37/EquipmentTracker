@@ -70,44 +70,40 @@ const EmailComposer = ({
       includeSignature?: boolean;
     }) => {
       try {
-        // Convert plain text line breaks to HTML line breaks for the server
-        // This ensures proper formatting in email displays
-        let formattedBody = data.body;
+        // Keep the email body as plain text
+        // The server will handle proper HTML formatting
         
-        // Replace line breaks with proper HTML paragraph formatting
-        if (!formattedBody.includes('<div') && !formattedBody.includes('<p>')) {
-          // Convert double line breaks to paragraphs and single line breaks to <br>
-          formattedBody = formattedBody
-            .split('\n\n')
-            .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
-            .join('');
-        }
-        
-        const res = await apiRequest('POST', '/api/gmail/send', {
-          ...data,
-          body: formattedBody
-        });
+        const res = await apiRequest('POST', '/api/gmail/send', data);
         
         // For debugging
         console.log("Email sent, response status:", res.status);
         
-        // Don't try to parse response - just check if it was successful
+        // Don't try to parse response as JSON - just check if it was successful
         if (res.ok) {
           return { success: true };
         }
         
-        // If there was an error, try to get the error message
-        let errorMessage;
+        // If there was an error response, get the message
+        let errorMessage = "Failed to send email";
         try {
-          const errorData = await res.text();
+          // First try to read the response text
+          const text = await res.text();
+          console.log("Error response:", text);
+          
+          // Try to parse it as JSON
           try {
-            const parsed = JSON.parse(errorData);
-            errorMessage = parsed.message || "Failed to send email";
+            const data = JSON.parse(text);
+            if (data && data.message) {
+              errorMessage = data.message;
+            }
           } catch (e) {
-            errorMessage = errorData || "Failed to send email";
+            // If it's not valid JSON, use the text directly
+            if (text && text.length > 0) {
+              errorMessage = text;
+            }
           }
-        } catch (e) {
-          errorMessage = "Failed to send email";
+        } catch (textError) {
+          console.error("Error reading response text:", textError);
         }
         
         throw new Error(errorMessage);

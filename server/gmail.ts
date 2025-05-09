@@ -254,36 +254,68 @@ export async function sendGmailEmail(
   toName?: string
 ): Promise<string> {
   try {
+    // Log the body type and beginning for debugging
+    console.log('Email body type:', typeof body);
+    console.log('Email body preview:', body.substring(0, 100));
+    
+    // Convert any double newlines to proper paragraph tags if not already HTML
+    if (!body.includes('<p>') && !body.includes('</p>')) {
+      body = '<div style="font-family: Arial, sans-serif; line-height: 1.5;">' +
+        body.split('\n\n')
+          .filter(paragraph => paragraph.trim() !== '')
+          .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+          .join('') +
+      '</div>';
+    }
+
     // Refresh token if needed
     const refreshedCredentials = await checkAndRefreshToken(credentials);
     
     // Create Gmail client
     const gmail = createGmailClient(refreshedCredentials);
     
-    // Build email content
+    // Build email content with proper MIME headers
     const toHeader = toName ? `${toName} <${to}>` : to;
     const emailLines = [
+      `MIME-Version: 1.0`,
       `To: ${toHeader}`,
       `Subject: ${subject}`,
-      'Content-Type: text/html; charset=utf-8',
+      `Content-Type: text/html; charset=utf-8`,
       '',
-      body,
+      `<!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+      </head>
+      <body>
+        ${body}
+      </body>
+      </html>`
     ];
     
     const email = emailLines.join('\r\n');
     const encodedEmail = Buffer.from(email).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     
-    // Send the email
-    const res = await gmail.users.messages.send({
-      userId: 'me',
-      requestBody: {
-        raw: encodedEmail,
-      },
-    });
-    
-    return res.data.id;
-  } catch (error) {
-    console.error('Error sending email:', error);
+    try {
+      // Send the email
+      const res = await gmail.users.messages.send({
+        userId: 'me',
+        requestBody: {
+          raw: encodedEmail,
+        },
+      });
+      
+      console.log('Email sent successfully, ID:', res.data.id);
+      return res.data.id;
+    } catch (sendError: any) {
+      console.error('Gmail API Error:', sendError.message);
+      if (sendError.response) {
+        console.error('Response data:', sendError.response.data);
+      }
+      throw sendError;
+    }
+  } catch (error: any) {
+    console.error('Error sending email:', error.message);
     throw error;
   }
 }

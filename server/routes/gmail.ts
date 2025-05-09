@@ -352,12 +352,23 @@ gmailRouter.post("/send", async (req, res) => {
     // The email body already has the signature included from the client-side
     // if includeSignature is true, so we can send it as is
     
+    // Log for debugging
+    console.log('Sending email to:', to);
+    console.log('Subject:', subject);
+    console.log('Body begins with:', body.substring(0, 50));
+    
+    // Format the body properly for sending
+    let formattedBody = body;
+    
+    // Make sure line breaks are preserved in the email 
+    // The sendGmailEmail function will handle the conversion
+    
     // Send email
     const gmailMessageId = await gmailService.sendGmailEmail(
       credentials,
       to,
       subject,
-      body, // This already includes the signature from the client
+      formattedBody, // This already includes the signature from the client
       toName
     );
 
@@ -372,9 +383,15 @@ gmailRouter.post("/send", async (req, res) => {
         cleanBody = body.substring(0, signatureIndex);
       }
       
+      // Convert HTML to plain text for the activity description
+      const plainTextBody = cleanBody.replace(/<br\s*\/?>/gi, '\n')
+                                     .replace(/<p\s*\/?>(.+?)<\/p>/gi, '$1\n\n')
+                                     .replace(/<[^>]*>/g, "")
+                                     .trim();
+      
       activity = await storage.createActivity({
         type: "Email",
-        description: `Subject: ${subject}\n\n${cleanBody}`,
+        description: `Subject: ${subject}\n\n${plainTextBody}`,
         dealId: dealId || null, // Make dealId optional
         personId: personId || null,
         createdBy: userId,
@@ -428,8 +445,31 @@ gmailRouter.post("/send", async (req, res) => {
       emailMessage,
       activity,
     }));
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error sending Gmail email:", error);
-    res.status(500).send(JSON.stringify({ message: "Failed to send email" }));
+    
+    // Extract detailed error message if available
+    let errorMessage = "Failed to send email";
+    
+    if (error.message) {
+      errorMessage = error.message;
+    }
+    
+    if (error.response && error.response.data) {
+      console.error("API Error Response:", error.response.data);
+      
+      if (typeof error.response.data === 'string') {
+        errorMessage = error.response.data;
+      } else if (error.response.data.error) {
+        errorMessage = error.response.data.error.message || errorMessage;
+      }
+    }
+    
+    // Set content type to JSON to avoid parsing issues
+    res.set('Content-Type', 'application/json');
+    res.status(500).send(JSON.stringify({ 
+      message: errorMessage,
+      success: false
+    }));
   }
 });
