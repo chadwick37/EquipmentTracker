@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Mail, MailOpen, RefreshCw } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { queryClient } from "@/lib/queryClient";
@@ -123,56 +124,58 @@ const EmailList = ({ personId, dealId, personEmail, personName }: EmailListProps
       <CardContent>
         {gmailStatus?.connected ? (
           emails.length > 0 ? (
-            <div className="space-y-4">
-              {emails.map((email) => (
-                <div 
-                  key={email.id} 
-                  className="border rounded-md p-3 hover:border-primary cursor-pointer"
-                  onClick={() => toggleEmail(email.id)}
-                >
-                  <div className="flex justify-between">
-                    <div className="flex items-center gap-2">
-                      {email.isInbound ? (
-                        <MailOpen className="h-4 w-4 text-green-600" />
-                      ) : (
-                        <Mail className="h-4 w-4 text-blue-600" />
-                      )}
-                      <span className="font-medium">{email.subject}</span>
+            <ScrollArea className={emails.length > 5 ? "h-96" : ""}>
+              <div className="space-y-4 pr-4">
+                {emails.map((email) => (
+                  <div 
+                    key={email.id} 
+                    className="border rounded-md p-3 hover:border-primary cursor-pointer"
+                    onClick={() => toggleEmail(email.id)}
+                  >
+                    <div className="flex justify-between">
+                      <div className="flex items-center gap-2">
+                        {email.isInbound ? (
+                          <MailOpen className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <Mail className="h-4 w-4 text-blue-600" />
+                        )}
+                        <span className="font-medium">{email.subject}</span>
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        {formatDate(new Date(email.date))}
+                      </span>
                     </div>
-                    <span className="text-sm text-muted-foreground">
-                      {formatDate(new Date(email.date))}
-                    </span>
-                  </div>
-                  
-                  <div className="mt-1 text-sm text-muted-foreground">
-                    {email.isInbound ? (
-                      <span>From: {email.fromName || email.fromEmail}</span>
-                    ) : (
-                      <span>To: {email.toName || email.toEmail}</span>
+                    
+                    <div className="mt-1 text-sm text-muted-foreground">
+                      {email.isInbound ? (
+                        <span>From: {email.fromName || email.fromEmail}</span>
+                      ) : (
+                        <span>To: {email.toName || email.toEmail}</span>
+                      )}
+                    </div>
+                    
+                    <div className="mt-2 text-sm">
+                      {email.snippet}
+                    </div>
+                    
+                    {selectedEmailId === email.id && (
+                      <div className="mt-3 pt-3 border-t text-sm">
+                        {/* Email details when expanded */}
+                        <div className="mb-2">
+                          <strong>From:</strong> {email.fromName ? `${email.fromName} <${email.fromEmail}>` : email.fromEmail}
+                        </div>
+                        <div className="mb-2">
+                          <strong>To:</strong> {email.toName ? `${email.toName} <${email.toEmail}>` : email.toEmail}
+                        </div>
+                        <div className="mb-2">
+                          <strong>Date:</strong> {new Date(email.date).toLocaleString()}
+                        </div>
+                      </div>
                     )}
                   </div>
-                  
-                  <div className="mt-2 text-sm">
-                    {email.snippet}
-                  </div>
-                  
-                  {selectedEmailId === email.id && (
-                    <div className="mt-3 pt-3 border-t text-sm">
-                      {/* Email details when expanded */}
-                      <div className="mb-2">
-                        <strong>From:</strong> {email.fromName ? `${email.fromName} <${email.fromEmail}>` : email.fromEmail}
-                      </div>
-                      <div className="mb-2">
-                        <strong>To:</strong> {email.toName ? `${email.toName} <${email.toEmail}>` : email.toEmail}
-                      </div>
-                      <div className="mb-2">
-                        <strong>Date:</strong> {new Date(email.date).toLocaleString()}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </ScrollArea>
           ) : (
             <div className="text-center py-6 text-muted-foreground">
               <p>No emails found for this contact.</p>
