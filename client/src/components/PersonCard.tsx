@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
+import EmailComposer from "@/components/EmailComposer";
 
 interface Person {
   id: number;
@@ -45,6 +47,9 @@ export default function PersonCard({
 }: PersonCardProps) {
   // Use wouter's location hook for programmatic navigation
   const [, setLocation] = useLocation();
+  
+  // State for email composer
+  const [isEmailComposerOpen, setIsEmailComposerOpen] = useState(false);
   
   if (!person || !person.id) {
     return null;
@@ -155,7 +160,7 @@ export default function PersonCard({
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-muted-foreground" />
               <button 
-                onClick={() => setLocation(`/people/${person.id}`)}
+                onClick={() => setIsEmailComposerOpen(true)}
                 className="text-primary hover:underline text-left"
               >
                 {email}
@@ -177,6 +182,21 @@ export default function PersonCard({
           )}
         </div>
       </CardContent>
+      
+      {/* Email Composer Dialog */}
+      {email && (
+        <EmailComposer
+          isOpen={isEmailComposerOpen}
+          onClose={() => setIsEmailComposerOpen(false)}
+          defaultTo={email}
+          defaultSubject=""
+          personId={person.id}
+          onEmailSent={() => {
+            setIsEmailComposerOpen(false);
+            // Optionally refresh data or show success message
+          }}
+        />
+      )}
     </Card>
   );
 }
