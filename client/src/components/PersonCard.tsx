@@ -154,9 +154,12 @@ export default function PersonCard({
           {email && (
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-muted-foreground" />
-              <a href={`mailto:${email}`} className="text-primary hover:underline">
+              <button 
+                onClick={() => setLocation(`/people/${person.id}`)}
+                className="text-primary hover:underline text-left"
+              >
                 {email}
-              </a>
+              </button>
             </div>
           )}
           {fullAddress && (
