@@ -26,11 +26,9 @@ const activityTypes = [
 const formSchema = z.object({
   type: z.string(),
   description: z.string().optional(),
-  dealId: z.number().optional(), // Make dealId optional
+  dealId: z.number().optional(),
   personId: z.number().optional(),
   createdBy: z.number(),
-  emailSubject: z.string().optional(),
-  notifyOwner: z.boolean().default(false),
   notifyOthers: z.boolean().default(false),
   notifyUsers: z.string().optional(),
 });
@@ -38,7 +36,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 interface ActivityFormProps {
-  dealId?: number; // Make dealId optional
+  dealId?: number;
   salespersonId: number;
   personId?: number;
   onSubmit: (data: FormValues) => void;
@@ -54,9 +52,6 @@ export default function ActivityForm({
   defaultValues,
   people = [],
 }: ActivityFormProps) {
-  const [showNotifyOptions, setShowNotifyOptions] = useState(
-    defaultValues?.notifyOwner || false
-  );
   const [showNotifyOthers, setShowNotifyOthers] = useState(
     defaultValues?.notifyOthers || false
   );
@@ -79,8 +74,6 @@ export default function ActivityForm({
       dealId: dealId,
       personId: personId || defaultValues?.personId,
       createdBy: salespersonId,
-      emailSubject: defaultValues?.emailSubject || "",
-      notifyOwner: defaultValues?.notifyOwner || false,
       notifyOthers: defaultValues?.notifyOthers || false,
       notifyUsers: defaultValues?.notifyUsers || "",
     },
@@ -132,9 +125,6 @@ export default function ActivityForm({
       [userId]: !prev[userId]
     }));
   };
-
-  const activityType = form.watch("type");
-  const isEmail = activityType === "Email";
 
   return (
     <Form {...form}>
@@ -216,54 +206,6 @@ export default function ActivityForm({
             </FormItem>
           )}
         />
-
-        {isEmail && (
-          <>
-            <FormField
-              control={form.control}
-              name="emailSubject"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email Subject</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Enter email subject"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Custom subject line for the email
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="notifyOwner"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-base">Send Email Notification</FormLabel>
-                    <FormDescription>
-                      Send this email to the contact if they have an email address
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={(checked) => {
-                        field.onChange(checked);
-                        setShowNotifyOptions(checked);
-                      }}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </>
-        )}
         
         {/* Notify Others (for all activity types) */}
         <FormField

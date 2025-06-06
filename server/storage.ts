@@ -77,7 +77,6 @@ export interface IStorage {
   getActivityWithDetails(id: number): Promise<Activity & { person?: Person, createdBy?: User } | undefined>;
   getActivitiesByDealWithDetails(dealId: number): Promise<Array<Activity & { person?: Person, createdBy?: User }>>;
   getActivitiesByPersonWithDetails(personId: number): Promise<Array<Activity & { person?: Person, createdBy?: User, deal?: Deal }>>;
-  markEmailAsSent(id: number): Promise<Activity | undefined>;
   
   // User methods
   getUsers(): Promise<User[]>;
@@ -560,14 +559,7 @@ export class DatabaseStorage implements IStorage {
     return activitiesWithDetails;
   }
 
-  async markEmailAsSent(id: number): Promise<Activity | undefined> {
-    const [updatedActivity] = await db
-      .update(schema.activities)
-      .set({ emailSent: true })
-      .where(eq(schema.activities.id, id))
-      .returning();
-    return updatedActivity;
-  }
+
 
   // User methods
   async getUsers(): Promise<User[]> {

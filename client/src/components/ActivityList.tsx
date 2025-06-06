@@ -111,11 +111,7 @@ export default function ActivityList({ activities, showDealInfo = false }: Activ
               <p className="text-sm whitespace-pre-wrap">{activity.description}</p>
             </CardContent>
           )}
-          {activity.emailSent && activity.type === 'Email' && (
-            <div className="bg-green-50 px-4 py-2 text-xs text-green-700 flex items-center gap-1">
-              <Mail className="h-3 w-3" /> Email sent successfully
-            </div>
-          )}
+
         </Card>
       ))}
     </div>

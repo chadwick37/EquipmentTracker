@@ -1090,88 +1090,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = insertActivitySchema.parse(req.body);
       const activity = await storage.createActivity(data);
       
-      // Email notification functions
-      const sendNotification = async (recipient: string, fromUser: any, subject: string, content: string) => {
-        try {
-          // Check if the user has Gmail integration enabled
-          const currentUser = req.user as Express.User | undefined;
-          if (currentUser) {
-            const gmailCredentials = await storage.getGmailCredentialsByUserId(currentUser.id);
-            
-            if (gmailCredentials && gmailCredentials.enabled) {
-              try {
-                // If Gmail is enabled, use it to send the email
-                const { sendGmailEmail } = await import('./gmail');
-                await sendGmailEmail(
-                  gmailCredentials,
-                  recipient,
-                  subject,
-                  content
-                );
-                return true;
-              } catch (gmailError) {
-                console.error('Error sending email via Gmail:', gmailError);
-                // Fall back to SendGrid if Gmail fails
-              }
-            }
-          }
-          
-          // Otherwise use SendGrid
-          const { sendEmail } = await import('./email');
-          return await sendEmail({
-            to: recipient,
-            subject: subject,
-            html: content,
-            text: content
-          });
-        } catch (err) {
-          console.error('Error sending email notification:', err);
-          return false;
-        }
-      };
-      
-      // Get the user details of who created the activity
-      // We need the complete user details here, not just the ID
-      const currentUser = req.user as Express.User | undefined;
-      const creator = data.createdBy 
-        ? await storage.getUser(data.createdBy) 
-        : (currentUser ? await storage.getUser(currentUser.id) : null);
-      
-      let emailSentToSomeone = false;
-        
-      // If this is an email activity and notification is requested to contact
-      if (data.type === 'Email' && data.notifyOwner && data.personId) {
-        try {
-          // Get the person's details to get their email
-          const person = await storage.getPerson(data.personId);
-          
-          // Only send if the person has an email
-          if (person && person.email) {
-            // Use custom subject if provided, otherwise generate default subject
-            const subject = data.emailSubject 
-              ? data.emailSubject 
-              : `${creator ? creator.firstName + ' ' + creator.lastName + ' - ' : ''}${data.type} from BRIM CRM`;
-            
-            const emailSent = await sendNotification(
-              person.email, 
-              creator, 
-              subject, 
-              data.description || ''
-            );
-            
-            if (emailSent) {
-              emailSentToSomeone = true;
-            }
-          }
-        } catch (emailError) {
-          console.error('Error sending email to contact:', emailError);
-        }
-      }
-      
-      // If notify other users is enabled
+      // Handle notifications for all activity types if requested
       if (data.notifyOthers && data.notifyUsers) {
         try {
           const userIds = data.notifyUsers.split(',').map(id => parseInt(id));
+          
+          // Get the user details of who created the activity
+          const currentUser = req.user as Express.User | undefined;
+          const creator = data.createdBy 
+            ? await storage.getUser(data.createdBy) 
+            : (currentUser ? await storage.getUser(currentUser.id) : null);
           
           // Get deal details for better context in notification (if dealId is provided)
           const deal = data.dealId ? await storage.getDeal(data.dealId) : null;
@@ -1182,7 +1110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           for (const userId of userIds) {
             const user = await storage.getUser(userId);
             if (user && user.email) {
-              // Determine if this is for a deal, person, or both
+              // Determine context for the notification
               let contextDesc = '';
               if (deal) {
                 contextDesc = `deal ${deal.title}`;
@@ -1193,13 +1121,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   : `contact ${personInfo.contactName}`;
               }
               
-              // Use custom subject when provided or generate default subject
-              const subject = data.emailSubject
-                ? data.emailSubject
-                : `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${contextDesc || 'your CRM'}`;
+              const subject = `${creator ? creator.firstName + ' ' + creator.lastName : 'Someone'} added a ${data.type} to ${contextDesc || 'your CRM'}`;
               
-              // Create a more detailed message for the notification
-              let message = `
+              // Create a detailed message for the notification
+              const message = `
                 <h3>New Activity: ${data.type}</h3>
                 ${deal ? `<p><strong>Deal:</strong> ${deal.title}</p>` : ''}
                 ${personInfo ? `<p><strong>Contact:</strong> ${personInfo.contactName}</p>` : ''}
@@ -1210,27 +1135,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 </div>
               `;
               
-              const emailSent = await sendNotification(
-                user.email,
-                creator,
-                subject,
-                message
-              );
-              
-              if (emailSent) {
-                emailSentToSomeone = true;
+              try {
+                // Check if the user has Gmail integration enabled
+                if (currentUser) {
+                  const gmailCredentials = await storage.getGmailCredentialsByUserId(currentUser.id);
+                  
+                  if (gmailCredentials && gmailCredentials.enabled) {
+                    try {
+                      // If Gmail is enabled, use it to send the email
+                      const { sendGmailEmail } = await import('./gmail');
+                      await sendGmailEmail(
+                        gmailCredentials,
+                        user.email,
+                        subject,
+                        message
+                      );
+                      continue;
+                    } catch (gmailError) {
+                      console.error('Error sending email via Gmail:', gmailError);
+                      // Fall back to SendGrid if Gmail fails
+                    }
+                  }
+                }
+                
+                // Otherwise use SendGrid
+                const { sendEmail } = await import('./email');
+                await sendEmail({
+                  to: user.email,
+                  subject: subject,
+                  html: message,
+                  text: message
+                });
+              } catch (emailError) {
+                console.error('Error sending notification email:', emailError);
               }
             }
           }
         } catch (notifyError) {
           console.error('Error notifying other users:', notifyError);
         }
-      }
-      
-      // Mark the activity as having sent email if any notification was successful
-      if (emailSentToSomeone) {
-        await storage.markEmailAsSent(activity.id);
-        activity.emailSent = true;
       }
       
       res.status(201).json(activity);
@@ -1272,16 +1215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(204).end();
   });
   
-  app.post("/api/activities/:id/mark-email-sent", async (req, res) => {
-    const id = parseInt(req.params.id);
-    const activity = await storage.markEmailAsSent(id);
-    
-    if (!activity) {
-      return res.status(404).json({ message: "Activity not found" });
-    }
-    
-    res.json(activity);
-  });
+
   
   // Dashboard stats
   app.get("/api/stats/dashboard", async (req, res) => {
