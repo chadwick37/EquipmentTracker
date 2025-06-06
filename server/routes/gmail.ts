@@ -30,31 +30,17 @@ gmailRouter.get("/status", async (req, res) => {
       });
     }
 
-    // Check if credentials are still valid by testing token refresh
-    let isValidAuth = true;
-    let needsReauth = false;
-
-    if (credentials.enabled) {
-      try {
-        // Try to validate the credentials by checking if they can be refreshed
-        await gmailService.checkAndRefreshToken(credentials);
-      } catch (error) {
-        console.log(`Gmail credentials for user ${userId} are invalid:`, error.message);
-        isValidAuth = false;
-        needsReauth = true;
-        
-        // Disable the credentials if they're invalid
-        await storage.enableGmailCredentials(credentials.id, false);
-      }
-    }
-
+    // Check if token is expired based on expiry date
+    const now = new Date();
+    const isTokenExpired = credentials.expiryDate && credentials.expiryDate < now;
+    
     res.json({
-      connected: isValidAuth,
-      enabled: credentials.enabled && isValidAuth,
+      connected: !!credentials && !isTokenExpired,
+      enabled: credentials.enabled && !isTokenExpired,
       email: credentials.email,
       lastSyncedAt: credentials.lastSyncedAt,
-      needsReauth: needsReauth,
-      authExpired: !isValidAuth,
+      needsReauth: isTokenExpired,
+      authExpired: isTokenExpired,
     });
   } catch (error) {
     console.error("Error checking Gmail status:", error);
@@ -451,8 +437,6 @@ gmailRouter.post("/send", async (req, res) => {
         dealId: dealId || null, // Make dealId optional
         personId: personId || null,
         createdBy: userId,
-        notifyOwner: false,
-        notifyOthers: false,
       });
     }
 
@@ -478,13 +462,13 @@ gmailRouter.post("/send", async (req, res) => {
     const emailMessage = await storage.createEmailMessage({
       userId,
       personId: personId || null,
-      gmailMessageId,
-      threadId: gmailMessageId, // Same as message ID for sent messages
+      gmailMessageId: gmailMessageId || `sent-${Date.now()}`,
+      threadId: gmailMessageId || `sent-${Date.now()}`, // Same as message ID for sent messages
       subject,
       snippet: snippet,
       bodyHtml: cleanBodyHtml, // Keep HTML formatting for the HTML version
       bodyText: cleanBodyText, // Text-only version
-      fromEmail: credentials.email,
+      fromEmail: credentials?.email || req.user!.email,
       fromName: `${req.user!.firstName} ${req.user!.lastName}`,
       toEmail: to,
       toName: toName || null,

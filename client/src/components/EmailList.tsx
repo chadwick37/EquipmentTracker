@@ -100,26 +100,24 @@ const EmailList = ({ personId, dealId, personEmail, personName }: EmailListProps
         <CardTitle>Emails</CardTitle>
         <div className="flex gap-2">
           {gmailStatus?.connected && gmailStatus?.enabled && (
-            <>
-              <Button 
-                size="sm" 
-                variant="outline" 
-                onClick={handleSync} 
-                className="flex items-center gap-1"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Sync
-              </Button>
-              <Button 
-                size="sm" 
-                onClick={handleComposeEmail} 
-                className="flex items-center gap-1"
-              >
-                <Mail className="h-4 w-4" />
-                New Email
-              </Button>
-            </>
+            <Button 
+              size="sm" 
+              variant="outline" 
+              onClick={handleSync} 
+              className="flex items-center gap-1"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Sync
+            </Button>
           )}
+          <Button 
+            size="sm" 
+            onClick={handleComposeEmail} 
+            className="flex items-center gap-1"
+          >
+            <Mail className="h-4 w-4" />
+            New Email
+          </Button>
         </div>
       </CardHeader>
       <CardContent>
