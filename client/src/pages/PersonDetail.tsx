@@ -2,6 +2,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { ChevronLeft, FileEdit, DollarSign, CalendarDays, Mail, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -245,7 +246,11 @@ export default function PersonDetail() {
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
                 </div>
               ) : (
-                <ActivityList activities={activities} showDealInfo={true} />
+                <ScrollArea className={activities.length > 5 ? "h-96" : ""}>
+                  <div className="pr-4">
+                    <ActivityList activities={activities} showDealInfo={true} />
+                  </div>
+                </ScrollArea>
               )}
             </CardContent>
           </Card>
