@@ -340,14 +340,6 @@ gmailRouter.post("/send", async (req, res) => {
     // Get Gmail credentials
     const credentials = await storage.getGmailCredentialsByUserId(userId);
 
-    if (!credentials) {
-      return res.status(404).json({ message: "Gmail integration not found" });
-    }
-
-    if (!credentials.enabled) {
-      return res.status(400).json({ message: "Gmail integration is disabled" });
-    }
-
     // Get person details if personId is provided
     let toName;
     if (personId) {
@@ -355,28 +347,57 @@ gmailRouter.post("/send", async (req, res) => {
       toName = person?.contactName;
     }
     
-    // The email body already has the signature included from the client-side
-    // if includeSignature is true, so we can send it as is
-    
     // Log for debugging
     console.log('Sending email to:', to);
     console.log('Subject:', subject);
     console.log('Body begins with:', body.substring(0, 50));
     
-    // Format the body properly for sending
-    let formattedBody = body;
+    let emailSent = false;
+    let gmailMessageId;
     
-    // Make sure line breaks are preserved in the email 
-    // The sendGmailEmail function will handle the conversion
+    // Try Gmail first if credentials exist and are enabled
+    if (credentials && credentials.enabled) {
+      try {
+        gmailMessageId = await gmailService.sendGmailEmail(
+          credentials,
+          to,
+          subject,
+          body,
+          toName
+        );
+        emailSent = true;
+        console.log('Email sent successfully via Gmail');
+      } catch (error) {
+        console.error('Gmail sending failed, falling back to SendGrid:', error);
+        // Continue to SendGrid fallback
+      }
+    }
     
-    // Send email
-    const gmailMessageId = await gmailService.sendGmailEmail(
-      credentials,
-      to,
-      subject,
-      formattedBody, // This already includes the signature from the client
-      toName
-    );
+    // Fallback to SendGrid if Gmail failed or is not available
+    if (!emailSent) {
+      try {
+        const { sendEmail } = await import('../email');
+        const success = await sendEmail({
+          to: to,
+          subject: subject,
+          html: body,
+          text: body.replace(/<[^>]*>/g, '') // Strip HTML for text version
+        });
+        
+        if (success) {
+          emailSent = true;
+          console.log('Email sent successfully via SendGrid');
+        } else {
+          throw new Error('SendGrid email sending failed');
+        }
+      } catch (error) {
+        console.error('SendGrid sending failed:', error);
+        return res.status(500).json({ 
+          success: false, 
+          message: "Failed to send email via both Gmail and SendGrid" 
+        });
+      }
+    }
 
     // Create activity record if we have either a deal or a person
     let activity;
