@@ -21,11 +21,40 @@ gmailRouter.get("/status", async (req, res) => {
     const userId = req.user!.id;
     const credentials = await storage.getGmailCredentialsByUserId(userId);
 
+    if (!credentials) {
+      return res.json({
+        connected: false,
+        enabled: false,
+        email: null,
+        lastSyncedAt: null,
+      });
+    }
+
+    // Check if credentials are still valid by testing token refresh
+    let isValidAuth = true;
+    let needsReauth = false;
+
+    if (credentials.enabled) {
+      try {
+        // Try to validate the credentials by checking if they can be refreshed
+        await gmailService.checkAndRefreshToken(credentials);
+      } catch (error) {
+        console.log(`Gmail credentials for user ${userId} are invalid:`, error.message);
+        isValidAuth = false;
+        needsReauth = true;
+        
+        // Disable the credentials if they're invalid
+        await storage.enableGmailCredentials(credentials.id, false);
+      }
+    }
+
     res.json({
-      connected: !!credentials,
-      enabled: credentials?.enabled || false,
-      email: credentials?.email,
-      lastSyncedAt: credentials?.lastSyncedAt,
+      connected: isValidAuth,
+      enabled: credentials.enabled && isValidAuth,
+      email: credentials.email,
+      lastSyncedAt: credentials.lastSyncedAt,
+      needsReauth: needsReauth,
+      authExpired: !isValidAuth,
     });
   } catch (error) {
     console.error("Error checking Gmail status:", error);

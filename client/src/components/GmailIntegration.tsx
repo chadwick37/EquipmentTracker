@@ -15,6 +15,8 @@ type GmailStatus = {
   enabled: boolean;
   email?: string;
   lastSyncedAt?: string;
+  needsReauth?: boolean;
+  authExpired?: boolean;
 };
 
 const GmailIntegration = () => {
@@ -180,6 +182,14 @@ const GmailIntegration = () => {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {gmailStatus?.authExpired && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertTitle>Authentication Expired</AlertTitle>
+            <AlertDescription>
+              Your Gmail authentication has expired. Please reconnect your account to continue using Gmail integration.
+            </AlertDescription>
+          </Alert>
+        )}
         {gmailStatus?.connected ? (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
