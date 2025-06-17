@@ -105,12 +105,31 @@ export default function DealsTable() {
     autoWrapCol: true,
     filters: true,
     dropdownMenu: true,
-    columnSorting: true,
+    columnSorting: {
+      indicator: true,
+      headerAction: true,
+      compareFunctionFactory: function(sortOrder: string, columnMeta: any) {
+        return function(value: any, nextValue: any) {
+          if (sortOrder === 'desc') {
+            return nextValue.localeCompare ? nextValue.localeCompare(value) : nextValue - value;
+          }
+          return value.localeCompare ? value.localeCompare(nextValue) : value - nextValue;
+        };
+      }
+    },
     contextMenu: true,
     manualRowResize: true,
     manualColumnResize: true,
     search: true,
-    className: 'htCenter htMiddle'
+    className: 'htCenter htMiddle horizon-light-theme',
+    beforeRenderer: function(td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
+      // Apply alternating row colors for better readability
+      if (row % 2 === 0) {
+        td.style.backgroundColor = '#f8fafc';
+      } else {
+        td.style.backgroundColor = '#ffffff';
+      }
+    }
   }), [tableData, columns]);
   
   if (isLoading) {
