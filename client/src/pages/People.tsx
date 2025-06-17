@@ -61,7 +61,7 @@ export default function People() {
     queryKey: ["/api/people"],
   });
   
-  const { data: salespersons = [] } = useQuery({
+  const { data: salespersons = [] } = useQuery<Array<{id: number, name: string}>>({
     queryKey: ["/api/salespersons"],
   });
   
