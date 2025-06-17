@@ -146,11 +146,14 @@ export default function UserManagement() {
   // Resend invitation mutation
   const resendInvitationMutation = useMutation({
     mutationFn: async (id: number) => {
-      const res = await apiRequest("POST", `/api/invitations/${id}/resend`);
-      if (!res.ok) {
-        throw new Error(`Failed to resend invitation: ${res.statusText}`);
+      try {
+        const res = await apiRequest("POST", `/api/invitations/${id}/resend`);
+        // apiRequest already handles error checking and JSON parsing
+        return res;
+      } catch (error) {
+        console.error("Error in resend invitation:", error);
+        throw error;
       }
-      return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
@@ -160,9 +163,10 @@ export default function UserManagement() {
       });
     },
     onError: (error: Error) => {
+      console.error("Resend invitation mutation error:", error);
       toast({
         title: "Failed to resend invitation",
-        description: error.message,
+        description: error.message || "An unexpected error occurred",
         variant: "destructive",
       });
     },
