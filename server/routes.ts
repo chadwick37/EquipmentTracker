@@ -955,6 +955,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const dealData = {...req.body};
       delete dealData.people;
       
+      // Get the existing deal to check for assignment changes
+      const existingDeal = await storage.getDeal(id);
+      if (!existingDeal) {
+        return res.status(404).json({ message: "Deal not found" });
+      }
+      
       // Validate deal data
       const data = insertDealSchema.partial().parse(dealData);
       
@@ -963,6 +969,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!deal) {
         return res.status(404).json({ message: "Deal not found" });
+      }
+      
+      // Check if assignedTo changed and send notification if needed
+      if (data.assignedTo && data.assignedTo !== existingDeal.assignedTo) {
+        // Import notification service
+        const { sendLeadAssignmentNotification, getBaseUrl } = await import('./notifications');
+        
+        try {
+          // Get the assigned user
+          const assignedUser = await storage.getUser(data.assignedTo);
+          // Get the current user (who made the assignment)
+          const assignedBy = req.user;
+          // Get company settings for company name
+          const companySettings = await storage.getCompanySettings();
+          
+          // Get the primary person associated with this deal for the notification
+          const dealPeople = await storage.getDealPeopleWithDetails(id);
+          const primaryPerson = dealPeople.find(dp => dp.isPrimary)?.person || dealPeople[0]?.person;
+          
+          if (assignedUser && assignedBy && primaryPerson) {
+            await sendLeadAssignmentNotification({
+              assignedUser,
+              person: primaryPerson,
+              deal,
+              assignedBy,
+              companyName: companySettings?.name || 'BRIM Equipment',
+              baseUrl: getBaseUrl(req),
+            });
+          }
+        } catch (notificationError) {
+          console.error('Error sending deal assignment notification:', notificationError);
+          // Don't fail the update if notification fails
+        }
       }
       
       // If people were provided, update the deal-person relationships
