@@ -113,9 +113,11 @@ export default function PersonDetail() {
         queryClient.invalidateQueries({ queryKey: [`/api/people/${id}`] });
         queryClient.invalidateQueries({ queryKey: [`/api/people/${id}/deals`] });
         queryClient.invalidateQueries({ queryKey: [`/api/people/${id}/activities`] });
+        // Stay on the current person's page instead of redirecting
+      } else {
+        // Only redirect to people list when creating a new person
+        setLocation("/people");
       }
-      
-      setLocation("/people");
     } catch (error) {
       toast({
         title: "Error",
