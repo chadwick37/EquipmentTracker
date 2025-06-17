@@ -8,9 +8,9 @@ import { ProtectedRoute } from "@/lib/protected-route";
 
 import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
-import People from "@/pages/People";
+import PeopleTable from "@/pages/PeopleTable";
 import PersonDetail from "@/pages/PersonDetail";
-import Deals from "@/pages/Deals";
+import DealsTable from "@/pages/DealsTable";
 import DealDetail from "@/pages/DealDetail";
 import Pipeline from "@/pages/Pipeline";
 import Reports from "@/pages/Reports";
@@ -23,10 +23,10 @@ function AppRoutes() {
     <Layout>
       <Switch>
         <ProtectedRoute path="/" component={Dashboard} />
-        <ProtectedRoute path="/people" component={People} />
+        <ProtectedRoute path="/people" component={PeopleTable} />
         <ProtectedRoute path="/people/new" component={PersonDetail} />
         <ProtectedRoute path="/people/:id" component={PersonDetail} />
-        <ProtectedRoute path="/deals" component={Deals} />
+        <ProtectedRoute path="/deals" component={DealsTable} />
         <ProtectedRoute path="/deals/new" component={DealDetail} />
         <ProtectedRoute path="/deals/:id" component={DealDetail} />
         <ProtectedRoute path="/pipeline" component={Pipeline} />
