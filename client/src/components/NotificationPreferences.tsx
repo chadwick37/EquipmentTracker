@@ -35,14 +35,34 @@ export default function NotificationPreferences({ userId }: NotificationPreferen
   const { data: userPreferences, isLoading, error } = useQuery<UserNotificationPreferences>({
     queryKey: ['/api/users', userId, 'notification-preferences'],
     queryFn: async () => {
-      const response = await apiRequest('GET', `/api/users/${userId}/notification-preferences`);
-      return response.json();
+      try {
+        const response = await fetch(`/api/users/${userId}/notification-preferences`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log('Raw API response:', data);
+        return data;
+      } catch (err) {
+        console.error('API request error:', err);
+        throw err;
+      }
     },
-    enabled: !!userId,
+    enabled: !!userId && userId > 0,
+    retry: 1,
   });
 
   // Update local state when data is fetched
   useEffect(() => {
+    console.log('UserPreferences received:', userPreferences);
     if (userPreferences) {
       setPreferences({
         emailNotifications: userPreferences.emailNotifications,
@@ -56,7 +76,19 @@ export default function NotificationPreferences({ userId }: NotificationPreferen
   // Mutation to save preferences
   const saveMutation = useMutation({
     mutationFn: async (newPreferences: typeof preferences) => {
-      const response = await apiRequest('PUT', `/api/users/${userId}/notification-preferences`, newPreferences);
+      const response = await fetch(`/api/users/${userId}/notification-preferences`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newPreferences),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to save preferences: ${response.status}`);
+      }
+      
       return response.json();
     },
     onSuccess: () => {
@@ -99,11 +131,21 @@ export default function NotificationPreferences({ userId }: NotificationPreferen
   }
 
   if (error) {
+    console.error('Notification preferences error:', error);
     return (
       <Card>
         <CardContent className="p-6">
-          <div className="text-center text-red-600">
-            Failed to load notification preferences
+          <div className="text-center">
+            <div className="text-red-600 mb-2">Failed to load notification preferences</div>
+            <div className="text-sm text-gray-500">
+              {error instanceof Error ? error.message : 'Unknown error occurred'}
+            </div>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            >
+              Retry
+            </button>
           </div>
         </CardContent>
       </Card>
