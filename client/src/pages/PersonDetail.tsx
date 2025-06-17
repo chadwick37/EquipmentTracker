@@ -106,10 +106,13 @@ export default function PersonDetail() {
       
       // Invalidate queries for people and this person's deals
       queryClient.invalidateQueries({ queryKey: ["/api/people"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/salespersons"] });
       
       if (isEditing) {
         // Make sure to invalidate the deals for this person if we're editing
+        queryClient.invalidateQueries({ queryKey: [`/api/people/${id}`] });
         queryClient.invalidateQueries({ queryKey: [`/api/people/${id}/deals`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/people/${id}/activities`] });
       }
       
       setLocation("/people");
