@@ -598,10 +598,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const data = insertPersonSchema.partial().parse(req.body);
+      
+      // Get the existing person to check for assignment changes
+      const existingPerson = await storage.getPerson(id);
+      if (!existingPerson) {
+        return res.status(404).json({ message: "Person not found" });
+      }
+      
       const person = await storage.updatePerson(id, data);
       
       if (!person) {
         return res.status(404).json({ message: "Person not found" });
+      }
+      
+      // Check if assignedTo changed and send notification if needed
+      if (data.assignedTo && data.assignedTo !== existingPerson.assignedTo) {
+        // Import notification service at the top of the file
+        const { sendLeadAssignmentNotification, getBaseUrl } = await import('./notifications');
+        
+        try {
+          // Get the assigned user
+          const assignedUser = await storage.getUser(data.assignedTo);
+          // Get the current user (who made the assignment)
+          const assignedBy = req.user;
+          // Get company settings for company name
+          const companySettings = await storage.getCompanySettings();
+          
+          if (assignedUser && assignedBy) {
+            await sendLeadAssignmentNotification({
+              assignedUser,
+              person,
+              assignedBy,
+              companyName: companySettings?.name || 'BRIM Equipment',
+              baseUrl: getBaseUrl(req),
+            });
+          }
+        } catch (notificationError) {
+          console.error('Error sending lead assignment notification:', notificationError);
+          // Don't fail the update if notification fails
+        }
       }
       
       res.json(person);

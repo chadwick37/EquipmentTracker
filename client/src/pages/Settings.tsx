@@ -70,56 +70,7 @@ export default function Settings() {
         </TabsContent>
         
         <TabsContent value="notifications">
-          <Card>
-            <CardHeader className="p-6 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-[#1E293B]">Notification Preferences</h2>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-medium text-[#1E293B]">Email Notifications</h3>
-                    <p className="text-sm text-gray-500">Receive email notifications for various activities</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-medium text-[#1E293B]">Lead Assignments</h3>
-                    <p className="text-sm text-gray-500">Get notified when a lead is assigned to you</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-medium text-[#1E293B]">Deal Updates</h3>
-                    <p className="text-sm text-gray-500">Receive notifications for deal status changes</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-medium text-[#1E293B]">Task Reminders</h3>
-                    <p className="text-sm text-gray-500">Get reminders for upcoming and overdue tasks</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-medium text-[#1E293B]">Weekly Reports</h3>
-                    <p className="text-sm text-gray-500">Receive weekly performance and activity reports</p>
-                  </div>
-                  <Switch />
-                </div>
-                
-                <Button>Save Preferences</Button>
-              </div>
-            </CardContent>
-          </Card>
+          <NotificationPreferences userId={viewUserId || 0} />
         </TabsContent>
         
         <TabsContent value="appearance">

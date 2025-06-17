@@ -12,7 +12,8 @@ import {
   Invitation, InsertInvitation,
   GmailCredentials, InsertGmailCredentials,
   EmailMessage, InsertEmailMessage,
-  CompanySettings, InsertCompanySettings
+  CompanySettings, InsertCompanySettings,
+  UserNotificationPreferences, InsertUserNotificationPreferences
 } from "@shared/schema";
 
 export interface IStorage {
@@ -814,6 +815,35 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  // User Notification Preferences methods
+  async getUserNotificationPreferences(userId: number): Promise<UserNotificationPreferences | undefined> {
+    const [prefs] = await db
+      .select()
+      .from(schema.userNotificationPreferences)
+      .where(eq(schema.userNotificationPreferences.userId, userId));
+    return prefs;
+  }
+
+  async createUserNotificationPreferences(preferences: InsertUserNotificationPreferences): Promise<UserNotificationPreferences> {
+    const [created] = await db
+      .insert(schema.userNotificationPreferences)
+      .values(preferences)
+      .returning();
+    return created;
+  }
+
+  async updateUserNotificationPreferences(userId: number, preferences: Partial<InsertUserNotificationPreferences>): Promise<UserNotificationPreferences | undefined> {
+    const [updated] = await db
+      .update(schema.userNotificationPreferences)
+      .set({
+        ...preferences,
+        updatedAt: new Date()
+      })
+      .where(eq(schema.userNotificationPreferences.userId, userId))
+      .returning();
+    return updated;
   }
 }
 
