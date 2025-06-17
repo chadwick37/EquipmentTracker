@@ -2,6 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Handsontable custom styling */
+.handsontable-container {
+  font-family: inherit;
+}
+
+.handsontable .htCore {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.handsontable .ht_master .wtHolder {
+  background: #fff;
+}
+
+.handsontable .colHeader,
+.handsontable .rowHeader {
+  background: #f9fafb;
+  border-color: #e5e7eb;
+  font-weight: 600;
+  color: #374151;
+}
+
+.handsontable .colHeader {
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.handsontable td {
+  border-color: #f3f4f6;
+}
+
+.handsontable .area {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.handsontable .current {
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.handsontable .htSearchResult {
+  background: rgba(251, 191, 36, 0.3);
+}
+
+/* Override default filter dropdown styling */
+.htDropdownMenu {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.htDropdownMenu .ht_master .wtHolder {
+  border-radius: 8px;
+}
+
+/* Custom link styling within table cells */
+.handsontable a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.handsontable a:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
 :root {
       --background: 0 0% 100%;
 --foreground: 20 14.3% 4.1%;
