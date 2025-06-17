@@ -10,6 +10,7 @@ import {
   insertDealPersonSchema,
   insertActivitySchema,
   insertUserSchema,
+  insertUserNotificationPreferencesSchema,
   Deal
 } from "@shared/schema";
 import { z } from "zod";
@@ -324,6 +325,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error changing password:", error);
       res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
+  // Get user notification preferences
+  app.get("/api/users/:id/notification-preferences", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Check if user is authorized to view these preferences
+      if (req.user!.id !== userId && req.user!.role !== "manager") {
+        return res.status(403).json({ message: "You don't have permission to view these preferences" });
+      }
+      
+      let preferences = await storage.getUserNotificationPreferences(userId);
+      
+      // If no preferences exist, create default ones
+      if (!preferences) {
+        preferences = await storage.createUserNotificationPreferences({
+          userId,
+          emailNotifications: true,
+          leadAssignments: true,
+          dealUpdates: true,
+          taskReminders: true,
+        });
+      }
+      
+      res.json(preferences);
+    } catch (error) {
+      console.error("Error fetching notification preferences:", error);
+      res.status(500).json({ message: "Failed to fetch notification preferences" });
+    }
+  });
+
+  // Update user notification preferences
+  app.put("/api/users/:id/notification-preferences", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Check if user is authorized to update these preferences
+      if (req.user!.id !== userId && req.user!.role !== "manager") {
+        return res.status(403).json({ message: "You don't have permission to update these preferences" });
+      }
+      
+      const data = insertUserNotificationPreferencesSchema.partial().parse(req.body);
+      let preferences = await storage.updateUserNotificationPreferences(userId, data);
+      
+      // If no preferences exist, create them
+      if (!preferences) {
+        preferences = await storage.createUserNotificationPreferences({
+          userId,
+          emailNotifications: data.emailNotifications ?? true,
+          leadAssignments: data.leadAssignments ?? true,
+          dealUpdates: data.dealUpdates ?? true,
+          taskReminders: data.taskReminders ?? true,
+        });
+      }
+      
+      res.json(preferences);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid preference data", errors: error.errors });
+      }
+      console.error("Error updating notification preferences:", error);
+      res.status(500).json({ message: "Failed to update notification preferences" });
     }
   });
 

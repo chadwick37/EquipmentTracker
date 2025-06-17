@@ -13,6 +13,7 @@ import UserManagement from "./UserManagement";
 import UserProfile from "@/components/UserProfile";
 import ChangePassword from "@/components/ChangePassword";
 import GmailIntegration from "@/components/GmailIntegration";
+import NotificationPreferences from "@/components/NotificationPreferences";
 import CompanySettingsForm from "@/components/CompanySettingsForm";
 
 export default function Settings() {
