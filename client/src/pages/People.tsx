@@ -263,7 +263,7 @@ export default function People() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Link to={`/people/${person.id}`}>
-                            <Button variant="ghost" size="sm">
+                            <Button variant="ghost" size="sm" className="bg-[#2094f34a]">
                               Edit
                             </Button>
                           </Link>

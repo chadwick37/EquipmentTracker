@@ -52,6 +52,24 @@ export const insertUserSchema = createInsertSchema(users).omit({
   lastLogin: true,
 });
 
+// User Notification Preferences table
+export const userNotificationPreferences = pgTable("user_notification_preferences", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  emailNotifications: boolean("email_notifications").notNull().default(true),
+  leadAssignments: boolean("lead_assignments").notNull().default(true),
+  dealUpdates: boolean("deal_updates").notNull().default(true),
+  taskReminders: boolean("task_reminders").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertUserNotificationPreferencesSchema = createInsertSchema(userNotificationPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // People table (renamed from Leads)
 export const people = pgTable("people", {
   id: serial("id").primaryKey(),
@@ -262,6 +280,9 @@ export type InsertActivity = z.infer<typeof insertActivitySchema>;
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type UserNotificationPreferences = typeof userNotificationPreferences.$inferSelect;
+export type InsertUserNotificationPreferences = z.infer<typeof insertUserNotificationPreferencesSchema>;
 
 export type Invitation = typeof invitations.$inferSelect;
 export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
