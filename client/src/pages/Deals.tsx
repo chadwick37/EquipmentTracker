@@ -226,6 +226,7 @@ export default function Deals() {
                   <TableHead>Value</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Stage</TableHead>
+                  <TableHead>Assigned To</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead>Last Updated</TableHead>
                   <TableHead>Actions</TableHead>
@@ -234,45 +235,55 @@ export default function Deals() {
               <TableBody>
                 {filteredDeals.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                    <TableCell colSpan={9} className="text-center py-8 text-gray-500">
                       {search ? "No deals found matching your search" : "No deals found"}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredDeals.map((deal: Deal) => (
-                    <TableRow key={deal.id}>
-                      <TableCell className="font-medium">
-                        <Link to={`/deals/${deal.id}`}>
-                          <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
-                            {deal.title}
+                  filteredDeals.map((deal: Deal) => {
+                    // Find the assigned salesperson
+                    const assignedSalesperson = salespersons.find(s => s.id === deal.assignedTo);
+                    
+                    return (
+                      <TableRow key={deal.id}>
+                        <TableCell className="font-medium">
+                          <Link to={`/deals/${deal.id}`}>
+                            <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
+                              {deal.title}
+                            </span>
+                          </Link>
+                        </TableCell>
+                        <TableCell>{deal.product}</TableCell>
+                        <TableCell>{formatCurrency(deal.amount)}</TableCell>
+                        <TableCell>
+                          {deal.type && (
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(deal.type)}`}>
+                              {deal.type}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStageBackgroundColor(deal.stage)}`}>
+                            {deal.stage}
                           </span>
-                        </Link>
-                      </TableCell>
-                      <TableCell>{deal.product}</TableCell>
-                      <TableCell>{formatCurrency(deal.amount)}</TableCell>
-                      <TableCell>
-                        {deal.type && (
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(deal.type)}`}>
-                            {deal.type}
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-gray-600">
+                            {assignedSalesperson ? assignedSalesperson.name : "Unassigned"}
                           </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStageBackgroundColor(deal.stage)}`}>
-                          {deal.stage}
-                        </span>
-                      </TableCell>
-                      <TableCell>{formatDate(deal.createdAt)}</TableCell>
-                      <TableCell>{formatDate(deal.updatedAt)}</TableCell>
-                      <TableCell>
-                        <Link to={`/deals/${deal.id}`}>
-                          <Button variant="ghost" size="sm">
-                            Edit
-                          </Button>
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                        <TableCell>{formatDate(deal.createdAt)}</TableCell>
+                        <TableCell>{formatDate(deal.updatedAt)}</TableCell>
+                        <TableCell>
+                          <Link to={`/deals/${deal.id}`}>
+                            <Button variant="ghost" size="sm">
+                              Edit
+                            </Button>
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

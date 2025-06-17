@@ -47,6 +47,7 @@ interface PersonData {
   phone?: string;
   type: string;
   status: string;
+  assignedTo?: number;
   createdAt: string;
 }
 
@@ -223,6 +224,7 @@ export default function People() {
                   <TableHead>Phone</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Assigned To</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
@@ -230,73 +232,83 @@ export default function People() {
               <TableBody>
                 {filteredPeople.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                    <TableCell colSpan={9} className="text-center py-8 text-gray-500">
                       {search ? "No people found matching your search" : "No people found"}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredPeople.map((person) => (
-                    <TableRow key={person.id}>
-                      <TableCell className="font-medium">{person.company}</TableCell>
-                      <TableCell>
-                        <Link to={`/people/${person.id}`}>
-                          <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
-                            {person.contactName}
-                          </span>
-                        </Link>
-                      </TableCell>
-                      <TableCell>{person.email || "-"}</TableCell>
-                      <TableCell>{person.phone || "-"}</TableCell>
-                      <TableCell>
-                        {person.type && (
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(person.type)}`}>
-                            {person.type}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(person.status)}`}>
-                          {person.status}
-                        </span>
-                      </TableCell>
-                      <TableCell>{formatDate(person.createdAt)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
+                  filteredPeople.map((person) => {
+                    // Find the assigned salesperson
+                    const assignedSalesperson = salespersons.find(s => s.id === person.assignedTo);
+                    
+                    return (
+                      <TableRow key={person.id}>
+                        <TableCell className="font-medium">{person.company}</TableCell>
+                        <TableCell>
                           <Link to={`/people/${person.id}`}>
-                            <Button variant="ghost" size="sm" className="bg-[#2094f34a]">
-                              Edit
-                            </Button>
+                            <span className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
+                              {person.contactName}
+                            </span>
                           </Link>
-                          
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-700 hover:bg-red-50">
-                                <Trash2 className="h-4 w-4" />
+                        </TableCell>
+                        <TableCell>{person.email || "-"}</TableCell>
+                        <TableCell>{person.phone || "-"}</TableCell>
+                        <TableCell>
+                          {person.type && (
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(person.type)}`}>
+                              {person.type}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(person.status)}`}>
+                            {person.status}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-gray-600">
+                            {assignedSalesperson ? assignedSalesperson.name : "Unassigned"}
+                          </span>
+                        </TableCell>
+                        <TableCell>{formatDate(person.createdAt)}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <Link to={`/people/${person.id}`}>
+                              <Button variant="ghost" size="sm" className="bg-[#2094f34a]">
+                                Edit
                               </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete Person</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Are you sure you want to delete {person.contactName} from {person.company}? 
-                                  This action cannot be undone and will remove all associated data.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction 
-                                  onClick={() => handleDeletePerson(person.id)}
-                                  className="bg-red-500 hover:bg-red-600"
-                                >
-                                  Delete
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                            </Link>
+                            
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-700 hover:bg-red-50">
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete Person</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to delete {person.contactName} from {person.company}? 
+                                    This action cannot be undone and will remove all associated data.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction 
+                                    onClick={() => handleDeletePerson(person.id)}
+                                    className="bg-red-500 hover:bg-red-600"
+                                  >
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
