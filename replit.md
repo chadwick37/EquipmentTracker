@@ -97,6 +97,8 @@ BRIM CRM is a full-stack customer relationship management system designed specif
 ## Changelog
 - June 17, 2025. Initial setup
 - June 17, 2025. Implemented comprehensive lead assignment email notification system with user preference controls
+- June 17, 2025. Fixed person assignment UI refresh issue and modified save behavior to stay on person page
+- June 17, 2025. Fixed invitation resend error with proper response handling
 
 ## User Preferences
 

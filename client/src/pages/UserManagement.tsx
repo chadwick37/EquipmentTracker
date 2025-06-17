@@ -147,7 +147,10 @@ export default function UserManagement() {
   const resendInvitationMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await apiRequest("POST", `/api/invitations/${id}/resend`);
-      return res.json();
+      if (!res.ok) {
+        throw new Error(`Failed to resend invitation: ${res.statusText}`);
+      }
+      return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
