@@ -2,66 +2,102 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Horizon Light Theme for Handsontable */
+/* Clean Horizon Light Theme for Handsontable */
 .horizon-light-theme {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Core table styling */
-.horizon-light-theme .htCore {
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+/* Remove default Handsontable borders and styling conflicts */
+.horizon-light-theme .htCore,
+.horizon-light-theme .ht_master .htCore {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 .horizon-light-theme .ht_master .wtHolder {
   background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
+  overflow: hidden;
 }
 
-/* Header styling to match Horizon Light */
-.horizon-light-theme .colHeader {
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-  border-color: #e2e8f0;
-  font-weight: 500;
-  color: #475569;
-  font-size: 13px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #cbd5e1;
+/* Clean header styling - remove button appearance */
+.horizon-light-theme .colHeader,
+.horizon-light-theme th.colHeader {
+  background: #f8fafc !important;
+  border: none !important;
+  border-right: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  font-size: 13px !important;
+  padding: 12px 16px !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  height: 44px !important;
+  line-height: 20px !important;
 }
 
-.horizon-light-theme .rowHeader {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 500;
+.horizon-light-theme .colHeader:hover,
+.horizon-light-theme th.colHeader:hover {
+  background: #f1f5f9 !important;
+  cursor: pointer !important;
 }
 
-/* Cell styling */
+/* Row headers - clean minimal style */
+.horizon-light-theme .rowHeader,
+.horizon-light-theme th.rowHeader {
+  background: #f8fafc !important;
+  border: none !important;
+  border-right: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  padding: 8px !important;
+  width: 50px !important;
+}
+
+/* Data cells - minimal clean borders */
 .horizon-light-theme td {
-  border-color: #f1f5f9;
-  color: #334155;
-  font-size: 13px;
-  padding: 8px 12px;
+  border: none !important;
+  border-right: 1px solid #f8fafc !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  padding: 12px 16px !important;
+  background: white !important;
+  vertical-align: middle !important;
+  height: 44px !important;
 }
 
-/* Alternating row colors */
-.horizon-light-theme .handsontableInput {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+/* Row hover effect */
+.horizon-light-theme tr:hover td {
+  background: #f8fafc !important;
+}
+
+/* Corner header */
+.horizon-light-theme .ht_clone_top_left_corner th {
+  background: #f8fafc !important;
+  border: none !important;
+  border-right: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
 }
 
 /* Selection and highlighting */
 .horizon-light-theme .area {
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid #3b82f6;
+  background: rgba(99, 102, 241, 0.08) !important;
 }
 
 .horizon-light-theme .current {
-  background: rgba(59, 130, 246, 0.12);
-  border: 2px solid #3b82f6;
+  background: rgba(99, 102, 241, 0.12) !important;
+}
+
+.horizon-light-theme .wtBorder {
+  border: 2px solid #6366f1 !important;
 }
 
 .horizon-light-theme .htSearchResult {
@@ -83,30 +119,39 @@
   margin-left: 4px;
 }
 
-/* Dropdown menu styling to match screenshot */
+/* Clean dropdown menu styling */
 .htDropdownMenu {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  min-width: 250px;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  min-width: 280px !important;
+  overflow: hidden !important;
 }
 
 .htDropdownMenu .ht_master table {
-  border-collapse: separate;
-  border-spacing: 0;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: none !important;
+}
+
+.htDropdownMenu .ht_master .htCore {
+  border: none !important;
 }
 
 .htDropdownMenu td {
-  border: none;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: #374151;
+  border: none !important;
+  padding: 10px 16px !important;
+  font-size: 13px !important;
+  color: #374151 !important;
+  background: white !important;
+  line-height: 18px !important;
 }
 
 .htDropdownMenu td:hover {
-  background: #f8fafc;
+  background: #f8fafc !important;
+  color: #1e293b !important;
 }
 
 /* Filter menu specific styling */
