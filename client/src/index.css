@@ -22,13 +22,11 @@
   overflow: hidden;
 }
 
-/* Clean header styling - remove button appearance */
+/* Clean header styling - transparent background */
 .horizon-light-theme .colHeader,
 .horizon-light-theme th.colHeader {
-  background: #f8fafc !important;
+  background: transparent !important;
   border: none !important;
-  border-right: 1px solid #f1f5f9 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
   font-weight: 600 !important;
   color: #475569 !important;
   font-size: 13px !important;
@@ -42,17 +40,15 @@
 
 .horizon-light-theme .colHeader:hover,
 .horizon-light-theme th.colHeader:hover {
-  background: #f1f5f9 !important;
+  background: rgba(248, 250, 252, 0.5) !important;
   cursor: pointer !important;
 }
 
-/* Row headers - clean minimal style */
+/* Row headers - transparent background */
 .horizon-light-theme .rowHeader,
 .horizon-light-theme th.rowHeader {
-  background: #f8fafc !important;
+  background: transparent !important;
   border: none !important;
-  border-right: 1px solid #e2e8f0 !important;
-  border-bottom: 1px solid #f1f5f9 !important;
   color: #64748b !important;
   font-size: 12px !important;
   font-weight: 500 !important;
@@ -79,15 +75,13 @@
   background: #f8fafc !important;
 }
 
-/* Corner header */
+/* Corner header - transparent */
 .horizon-light-theme .ht_clone_top_left_corner th {
-  background: #f8fafc !important;
+  background: transparent !important;
   border: none !important;
-  border-right: 1px solid #e2e8f0 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
 }
 
-/* Selection and highlighting */
+/* Selection and highlighting - thin single border */
 .horizon-light-theme .area {
   background: rgba(99, 102, 241, 0.08) !important;
 }
@@ -97,7 +91,16 @@
 }
 
 .horizon-light-theme .wtBorder {
-  border: 2px solid #6366f1 !important;
+  border: 1px solid #6366f1 !important;
+}
+
+/* Enable horizontal scrolling */
+.horizon-light-theme .ht_master .wtHolder {
+  overflow: auto !important;
+}
+
+.horizon-light-theme .wtHider {
+  overflow: visible !important;
 }
 
 .horizon-light-theme .htSearchResult {
