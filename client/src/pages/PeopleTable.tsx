@@ -7,7 +7,11 @@ import { PlusIcon } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
+import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
+
+// Register Handsontable's modules
+registerAllModules();
 
 interface PersonData {
   id: number;
@@ -195,6 +199,11 @@ export default function PeopleTable() {
               <HotTable
                 ref={hotTableRef}
                 settings={settings}
+                data={tableData}
+                colHeaders={true}
+                filters={true}
+                dropdownMenu={true}
+                columnSorting={true}
               />
             </div>
           )}
