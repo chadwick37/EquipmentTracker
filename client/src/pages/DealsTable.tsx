@@ -8,7 +8,11 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { Deal } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
+import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
+
+// Register Handsontable's modules
+registerAllModules();
 
 export default function DealsTable() {
   const hotTableRef = useRef(null);
