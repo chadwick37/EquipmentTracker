@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
 import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
+import 'handsontable/styles/ht-theme-horizon.min.css';
 
 // Register Handsontable's modules
 registerAllModules();
