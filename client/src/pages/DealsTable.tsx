@@ -108,13 +108,7 @@ export default function DealsTable() {
     autoWrapRow: true,
     autoWrapCol: true,
     filters: true,
-    dropdownMenu: {
-      items: {
-        'filter_by_condition': {},
-        'filter_by_value': {},
-        'filter_action_bar': {}
-      }
-    },
+    dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
     columnSorting: {
       indicator: true,
       headerAction: true,
