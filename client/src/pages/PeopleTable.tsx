@@ -137,14 +137,7 @@ export default function PeopleTable() {
     manualColumnResize: true,
     search: true,
 
-    beforeRenderer: function(td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
-      // Apply alternating row colors for better readability
-      if (row % 2 === 0) {
-        td.style.backgroundColor = '#f8fafc';
-      } else {
-        td.style.backgroundColor = '#ffffff';
-      }
-    }
+
   }), [tableData, columns]);
   
   if (isLoading) {
