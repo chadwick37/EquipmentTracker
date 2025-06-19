@@ -72,6 +72,11 @@ export default function DealsTable() {
             case 'product':
               updateData.product = newValue;
               break;
+            case 'value':
+              // Convert currency string back to number
+              const numericValue = parseFloat(newValue.replace(/[$,]/g, ''));
+              updateData.amount = isNaN(numericValue) ? 0 : numericValue;
+              break;
             case 'type':
               updateData.type = newValue;
               break;
