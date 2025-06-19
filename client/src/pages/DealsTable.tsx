@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -10,12 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
 import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
+import { apiRequest } from "@/lib/queryClient";
 
 // Register Handsontable's modules
 registerAllModules();
 
 export default function DealsTable() {
   const hotTableRef = useRef(null);
+  const queryClient = useQueryClient();
   
   const { data: deals = [], isLoading } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],

@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
 import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
+import { apiRequest } from "@/lib/queryClient";
 
 // Register Handsontable's modules
 registerAllModules();
@@ -27,6 +28,7 @@ interface PersonData {
 
 export default function PeopleTable() {
   const hotTableRef = useRef(null);
+  const queryClient = useQueryClient();
   
   const { data: people = [], isLoading } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
@@ -35,6 +37,58 @@ export default function PeopleTable() {
   const { data: salespersons = [] } = useQuery<Array<{id: number, name: string}>>({
     queryKey: ["/api/salespersons"],
   });
+
+  // Mutation for updating people
+  const updatePersonMutation = useMutation({
+    mutationFn: async ({ id, ...updateData }: { id: number; [key: string]: any }) => {
+      const response = await apiRequest('PATCH', `/api/people/${id}`, updateData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/people'] });
+    },
+  });
+
+  // Handle cell changes
+  const handleAfterChange = (changes: any) => {
+    if (!changes) return;
+    
+    changes.forEach(([row, prop, oldValue, newValue]: any) => {
+      if (oldValue !== newValue && newValue !== null) {
+        const rowData = hotTableRef.current?.hotInstance?.getDataAtRow(row);
+        if (rowData) {
+          const personId = rowData[0]; // ID is first column
+          const updateData: any = {};
+          
+          // Map display field to API field
+          switch (prop) {
+            case 'company':
+              updateData.company = newValue;
+              break;
+            case 'contactName':
+              updateData.contactName = newValue;
+              break;
+            case 'email':
+              updateData.email = newValue;
+              break;
+            case 'phone':
+              updateData.phone = newValue;
+              break;
+            case 'type':
+              updateData.type = newValue;
+              break;
+            case 'status':
+              updateData.status = newValue;
+              break;
+            default:
+              return; // Skip non-editable fields
+          }
+          
+          updatePersonMutation.mutate({ id: personId, ...updateData });
+        }
+      }
+    });
+  };
   
   // Prepare data for Handsontable
   const tableData = useMemo(() => {
