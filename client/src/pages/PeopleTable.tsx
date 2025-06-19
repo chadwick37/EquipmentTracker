@@ -257,6 +257,11 @@ export default function PeopleTable() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">People</h1>
         <div className="flex gap-2">
+          <SavedViewsManager 
+            tableType="people"
+            currentColumns={visibleColumns}
+            onLoadView={handleLoadView}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
