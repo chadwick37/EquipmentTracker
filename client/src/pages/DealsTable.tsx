@@ -26,6 +26,52 @@ export default function DealsTable() {
   const { data: salespersons = [] } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
   });
+
+  // Mutation for updating deals
+  const updateDealMutation = useMutation({
+    mutationFn: async ({ id, ...updateData }: { id: number; [key: string]: any }) => {
+      const response = await apiRequest('PATCH', `/api/deals/${id}`, updateData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/deals'] });
+    },
+  });
+
+  // Handle cell changes
+  const handleAfterChange = (changes: any) => {
+    if (!changes) return;
+    
+    changes.forEach(([row, prop, oldValue, newValue]: any) => {
+      if (oldValue !== newValue && newValue !== null) {
+        const rowData = hotTableRef.current?.hotInstance?.getDataAtRow(row);
+        if (rowData) {
+          const dealId = rowData[0]; // ID is first column in tableData
+          const updateData: any = {};
+          
+          // Map display field to API field
+          switch (prop) {
+            case 'title':
+              updateData.title = newValue;
+              break;
+            case 'product':
+              updateData.product = newValue;
+              break;
+            case 'type':
+              updateData.type = newValue;
+              break;
+            case 'stage':
+              updateData.stage = newValue;
+              break;
+            default:
+              return; // Skip non-editable fields
+          }
+          
+          updateDealMutation.mutate({ id: dealId, ...updateData });
+        }
+      }
+    });
+  };
   
   // Prepare data for Handsontable
   const tableData = useMemo(() => {
@@ -139,9 +185,8 @@ export default function DealsTable() {
     manualRowResize: true,
     manualColumnResize: true,
     search: true,
-
-
-  }), [tableData, columns]);
+    afterChange: handleAfterChange,
+  }), [tableData, columns, handleAfterChange]);
   
   if (isLoading) {
     return (

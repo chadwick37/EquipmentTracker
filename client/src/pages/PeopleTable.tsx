@@ -201,9 +201,8 @@ export default function PeopleTable() {
     manualRowResize: true,
     manualColumnResize: true,
     search: true,
-
-
-  }), [tableData, columns]);
+    afterChange: handleAfterChange,
+  }), [tableData, columns, handleAfterChange]);
   
   if (isLoading) {
     return (
