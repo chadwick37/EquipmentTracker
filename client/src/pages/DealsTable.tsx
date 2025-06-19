@@ -24,7 +24,7 @@ import {
 registerAllModules();
 
 // Define all available columns for deals
-const availableColumns = [
+const dealColumns = [
   { key: 'title', label: 'Deal', width: 200 },
   { key: 'product', label: 'Product', width: 150 },
   { key: 'value', label: 'Value', width: 120 },
@@ -34,6 +34,16 @@ const availableColumns = [
   { key: 'created', label: 'Created', width: 120 },
   { key: 'updated', label: 'Updated', width: 120 },
 ];
+
+const peopleColumns = [
+  { key: 'primaryContact', label: 'Primary Contact', width: 150 },
+  { key: 'primaryCompany', label: 'Primary Company', width: 150 },
+  { key: 'primaryEmail', label: 'Primary Email', width: 200 },
+  { key: 'primaryPhone', label: 'Primary Phone', width: 130 },
+  { key: 'allContacts', label: 'All Contacts', width: 200 },
+];
+
+const availableColumns = [...dealColumns, ...peopleColumns];
 
 const defaultVisibleColumns = ['title', 'product', 'value', 'stage', 'assignedTo', 'created'];
 
@@ -55,6 +65,31 @@ export default function DealsTable() {
   
   const { data: salespersons = [] } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
+  });
+
+  // Fetch deal people details for all deals
+  const { data: dealPeopleMap = new Map() } = useQuery({
+    queryKey: ["/api/deals/people-map"],
+    queryFn: async () => {
+      const dealsResponse = await fetch('/api/deals');
+      const deals = await dealsResponse.json();
+      const peopleMap = new Map();
+      
+      // Fetch people details for each deal
+      for (const deal of deals) {
+        try {
+          const peopleResponse = await fetch(`/api/deals/${deal.id}/people-with-details`);
+          const people = await peopleResponse.json();
+          peopleMap.set(deal.id, people);
+        } catch (error) {
+          console.error(`Failed to fetch people for deal ${deal.id}:`, error);
+          peopleMap.set(deal.id, []);
+        }
+      }
+      
+      return peopleMap;
+    },
+    enabled: deals.length > 0,
   });
 
   // Mutation for updating deals
@@ -126,6 +161,9 @@ export default function DealsTable() {
     
     return deals.map((deal: Deal) => {
       const assignedSalesperson = salespersons.find(s => s.id === deal.assignedTo);
+      const dealPeople = dealPeopleMap.get(deal.id) || [];
+      const primaryPerson = dealPeople.find(dp => dp.isPrimary)?.person || dealPeople[0]?.person;
+      const allContactNames = dealPeople.map(dp => dp.person.contactName).join(', ');
       
       return {
         id: deal.id,
@@ -136,10 +174,16 @@ export default function DealsTable() {
         stage: deal.stage,
         assignedTo: assignedSalesperson ? assignedSalesperson.name : 'Unassigned',
         created: formatDate(deal.createdAt),
-        updated: formatDate(deal.updatedAt)
+        updated: formatDate(deal.updatedAt),
+        // People fields
+        primaryContact: primaryPerson?.contactName || '',
+        primaryCompany: primaryPerson?.company || '',
+        primaryEmail: primaryPerson?.email || '',
+        primaryPhone: primaryPerson?.phone || '',
+        allContacts: allContactNames || '',
       };
     });
-  }, [deals, salespersons]);
+  }, [deals, salespersons, dealPeopleMap]);
 
   // Force table re-render when data changes
   useEffect(() => {
@@ -182,9 +226,42 @@ export default function DealsTable() {
           };
         }
 
+        // Special renderer for primary contact to make it clickable
+        if (col.key === 'primaryContact') {
+          return {
+            ...baseConfig,
+            renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
+              if (value) {
+                const dealId = instance.getDataAtRowProp(row, 'id');
+                const dealPeople = dealPeopleMap.get(dealId) || [];
+                const primaryPerson = dealPeople.find(dp => dp.isPrimary)?.person || dealPeople[0]?.person;
+                
+                if (primaryPerson) {
+                  td.innerHTML = `<a href="/people/${primaryPerson.id}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" data-person-id="${primaryPerson.id}">${value}</a>`;
+                  
+                  const link = td.querySelector('a');
+                  if (link) {
+                    link.addEventListener('click', (e) => {
+                      e.preventDefault();
+                      window.history.pushState({}, '', `/people/${primaryPerson.id}`);
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    });
+                  }
+                } else {
+                  td.innerHTML = value;
+                }
+              } else {
+                td.innerHTML = '';
+              }
+              
+              return td;
+            }
+          };
+        }
+
         return baseConfig;
       });
-  }, [visibleColumns]);
+  }, [visibleColumns, dealPeopleMap]);
   
   const settings = useMemo(() => ({
     data: tableData,
@@ -256,7 +333,31 @@ export default function DealsTable() {
             <DropdownMenuContent className="w-56 z-[9999]">
               <DropdownMenuLabel>Select Columns</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {availableColumns.map((column) => (
+              
+              <div className="px-2 py-1.5 text-xs font-medium text-gray-500 uppercase tracking-wide">
+                Deal Fields
+              </div>
+              {dealColumns.map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.key}
+                  checked={visibleColumns.includes(column.key)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setVisibleColumns([...visibleColumns, column.key]);
+                    } else {
+                      setVisibleColumns(visibleColumns.filter(col => col !== column.key));
+                    }
+                  }}
+                >
+                  {column.label}
+                </DropdownMenuCheckboxItem>
+              ))}
+              
+              <DropdownMenuSeparator />
+              <div className="px-2 py-1.5 text-xs font-medium text-gray-500 uppercase tracking-wide">
+                People Fields
+              </div>
+              {peopleColumns.map((column) => (
                 <DropdownMenuCheckboxItem
                   key={column.key}
                   checked={visibleColumns.includes(column.key)}
