@@ -196,39 +196,6 @@ export default function PeopleTable() {
         return baseConfig;
       });
   }, [visibleColumns]);
-    { 
-      data: 'type', 
-      title: 'Type', 
-      type: 'text', 
-      width: 120,
-      renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
-        if (value) {
-          td.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">${value}</span>`;
-        } else {
-          td.innerHTML = '';
-        }
-        return td;
-      }
-    },
-    { 
-      data: 'status', 
-      title: 'Status', 
-      type: 'text', 
-      width: 120,
-      renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
-        let bgColor = 'bg-gray-100 text-gray-800';
-        if (value === 'Lead') bgColor = 'bg-yellow-100 text-yellow-800';
-        else if (value === 'Prospect') bgColor = 'bg-blue-100 text-blue-800';
-        else if (value === 'Customer') bgColor = 'bg-green-100 text-green-800';
-        else if (value === 'Inactive') bgColor = 'bg-red-100 text-red-800';
-        
-        td.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${bgColor}">${value}</span>`;
-        return td;
-      }
-    },
-    { data: 'assignedTo', title: 'Assigned To', type: 'text', width: 150 },
-    { data: 'created', title: 'Created', type: 'date', width: 120, dateFormat: 'MM/DD/YYYY' }
-  ], []);
   
   const settings = useMemo(() => ({
     data: tableData,
@@ -289,12 +256,41 @@ export default function PeopleTable() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-[#1E293B]">People</h1>
-        <Link to="/people/new">
-          <Button className="flex items-center gap-2">
-            <PlusIcon className="h-4 w-4" />
-            Add Person
-          </Button>
-        </Link>
+        <div className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Settings2 className="mr-2 h-4 w-4" />
+                Add/Remove Columns
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuLabel>Select Columns</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {availableColumns.map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.key}
+                  checked={visibleColumns.includes(column.key)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setVisibleColumns([...visibleColumns, column.key]);
+                    } else {
+                      setVisibleColumns(visibleColumns.filter(col => col !== column.key));
+                    }
+                  }}
+                >
+                  {column.label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Link to="/people/new">
+            <Button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white">
+              <PlusIcon className="mr-2 h-4 w-4" />
+              Add Person
+            </Button>
+          </Link>
+        </div>
       </div>
       
       <Card>
