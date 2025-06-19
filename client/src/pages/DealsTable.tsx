@@ -54,7 +54,18 @@ export default function DealsTable() {
       width: 200,
       renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
         const dealId = instance.getDataAtRowProp(row, 'id');
-        td.innerHTML = `<a href="/deals/${dealId}" class="text-blue-600 hover:text-blue-800 hover:underline">${value}</a>`;
+        td.innerHTML = `<a href="/deals/${dealId}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" data-deal-id="${dealId}">${value}</a>`;
+        
+        // Add click handler for SPA navigation
+        const link = td.querySelector('a');
+        if (link) {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.history.pushState({}, '', `/deals/${dealId}`);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          });
+        }
+        
         return td;
       }
     },

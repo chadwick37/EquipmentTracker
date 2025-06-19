@@ -66,7 +66,18 @@ export default function PeopleTable() {
       width: 180,
       renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
         const personId = instance.getDataAtRowProp(row, 'id');
-        td.innerHTML = `<a href="/people/${personId}" class="text-blue-600 hover:text-blue-800 hover:underline">${value}</a>`;
+        td.innerHTML = `<a href="/people/${personId}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" data-person-id="${personId}">${value}</a>`;
+        
+        // Add click handler for SPA navigation
+        const link = td.querySelector('a');
+        if (link) {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.history.pushState({}, '', `/people/${personId}`);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          });
+        }
+        
         return td;
       }
     },
