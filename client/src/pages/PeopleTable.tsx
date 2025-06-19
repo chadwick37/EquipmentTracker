@@ -114,6 +114,7 @@ export default function PeopleTable() {
     width: '100%',
     height: 500,
     licenseKey: 'non-commercial-and-evaluation',
+    className: 'htTheme-horizonLight',
     stretchH: 'all' as const,
     autoWrapRow: true,
     autoWrapCol: true,
