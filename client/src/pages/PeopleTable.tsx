@@ -118,7 +118,7 @@ export default function PeopleTable() {
     autoWrapRow: true,
     autoWrapCol: true,
     filters: true,
-    dropdownMenu: false,
+    dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
     columnSorting: {
       indicator: true,
       headerAction: true,
