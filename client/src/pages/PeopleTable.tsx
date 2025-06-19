@@ -55,12 +55,12 @@ export default function PeopleTable() {
     
     changes.forEach(([row, prop, oldValue, newValue]: any) => {
       if (oldValue !== newValue && newValue !== null) {
-        const rowData = hotTableRef.current?.hotInstance?.getDataAtRow(row);
-        if (rowData) {
-          const personId = rowData[0]; // ID is first column
+        const hotInstance = hotTableRef.current?.hotInstance;
+        if (hotInstance) {
+          const personId = hotInstance.getDataAtRowProp(row, 'id');
           const updateData: any = {};
           
-          // Map display field to API field
+          // Map column data property to API field
           switch (prop) {
             case 'company':
               updateData.company = newValue;

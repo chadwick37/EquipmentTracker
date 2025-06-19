@@ -44,12 +44,12 @@ export default function DealsTable() {
     
     changes.forEach(([row, prop, oldValue, newValue]: any) => {
       if (oldValue !== newValue && newValue !== null) {
-        const rowData = hotTableRef.current?.hotInstance?.getDataAtRow(row);
-        if (rowData) {
-          const dealId = rowData[0]; // ID is first column in tableData
+        const hotInstance = hotTableRef.current?.hotInstance;
+        if (hotInstance) {
+          const dealId = hotInstance.getDataAtRowProp(row, 'id');
           const updateData: any = {};
           
-          // Map display field to API field
+          // Map column data property to API field
           switch (prop) {
             case 'title':
               updateData.title = newValue;

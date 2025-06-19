@@ -659,6 +659,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // PATCH endpoint for people (for table cell edits)
+  app.patch("/api/people/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertPersonSchema.partial().parse(req.body);
+      
+      const person = await storage.updatePerson(id, data);
+      
+      if (!person) {
+        return res.status(404).json({ message: "Person not found" });
+      }
+      
+      res.json(person);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid person data", errors: error.errors });
+      }
+      console.error("Error updating person:", error);
+      res.status(500).json({ message: "Failed to update person" });
+    }
+  });
+
   app.put("/api/people/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -915,6 +937,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid deal data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to create deal" });
+    }
+  });
+  
+  // PATCH endpoint for deals (for table cell edits)
+  app.patch("/api/deals/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertDealSchema.partial().parse(req.body);
+      
+      const deal = await storage.updateDeal(id, data);
+      
+      if (!deal) {
+        return res.status(404).json({ message: "Deal not found" });
+      }
+      
+      res.json(deal);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid deal data", errors: error.errors });
+      }
+      console.error("Error updating deal:", error);
+      res.status(500).json({ message: "Failed to update deal" });
     }
   });
   
