@@ -92,8 +92,8 @@ export default function DealsTable() {
       }
     },
     { data: 'assignedTo', title: 'Assigned To', type: 'text', width: 150 },
-    { data: 'created', title: 'Created', type: 'text', width: 120 },
-    { data: 'updated', title: 'Updated', type: 'text', width: 120 }
+    { data: 'created', title: 'Created', type: 'date', width: 120, dateFormat: 'MM/DD/YYYY' },
+    { data: 'updated', title: 'Updated', type: 'date', width: 120, dateFormat: 'MM/DD/YYYY' }
   ], []);
   
   const settings = useMemo(() => ({
