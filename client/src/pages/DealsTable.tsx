@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -33,8 +33,14 @@ export default function DealsTable() {
       const response = await apiRequest('PATCH', `/api/deals/${id}`, updateData);
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/deals'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['/api/deals'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/deals'] });
+    },
+    onError: (error) => {
+      console.error('Failed to update deal:', error);
+      // Revert the table data on error
+      hotTableRef.current?.hotInstance?.render();
     },
   });
 
@@ -93,6 +99,13 @@ export default function DealsTable() {
       };
     });
   }, [deals, salespersons]);
+
+  // Force table re-render when data changes
+  useEffect(() => {
+    if (hotTableRef.current?.hotInstance && tableData.length > 0) {
+      hotTableRef.current.hotInstance.loadData(tableData);
+    }
+  }, [tableData]);
   
   const columns = useMemo(() => [
     { 

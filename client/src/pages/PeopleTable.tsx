@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -44,8 +44,14 @@ export default function PeopleTable() {
       const response = await apiRequest('PATCH', `/api/people/${id}`, updateData);
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/people'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['/api/people'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/people'] });
+    },
+    onError: (error) => {
+      console.error('Failed to update person:', error);
+      // Revert the table data on error
+      hotTableRef.current?.hotInstance?.render();
     },
   });
 
@@ -110,6 +116,13 @@ export default function PeopleTable() {
       };
     });
   }, [people, salespersons]);
+
+  // Force table re-render when data changes
+  useEffect(() => {
+    if (hotTableRef.current?.hotInstance && tableData.length > 0) {
+      hotTableRef.current.hotInstance.loadData(tableData);
+    }
+  }, [tableData]);
   
   const columns = useMemo(() => [
     { data: 'company', title: 'Company', type: 'text', width: 200 },
