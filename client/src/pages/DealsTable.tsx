@@ -348,6 +348,7 @@ export default function DealsTable() {
                       setVisibleColumns(visibleColumns.filter(col => col !== column.key));
                     }
                   }}
+                  onSelect={(e) => e.preventDefault()}
                 >
                   {column.label}
                 </DropdownMenuCheckboxItem>
@@ -368,6 +369,7 @@ export default function DealsTable() {
                       setVisibleColumns(visibleColumns.filter(col => col !== column.key));
                     }
                   }}
+                  onSelect={(e) => e.preventDefault()}
                 >
                   {column.label}
                 </DropdownMenuCheckboxItem>

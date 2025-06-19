@@ -278,6 +278,7 @@ export default function PeopleTable() {
                       setVisibleColumns(visibleColumns.filter(col => col !== column.key));
                     }
                   }}
+                  onSelect={(e) => e.preventDefault()}
                 >
                   {column.label}
                 </DropdownMenuCheckboxItem>
