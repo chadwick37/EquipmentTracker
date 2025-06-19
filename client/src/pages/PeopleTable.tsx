@@ -264,7 +264,7 @@ export default function PeopleTable() {
                 Add/Remove Columns
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
+            <DropdownMenuContent className="w-56 z-[9999]">
               <DropdownMenuLabel>Select Columns</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {availableColumns.map((column) => (
