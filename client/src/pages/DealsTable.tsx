@@ -111,25 +111,28 @@ export default function DealsTable() {
     dropdownMenu: {
       items: {
         'filter_by_condition': {
-          name: 'Filter by condition',
-          key: 'filter_by_condition'
+          name: 'Filter by condition'
         },
         'filter_by_value': {
-          name: 'Filter by value',
-          key: 'filter_by_value'
+          name: 'Filter by value'
         },
         'filter_action_bar': {
-          name: 'Filter actions',
-          key: 'filter_action_bar'
+          name: 'Filter actions'
+        },
+        'hsep1': '---------',
+        'col_left': {
+          name: 'Insert column left'
+        },
+        'col_right': {
+          name: 'Insert column right'
+        },
+        'remove_col': {
+          name: 'Remove column'
+        },
+        'hsep2': '---------',
+        'alignment': {
+          name: 'Alignment'
         }
-      },
-      callback: function(key: string, selection: any, clickEvent: any) {
-        // Safely handle menu selections
-        if (key && typeof key === 'string') {
-          // Let Handsontable handle the standard filter operations
-          return true;
-        }
-        return false;
       }
     },
     columnSorting: {
