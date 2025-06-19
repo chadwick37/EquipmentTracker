@@ -199,11 +199,6 @@ export default function PeopleTable() {
               <HotTable
                 ref={hotTableRef}
                 settings={settings}
-                data={tableData}
-                colHeaders={true}
-                filters={true}
-                dropdownMenu={true}
-                columnSorting={true}
               />
             </div>
           )}

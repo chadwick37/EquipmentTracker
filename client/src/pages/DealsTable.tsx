@@ -189,11 +189,6 @@ export default function DealsTable() {
               <HotTable
                 ref={hotTableRef}
                 settings={settings}
-                data={tableData}
-                colHeaders={true}
-                filters={true}
-                dropdownMenu={true}
-                columnSorting={true}
               />
             </div>
           )}
