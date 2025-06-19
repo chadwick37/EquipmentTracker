@@ -51,9 +51,12 @@ export default function PeopleTable() {
       const response = await apiRequest('PATCH', `/api/people/${id}`, updateData);
       return response.json();
     },
-    onSuccess: async () => {
-      // Clear all cache to ensure fresh data everywhere
-      queryClient.clear();
+    onSuccess: async (updatedPerson) => {
+      // Invalidate all people-related queries including individual records
+      await queryClient.invalidateQueries({ queryKey: ['/api/people'] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/people/${updatedPerson.id}`] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/people/${updatedPerson.id}/deals`] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
       // Force immediate refetch of current data
       await refetch();
     },

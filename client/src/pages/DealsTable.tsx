@@ -40,9 +40,13 @@ export default function DealsTable() {
       const response = await apiRequest('PATCH', `/api/deals/${id}`, updateData);
       return response.json();
     },
-    onSuccess: async () => {
-      // Clear all cache to ensure fresh data everywhere
-      queryClient.clear();
+    onSuccess: async (updatedDeal) => {
+      // Invalidate all deal-related queries including individual records
+      await queryClient.invalidateQueries({ queryKey: ['/api/deals'] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/deals/${updatedDeal.id}`] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/deals/${updatedDeal.id}/people-with-details`] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/deals/${updatedDeal.id}/activities`] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
       // Force immediate refetch of current data
       await refetch();
     },
