@@ -118,7 +118,13 @@ export default function PeopleTable() {
     autoWrapRow: true,
     autoWrapCol: true,
     filters: true,
-    dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
+    dropdownMenu: {
+      items: {
+        'filter_by_condition': {},
+        'filter_by_value': {},
+        'filter_action_bar': {}
+      }
+    },
     columnSorting: {
       indicator: true,
       headerAction: true,
@@ -131,7 +137,7 @@ export default function PeopleTable() {
         };
       }
     },
-    contextMenu: true,
+    contextMenu: false,
     manualRowResize: true,
     manualColumnResize: true,
     search: true,
