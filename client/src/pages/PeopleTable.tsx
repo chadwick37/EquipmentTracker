@@ -30,9 +30,16 @@ export default function PeopleTable() {
   const hotTableRef = useRef(null);
   const queryClient = useQueryClient();
   
-  const { data: people = [], isLoading } = useQuery<PersonData[]>({
+  const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
+
+  // Refetch data when component mounts to ensure fresh data
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
   
   const { data: salespersons = [] } = useQuery<Array<{id: number, name: string}>>({
     queryKey: ["/api/salespersons"],
@@ -45,8 +52,10 @@ export default function PeopleTable() {
       return response.json();
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['/api/people'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/people'] });
+      // Clear all cache to ensure fresh data everywhere
+      queryClient.clear();
+      // Force immediate refetch of current data
+      await refetch();
     },
     onError: (error) => {
       console.error('Failed to update person:', error);

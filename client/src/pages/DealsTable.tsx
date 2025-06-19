@@ -19,9 +19,16 @@ export default function DealsTable() {
   const hotTableRef = useRef(null);
   const queryClient = useQueryClient();
   
-  const { data: deals = [], isLoading } = useQuery<Deal[]>({
+  const { data: deals = [], isLoading, refetch } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
+
+  // Refetch data when component mounts to ensure fresh data
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
   
   const { data: salespersons = [] } = useQuery<any[]>({
     queryKey: ["/api/salespersons"],
@@ -34,8 +41,10 @@ export default function DealsTable() {
       return response.json();
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['/api/deals'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/deals'] });
+      // Clear all cache to ensure fresh data everywhere
+      queryClient.clear();
+      // Force immediate refetch of current data
+      await refetch();
     },
     onError: (error) => {
       console.error('Failed to update deal:', error);
