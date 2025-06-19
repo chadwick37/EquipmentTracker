@@ -118,33 +118,7 @@ export default function PeopleTable() {
     autoWrapRow: true,
     autoWrapCol: true,
     filters: true,
-    dropdownMenu: {
-      items: {
-        'filter_by_condition': {
-          name: 'Filter by condition'
-        },
-        'filter_by_value': {
-          name: 'Filter by value'
-        },
-        'filter_action_bar': {
-          name: 'Filter actions'
-        },
-        'hsep1': '---------',
-        'col_left': {
-          name: 'Insert column left'
-        },
-        'col_right': {
-          name: 'Insert column right'
-        },
-        'remove_col': {
-          name: 'Remove column'
-        },
-        'hsep2': '---------',
-        'alignment': {
-          name: 'Alignment'
-        }
-      }
-    },
+    dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
     columnSorting: {
       indicator: true,
       headerAction: true,
