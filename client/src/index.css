@@ -32,6 +32,57 @@
   cursor: pointer !important;
 }
 
+/* Restore Handsontable theme styles that Tailwind may override */
+.ht-theme-horizon .handsontable {
+  border: 1px solid #e1e5e9 !important;
+  border-radius: 6px !important;
+  font-family: inherit !important;
+}
+
+.ht-theme-horizon .handsontable th,
+.ht-theme-horizon .handsontable td {
+  border: 1px solid #e1e5e9 !important;
+  padding: 8px !important;
+  background: inherit !important;
+}
+
+.ht-theme-horizon .handsontable th {
+  background: #f8f9fa !important;
+  font-weight: 600 !important;
+  color: #495057 !important;
+}
+
+.ht-theme-horizon .handsontable tr:nth-child(even) td {
+  background: #f8f9fa !important;
+}
+
+.ht-theme-horizon .handsontable tr:nth-child(odd) td {
+  background: #ffffff !important;
+}
+
+/* Fix button styles */
+.ht-theme-horizon button {
+  border: 1px solid #dee2e6 !important;
+  border-radius: 4px !important;
+  padding: 6px 12px !important;
+  background: #ffffff !important;
+  color: #495057 !important;
+  cursor: pointer !important;
+}
+
+.ht-theme-horizon button:hover {
+  background: #e9ecef !important;
+  border-color: #adb5bd !important;
+}
+
+/* Fix dropdown menu styles */
+.ht-theme-horizon .htDropdownMenu {
+  border: 1px solid #dee2e6 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+  background: #ffffff !important;
+}
+
 :root {
       --background: 0 0% 100%;
 --foreground: 20 14.3% 4.1%;
