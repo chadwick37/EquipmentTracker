@@ -114,7 +114,7 @@ export default function PeopleTable() {
     width: '100%',
     height: 500,
     licenseKey: 'non-commercial-and-evaluation',
-    className: 'htTheme-horizonLight',
+    className: 'ht-theme-horizon',
     stretchH: 'all' as const,
     autoWrapRow: true,
     autoWrapCol: true,
@@ -136,7 +136,7 @@ export default function PeopleTable() {
     manualRowResize: true,
     manualColumnResize: true,
     search: true,
-    className: 'htCenter htMiddle horizon-light-theme',
+
     beforeRenderer: function(td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
       // Apply alternating row colors for better readability
       if (row % 2 === 0) {

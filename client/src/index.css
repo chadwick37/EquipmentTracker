@@ -1,10 +1,10 @@
+/* Handsontable CSS - Base and Theme */
+@import 'handsontable/dist/handsontable.full.min.css';
+@import 'handsontable/styles/ht-theme-horizon.min.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Handsontable CSS - Base and Theme */
-@import 'handsontable/dist/handsontable.full.min.css';
-@import 'handsontable/dist/handsontable.theme.horizon-light.min.css';
 
 :root {
       --background: 0 0% 100%;
