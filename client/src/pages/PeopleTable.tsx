@@ -3,13 +3,21 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, Settings2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
 import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
 import { apiRequest } from "@/lib/queryClient";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 // Register Handsontable's modules
 registerAllModules();
@@ -26,9 +34,24 @@ interface PersonData {
   createdAt: string;
 }
 
+// Define all available columns for people
+const availableColumns = [
+  { key: 'company', label: 'Company', width: 200 },
+  { key: 'contactName', label: 'Contact Name', width: 150 },
+  { key: 'email', label: 'Email', width: 200 },
+  { key: 'phone', label: 'Phone', width: 120 },
+  { key: 'type', label: 'Type', width: 120 },
+  { key: 'status', label: 'Status', width: 100 },
+  { key: 'assignedTo', label: 'Assigned To', width: 150 },
+  { key: 'created', label: 'Created', width: 120 },
+];
+
+const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'type', 'status', 'assignedTo'];
+
 export default function PeopleTable() {
   const hotTableRef = useRef(null);
   const queryClient = useQueryClient();
+  const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
@@ -136,32 +159,43 @@ export default function PeopleTable() {
     }
   }, [tableData]);
   
-  const columns = useMemo(() => [
-    { data: 'company', title: 'Company', type: 'text', width: 200 },
-    { 
-      data: 'contactName', 
-      title: 'Contact',
-      type: 'text',
-      width: 180,
-      renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
-        const personId = instance.getDataAtRowProp(row, 'id');
-        td.innerHTML = `<a href="/people/${personId}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" data-person-id="${personId}">${value}</a>`;
-        
-        // Add click handler for SPA navigation
-        const link = td.querySelector('a');
-        if (link) {
-          link.addEventListener('click', (e) => {
-            e.preventDefault();
-            window.history.pushState({}, '', `/people/${personId}`);
-            window.dispatchEvent(new PopStateEvent('popstate'));
-          });
+  const columns = useMemo(() => {
+    return availableColumns
+      .filter(col => visibleColumns.includes(col.key))
+      .map(col => {
+        const baseConfig = {
+          data: col.key,
+          title: col.label,
+          type: 'text',
+          width: col.width,
+        };
+
+        // Special renderer for contactName column to make it clickable
+        if (col.key === 'contactName') {
+          return {
+            ...baseConfig,
+            renderer: function(instance: any, td: any, row: any, col: any, prop: any, value: any, cellProperties: any) {
+              const personId = instance.getDataAtRowProp(row, 'id');
+              td.innerHTML = `<a href="/people/${personId}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" data-person-id="${personId}">${value}</a>`;
+              
+              // Add click handler for SPA navigation
+              const link = td.querySelector('a');
+              if (link) {
+                link.addEventListener('click', (e) => {
+                  e.preventDefault();
+                  window.history.pushState({}, '', `/people/${personId}`);
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                });
+              }
+              
+              return td;
+            }
+          };
         }
-        
-        return td;
-      }
-    },
-    { data: 'email', title: 'Email', type: 'text', width: 200 },
-    { data: 'phone', title: 'Phone', type: 'text', width: 150 },
+
+        return baseConfig;
+      });
+  }, [visibleColumns]);
     { 
       data: 'type', 
       title: 'Type', 
