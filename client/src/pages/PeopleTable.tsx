@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HotTable } from '@handsontable/react';
 import { registerAllModules } from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.min.css';
-import 'handsontable/styles/ht-theme-horizon.min.css';
 
 // Register Handsontable's modules
 registerAllModules();
@@ -115,7 +114,7 @@ export default function PeopleTable() {
     width: '100%',
     height: 500,
     licenseKey: 'non-commercial-and-evaluation',
-    className: 'ht-theme-horizon',
+
     stretchH: 'all' as const,
     autoWrapRow: true,
     autoWrapCol: true,
