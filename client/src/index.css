@@ -2,6 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Custom Handsontable styling to match app design */
+.handsontable {
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  font-family: inherit !important;
+  background: hsl(var(--background)) !important;
+}
+
+.handsontable th {
+  background: hsl(var(--muted)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  color: hsl(var(--foreground)) !important;
+  font-weight: 600 !important;
+  padding: 12px !important;
+  font-size: 14px !important;
+}
+
+.handsontable td {
+  border: 1px solid hsl(var(--border)) !important;
+  padding: 12px !important;
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  font-size: 14px !important;
+}
+
+.handsontable tr:nth-child(even) td {
+  background: hsl(var(--muted) / 0.3) !important;
+}
+
+.handsontable tr:hover td {
+  background: hsl(var(--muted) / 0.5) !important;
+}
+
+/* Table container styling */
+.handsontable .wtHolder {
+  border-radius: 8px !important;
+}
+
+/* Header row styling */
+.handsontable .ht_clone_top th {
+  background: hsl(var(--muted)) !important;
+  border-bottom: 2px solid hsl(var(--border)) !important;
+}
+
+/* Row headers */
+.handsontable .ht_clone_left th {
+  background: hsl(var(--muted)) !important;
+  border-right: 2px solid hsl(var(--border)) !important;
+  color: hsl(var(--muted-foreground)) !important;
+}
+
 /* Fix for Handsontable filter dropdown checkboxes */
 .htDropdownMenu input[type="checkbox"] {
   appearance: checkbox !important;
@@ -26,6 +78,28 @@
   display: flex !important;
   align-items: center !important;
   cursor: pointer !important;
+}
+
+/* Dropdown menu styling */
+.htDropdownMenu {
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 6px !important;
+  background: hsl(var(--background)) !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Button styling in dropdown */
+.htDropdownMenu button {
+  background: hsl(var(--secondary)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  color: hsl(var(--secondary-foreground)) !important;
+  border-radius: 4px !important;
+  padding: 6px 12px !important;
+  font-size: 14px !important;
+}
+
+.htDropdownMenu button:hover {
+  background: hsl(var(--secondary) / 0.8) !important;
 }
 
 :root {
