@@ -38,6 +38,13 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
 
   const { data: savedViews = [] } = useQuery<SavedTableView[]>({
     queryKey: ["/api/saved-views", tableType],
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/saved-views/${tableType}`);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
+    },
   });
 
   const saveViewMutation = useMutation({
@@ -173,6 +180,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
 
   return (
     <div className="flex gap-2">
+      <div className="text-xs text-gray-500">Views: {savedViews.length}</div>
       {savedViews.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
