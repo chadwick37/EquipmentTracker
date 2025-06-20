@@ -156,7 +156,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
             Save View
           </Button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent className="z-[10000]">
           <DialogHeader>
             <DialogTitle>Save Table View</DialogTitle>
             <DialogDescription>

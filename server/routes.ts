@@ -1452,6 +1452,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Saved table views routes
+  app.get("/api/saved-views/:tableType", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { db } = await import("./db");
+      const { savedTableViews } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      
+      const { tableType } = req.params;
+      const views = await db.select()
+        .from(savedTableViews)
+        .where(and(
+          eq(savedTableViews.userId, req.user!.id),
+          eq(savedTableViews.tableType, tableType)
+        ))
+        .orderBy(savedTableViews.name);
+      
+      res.json(views);
+    } catch (error) {
+      console.error("Error fetching saved views:", error);
+      res.status(500).json({ error: "Failed to fetch saved views" });
+    }
+  });
+
+  app.post("/api/saved-views", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { db } = await import("./db");
+      const { savedTableViews, insertSavedTableViewSchema } = await import("@shared/schema");
+      
+      const validatedData = insertSavedTableViewSchema.parse({
+        ...req.body,
+        userId: req.user!.id
+      });
+
+      const [savedView] = await db.insert(savedTableViews)
+        .values(validatedData)
+        .returning();
+
+      res.status(201).json(savedView);
+    } catch (error) {
+      console.error("Error saving table view:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid view data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to save table view" });
+    }
+  });
+
+  app.put("/api/saved-views/:id", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { db } = await import("./db");
+      const { savedTableViews, insertSavedTableViewSchema } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      
+      const { id } = req.params;
+      const validatedData = insertSavedTableViewSchema.parse({
+        ...req.body,
+        userId: req.user!.id
+      });
+
+      const [updatedView] = await db.update(savedTableViews)
+        .set({ ...validatedData, updatedAt: new Date() })
+        .where(and(
+          eq(savedTableViews.id, parseInt(id)),
+          eq(savedTableViews.userId, req.user!.id)
+        ))
+        .returning();
+
+      if (!updatedView) {
+        return res.status(404).json({ error: "Saved view not found" });
+      }
+
+      res.json(updatedView);
+    } catch (error) {
+      console.error("Error updating saved view:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid view data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update saved view" });
+    }
+  });
+
+  app.delete("/api/saved-views/:id", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { db } = await import("./db");
+      const { savedTableViews } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      
+      const { id } = req.params;
+      
+      const [deletedView] = await db.delete(savedTableViews)
+        .where(and(
+          eq(savedTableViews.id, parseInt(id)),
+          eq(savedTableViews.userId, req.user!.id)
+        ))
+        .returning();
+
+      if (!deletedView) {
+        return res.status(404).json({ error: "Saved view not found" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting saved view:", error);
+      res.status(500).json({ error: "Failed to delete saved view" });
+    }
+  });
+
   // Apply authentication middleware to protect API routes that haven't been protected by setupAuth
   // Note: All /api/auth/* routes are handled separately in setupAuth
   app.use("/api", (req: Request, res: Response, next: NextFunction) => {

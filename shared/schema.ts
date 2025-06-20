@@ -163,6 +163,25 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   createdAt: true,
 });
 
+// Saved table views
+export const savedTableViews = pgTable("saved_table_views", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  userId: integer("user_id").references(() => users.id),
+  tableType: text("table_type").notNull(), // 'deals' or 'people'
+  visibleColumns: jsonb("visible_columns").$type<string[]>().notNull(),
+  filters: jsonb("filters").$type<Record<string, any>>(),
+  sortConfig: jsonb("sort_config").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertSavedTableViewSchema = createInsertSchema(savedTableViews).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Activities table
 export const activities = pgTable("activities", {
   id: serial("id").primaryKey(),
@@ -280,6 +299,9 @@ export type InsertActivity = z.infer<typeof insertActivitySchema>;
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type SavedTableView = typeof savedTableViews.$inferSelect;
+export type InsertSavedTableView = z.infer<typeof insertSavedTableViewSchema>;
 
 export type UserNotificationPreferences = typeof userNotificationPreferences.$inferSelect;
 export type InsertUserNotificationPreferences = z.infer<typeof insertUserNotificationPreferencesSchema>;
