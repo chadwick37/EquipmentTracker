@@ -6,9 +6,6 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PlusIcon, Settings2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HotTable } from '@handsontable/react';
-import { registerAllModules } from 'handsontable/registry';
-import 'handsontable/dist/handsontable.full.min.css';
 import { apiRequest } from "@/lib/queryClient";
 import {
   DropdownMenu,
@@ -20,9 +17,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SavedViewsManager } from "@/components/SavedViewsManager";
 import type { SavedTableView } from "@shared/schema";
-
-// Register Handsontable's modules
-registerAllModules();
+import $ from 'jquery';
+import 'datatables.net';
+import 'datatables.net-dt/css/dataTables.dataTables.css';
 
 interface PersonData {
   id: number;
@@ -51,13 +48,69 @@ const availableColumns = [
 const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'type', 'status', 'assignedTo'];
 
 export default function PeopleTable() {
-  const hotTableRef = useRef(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const dataTableRef = useRef<any>(null);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
+  const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
 
   const handleLoadView = (view: SavedTableView) => {
+    console.log('Loading view:', view.name, 'with filters:', view.filters);
     setVisibleColumns(view.visibleColumns);
-    // TODO: Apply filters and sort config when Handsontable filtering is implemented
+    
+    // Apply filters to DataTable
+    setTimeout(() => {
+      if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
+        console.log('Applying filters to DataTable:', view.filters);
+        
+        // Clear existing filters
+        dataTableRef.current.search('').columns().search('').draw();
+        
+        // Apply new filters
+        Object.entries(view.filters).forEach(([column, filterValue]: [string, any]) => {
+          const columnIndex = view.visibleColumns.indexOf(column);
+          if (columnIndex !== -1 && filterValue) {
+            console.log(`Applying filter for column ${column} (${columnIndex}):`, filterValue);
+            dataTableRef.current.column(columnIndex).search(filterValue).draw(false);
+          }
+        });
+        
+        setColumnFilters(view.filters);
+        console.log('Filters applied successfully');
+      } else if (dataTableRef.current) {
+        // Clear filters if no filters in the saved view
+        dataTableRef.current.search('').columns().search('').draw();
+        setColumnFilters({});
+      }
+    }, 100);
+  };
+
+  const getCurrentFilters = () => {
+    const filters: Record<string, any> = {};
+    
+    if (dataTableRef.current) {
+      try {
+        // Get search values from each column
+        visibleColumns.forEach((column, index) => {
+          const searchValue = dataTableRef.current.column(index).search();
+          if (searchValue && searchValue.trim() !== '') {
+            filters[column] = searchValue.trim();
+          }
+        });
+        
+        // Also get global search
+        const globalSearch = dataTableRef.current.search();
+        if (globalSearch && globalSearch.trim() !== '') {
+          filters['_global'] = globalSearch.trim();
+        }
+        
+        console.log('Current filters captured:', filters);
+      } catch (error) {
+        console.warn('Error getting filter conditions:', error);
+      }
+    }
+    
+    return filters;
   };
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
@@ -159,12 +212,77 @@ export default function PeopleTable() {
     });
   }, [people, salespersons]);
 
-  // Force table re-render when data changes
+  // Initialize DataTable when data changes
   useEffect(() => {
-    if (hotTableRef.current?.hotInstance && tableData.length > 0) {
-      hotTableRef.current.hotInstance.loadData(tableData);
+    if (tableRef.current && tableData.length > 0) {
+      // Destroy existing DataTable if it exists
+      if (dataTableRef.current) {
+        dataTableRef.current.destroy();
+      }
+
+      // Initialize new DataTable
+      dataTableRef.current = $(tableRef.current).DataTable({
+        data: tableData,
+        columns: visibleColumns.map(colKey => {
+          const col = availableColumns.find(c => c.key === colKey);
+          return {
+            title: col?.label || colKey,
+            data: colKey,
+            width: col?.width ? `${col.width}px` : undefined,
+            render: (data: any, type: string, row: any) => {
+              // Special rendering for different column types
+              if ((colKey === 'contactName' || colKey === 'company') && data) {
+                return `<a href="/people/${row.id}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">${data}</a>`;
+              }
+              return data || '';
+            }
+          };
+        }),
+        pageLength: 25,
+        responsive: true,
+        dom: 'frtip',
+        scrollX: true,
+        initComplete: function() {
+          // Add individual column filters
+          this.api().columns().every(function() {
+            const column = this;
+            const title = column.header().textContent;
+            
+            const input = document.createElement('input');
+            input.placeholder = `Filter ${title}`;
+            input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
+            
+            $(input).on('keyup change clear', function() {
+              if (column.search() !== (this as HTMLInputElement).value) {
+                column.search((this as HTMLInputElement).value).draw();
+                // Update our filters state
+                setColumnFilters(getCurrentFilters());
+              }
+            });
+            
+            $(column.header()).append($('<div>').append(input));
+          });
+        }
+      });
+
+      // Handle row clicks for navigation
+      $(tableRef.current).on('click', 'a', function(e) {
+        e.preventDefault();
+        const href = $(this).attr('href');
+        if (href) {
+          window.history.pushState({}, '', href);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }
+      });
     }
-  }, [tableData]);
+
+    return () => {
+      if (dataTableRef.current) {
+        dataTableRef.current.destroy();
+        dataTableRef.current = null;
+      }
+    };
+  }, [tableData, visibleColumns]);
   
   const columns = useMemo(() => {
     return availableColumns
@@ -267,6 +385,7 @@ export default function PeopleTable() {
           <SavedViewsManager 
             tableType="people"
             currentColumns={visibleColumns}
+            currentFilters={getCurrentFilters()}
             onLoadView={handleLoadView}
           />
           <DropdownMenu>

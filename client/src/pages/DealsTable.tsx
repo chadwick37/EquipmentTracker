@@ -481,6 +481,7 @@ export default function DealsTable() {
           <SavedViewsManager 
             tableType="deals"
             currentColumns={visibleColumns}
+            currentFilters={getCurrentFilters()}
             onLoadView={handleLoadView}
           />
           <DropdownMenu>
