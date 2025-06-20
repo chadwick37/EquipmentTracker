@@ -230,7 +230,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
               Saved Views ({savedViews.length})
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-64 z-[9999]">
+          <DropdownMenuContent className="w-64 z-[8000]">
             <DropdownMenuLabel>Manage Saved Views</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {savedViews.map((view) => (
@@ -275,7 +275,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
             Save View
           </Button>
         </DialogTrigger>
-        <DialogContent className="z-[10000]">
+        <DialogContent className="z-[9000]">
           <DialogHeader>
             <DialogTitle>Save Table View</DialogTitle>
             <DialogDescription>
@@ -311,7 +311,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="z-[10000]">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Saved View</AlertDialogTitle>
             <AlertDialogDescription>

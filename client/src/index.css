@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Custom z-index layering for proper dialog stacking */
+.handsontable {
+  z-index: 1000 !important;
+}
+
+/* Dropdown menus should be above tables */
+[data-radix-popper-content-wrapper] {
+  z-index: 8000 !important;
+}
+
+/* Regular dialogs above dropdowns */
+[data-radix-dialog-overlay] {
+  z-index: 9000 !important;
+}
+
+[data-radix-dialog-content] {
+  z-index: 9001 !important;
+}
+
+/* Alert dialogs above everything else */
+[data-radix-alert-dialog-overlay] {
+  z-index: 10000 !important;
+}
+
+[data-radix-alert-dialog-content] {
+  z-index: 10001 !important;
+}
+
 /* Custom Handsontable styling to match app design */
 .handsontable {
   border: 1px solid hsl(var(--border)) !important;
