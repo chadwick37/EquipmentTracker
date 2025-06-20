@@ -43,6 +43,10 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
   const saveViewMutation = useMutation({
     mutationFn: async (data: { name: string; tableType: string; visibleColumns: string[] }) => {
       const res = await apiRequest("POST", "/api/saved-views", data);
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || `HTTP ${res.status}`);
+      }
       return await res.json();
     },
     onSuccess: () => {
@@ -55,9 +59,10 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
       });
     },
     onError: (error: Error) => {
+      console.error("Save view error:", error);
       toast({
-        title: "Save failed",
-        description: error.message,
+        title: "Save failed", 
+        description: error.message || "Failed to save view",
         variant: "destructive",
       });
     },
