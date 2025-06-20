@@ -297,9 +297,30 @@ export function SavedViewsManager({ tableType, currentColumns, currentFilters = 
                 onChange={(e) => setViewName(e.target.value)}
               />
             </div>
-            <div className="text-sm text-gray-600">
-              Current columns: {currentColumns.join(", ")}
+            
+            <div className="text-sm text-muted-foreground space-y-2">
+              <div>
+                <p className="font-medium">Current columns ({currentColumns.length}):</p>
+                <p className="break-words">{currentColumns.join(", ")}</p>
+              </div>
+              
+              {currentFilters && Object.keys(currentFilters).length > 0 && (
+                <div>
+                  <p className="font-medium">Active filters ({Object.keys(currentFilters).length}):</p>
+                  <p className="break-words text-xs">
+                    {Object.entries(currentFilters).map(([column, filter]: [string, any]) => 
+                      `${column}: ${filter.type || 'filtered'}`
+                    ).join(", ")}
+                  </p>
+                </div>
+              )}
             </div>
+
+            {savedViews.length > 0 && (
+              <div className="text-xs text-muted-foreground border-t pt-2">
+                <p>Tip: You can also update existing views using the save icon in the dropdown menu.</p>
+              </div>
+            )}
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
