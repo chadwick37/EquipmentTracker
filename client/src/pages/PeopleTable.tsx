@@ -54,6 +54,11 @@ export default function PeopleTable() {
   const hotTableRef = useRef(null);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
+
+  const handleLoadView = (view: SavedTableView) => {
+    setVisibleColumns(view.visibleColumns);
+    // TODO: Apply filters and sort config when Handsontable filtering is implemented
+  };
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
