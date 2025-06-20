@@ -56,24 +56,48 @@ export default function DealsTable() {
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
 
   const handleLoadView = (view: SavedTableView) => {
+    console.log('Loading view:', view.name, 'with filters:', view.filters);
     setVisibleColumns(view.visibleColumns);
-    if (view.filters) {
-      setColumnFilters(view.filters);
-      // Apply filters to Handsontable
-      if (hotTableRef.current) {
-        const hot = (hotTableRef.current as any).hotInstance;
-        if (hot) {
-          hot.getPlugin('filters').clearConditions();
-          Object.entries(view.filters).forEach(([column, condition]) => {
-            const columnIndex = visibleColumns.indexOf(column);
-            if (columnIndex !== -1 && condition) {
-              hot.getPlugin('filters').addCondition(columnIndex, condition.type, condition.args);
-            }
-          });
-          hot.getPlugin('filters').filter();
+    
+    // Use setTimeout to ensure Handsontable is updated with new columns first
+    setTimeout(() => {
+      if (view.filters && Object.keys(view.filters).length > 0) {
+        setColumnFilters(view.filters);
+        // Apply filters to Handsontable
+        if (hotTableRef.current) {
+          const hot = (hotTableRef.current as any).hotInstance;
+          if (hot && hot.getPlugin('filters')) {
+            console.log('Applying filters to Handsontable:', view.filters);
+            hot.getPlugin('filters').clearConditions();
+            
+            Object.entries(view.filters).forEach(([column, conditions]: [string, any]) => {
+              const columnIndex = view.visibleColumns.indexOf(column);
+              if (columnIndex !== -1 && conditions && Array.isArray(conditions)) {
+                conditions.forEach((condition: any) => {
+                  if (condition.type && condition.args) {
+                    console.log(`Adding condition for column ${column} (index ${columnIndex}):`, condition);
+                    hot.getPlugin('filters').addCondition(columnIndex, condition.type, condition.args);
+                  }
+                });
+              }
+            });
+            
+            hot.getPlugin('filters').filter();
+            console.log('Filters applied successfully');
+          }
         }
+      } else {
+        // Clear any existing filters if no filters in the saved view
+        if (hotTableRef.current) {
+          const hot = (hotTableRef.current as any).hotInstance;
+          if (hot && hot.getPlugin('filters')) {
+            hot.getPlugin('filters').clearConditions();
+            hot.getPlugin('filters').filter();
+          }
+        }
+        setColumnFilters({});
       }
-    }
+    }, 100);
   };
 
   const getCurrentFilters = () => {
@@ -82,12 +106,22 @@ export default function DealsTable() {
       if (hot && hot.getPlugin('filters')) {
         const filters: Record<string, any> = {};
         const filtersPlugin = hot.getPlugin('filters');
-        visibleColumns.forEach((column, index) => {
-          const conditions = filtersPlugin.getConditions(index);
-          if (conditions && conditions.length > 0) {
-            filters[column] = conditions[0]; // Store the first condition
-          }
-        });
+        
+        // Get all conditions from the filters plugin
+        const conditionCollection = filtersPlugin.getConditions();
+        if (conditionCollection && conditionCollection.conditions) {
+          conditionCollection.conditions.forEach((conditionsByColumn: any, columnIndex: number) => {
+            if (conditionsByColumn && conditionsByColumn.length > 0 && columnIndex < visibleColumns.length) {
+              const column = visibleColumns[columnIndex];
+              filters[column] = conditionsByColumn.map((condition: any) => ({
+                type: condition.name,
+                args: condition.args
+              }));
+            }
+          });
+        }
+        
+        console.log('Current filters captured:', filters);
         return filters;
       }
     }
@@ -319,6 +353,12 @@ export default function DealsTable() {
     autoWrapCol: true,
     filters: true,
     dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
+    afterFilter: () => {
+      // Update column filters state when filters change
+      console.log('Filter changed, updating state');
+      const newFilters = getCurrentFilters();
+      setColumnFilters(newFilters);
+    },
     columnSorting: {
       indicator: true,
       headerAction: true,
@@ -336,7 +376,7 @@ export default function DealsTable() {
     manualColumnResize: true,
     search: true,
     afterChange: handleAfterChange,
-  }), [tableData, columns, handleAfterChange]);
+  }), [tableData, columns, handleAfterChange, getCurrentFilters]);
   
   if (isLoading) {
     return (
