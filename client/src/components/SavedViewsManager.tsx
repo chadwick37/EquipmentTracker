@@ -86,30 +86,50 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
     },
   });
 
-  const deleteViewMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("DELETE", `/api/saved-views/${id}`);
+
+
+  const updateViewMutation = useMutation({
+    mutationFn: async (data: { id: number; name: string; tableType: string; visibleColumns: string[] }) => {
+      const res = await apiRequest("PUT", `/api/saved-views/${data.id}`, {
+        name: data.name,
+        tableType: data.tableType,
+        visibleColumns: data.visibleColumns,
+      });
       if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText || `HTTP ${res.status}`);
+        let errorText = `HTTP ${res.status}`;
+        try {
+          const contentType = res.headers.get('content-type');
+          if (contentType && contentType.includes('application/json')) {
+            const errorJson = await res.json();
+            errorText = errorJson.error || errorJson.message || errorText;
+          } else {
+            errorText = await res.text() || errorText;
+          }
+        } catch (parseError) {
+          console.error("Error parsing error response:", parseError);
+        }
+        throw new Error(errorText);
       }
       return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/saved-views", tableType] });
       toast({
-        title: "View deleted",
-        description: "The saved view has been deleted.",
+        title: "View updated",
+        description: "Saved view has been updated with current settings.",
       });
     },
     onError: (error: Error) => {
+      console.error("Update view error:", error);
       toast({
-        title: "Delete failed",
-        description: error.message,
+        title: "Update failed",
+        description: error.message || "Failed to update view",
         variant: "destructive",
       });
     },
   });
+
+
 
   const handleSaveView = () => {
     if (!viewName.trim()) {
@@ -136,6 +156,15 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
     });
   };
 
+  const handleUpdateView = (view: SavedTableView) => {
+    updateViewMutation.mutate({
+      id: view.id,
+      name: view.name,
+      tableType,
+      visibleColumns: currentColumns,
+    });
+  };
+
   const handleDeleteView = (id: number, name: string) => {
     if (confirm(`Are you sure you want to delete the saved view "${name}"?`)) {
       deleteViewMutation.mutate(id);
@@ -147,13 +176,13 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
       {savedViews.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline">
+            <Button variant="outline" size="sm">
               <BookmarkIcon className="mr-2 h-4 w-4" />
-              Load View
+              Saved Views ({savedViews.length})
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56 z-[9999]">
-            <DropdownMenuLabel>Saved Views</DropdownMenuLabel>
+          <DropdownMenuContent className="w-64 z-[9999]">
+            <DropdownMenuLabel>Manage Saved Views</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {savedViews.map((view) => (
               <div key={view.id} className="flex items-center justify-between px-2 py-1 hover:bg-gray-50">
@@ -161,15 +190,29 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
                   onClick={() => handleLoadView(view)}
                   className="flex-1 text-left text-sm py-1 hover:text-blue-600"
                 >
-                  {view.name}
+                  <div className="flex flex-col">
+                    <span className="font-medium">{view.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {view.visibleColumns.length} columns
+                    </span>
+                  </div>
                 </button>
-                <button
-                  onClick={() => handleDeleteView(view.id, view.name)}
-                  className="p-1 hover:text-red-600"
-                  title="Delete view"
-                >
-                  <Trash2Icon className="h-3 w-3" />
-                </button>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => handleUpdateView(view)}
+                    className="p-1 hover:text-blue-600"
+                    title="Update view with current settings"
+                  >
+                    <SaveIcon className="h-3 w-3" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteView(view.id, view.name)}
+                    className="p-1 hover:text-red-600"
+                    title="Delete view"
+                  >
+                    <Trash2Icon className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
             ))}
           </DropdownMenuContent>
@@ -187,7 +230,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
           <DialogHeader>
             <DialogTitle>Save Table View</DialogTitle>
             <DialogDescription>
-              Save your current column selection and filters as a named view that you can reload later.
+              Save your current column selection as a named view that you can reload later. You can also update existing views with new column settings.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
