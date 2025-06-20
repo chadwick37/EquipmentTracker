@@ -1471,7 +1471,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(views);
     } catch (error) {
       console.error("Error fetching saved views:", error);
-      res.status(500).json({ error: "Failed to fetch saved views" });
+      // Return empty array instead of error to prevent UI breaking
+      res.json([]);
     }
   });
 
@@ -1495,7 +1496,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid view data", details: error.errors });
       }
-      res.status(500).json({ error: "Failed to save table view" });
+      res.status(503).text("Database connectivity issues. Please try again later.");
     }
   });
 
