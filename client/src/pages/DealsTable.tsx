@@ -7,9 +7,6 @@ import { PlusIcon, Settings2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Deal } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HotTable } from '@handsontable/react';
-import { registerAllModules } from 'handsontable/registry';
-import 'handsontable/dist/handsontable.full.min.css';
 import { apiRequest } from "@/lib/queryClient";
 import {
   DropdownMenu,
@@ -21,9 +18,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SavedViewsManager } from "@/components/SavedViewsManager";
 import type { SavedTableView } from "@shared/schema";
-
-// Register Handsontable's modules
-registerAllModules();
+import $ from 'jquery';
+import 'datatables.net';
+import 'datatables.net-dt/css/dataTables.dataTables.css';
 
 // Define all available columns for deals
 const dealColumns = [
@@ -50,7 +47,8 @@ const availableColumns = [...dealColumns, ...peopleColumns];
 const defaultVisibleColumns = ['title', 'product', 'value', 'stage', 'assignedTo', 'created'];
 
 export default function DealsTable() {
-  const hotTableRef = useRef(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const dataTableRef = useRef<any>(null);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
@@ -59,120 +57,59 @@ export default function DealsTable() {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
     setVisibleColumns(view.visibleColumns);
     
-    // Use setTimeout to ensure Handsontable is updated with new columns first
+    // Apply filters to DataTable
     setTimeout(() => {
-      if (view.filters && Object.keys(view.filters).length > 0) {
+      if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
+        console.log('Applying filters to DataTable:', view.filters);
+        
+        // Clear existing filters
+        dataTableRef.current.search('').columns().search('').draw();
+        
+        // Apply new filters
+        Object.entries(view.filters).forEach(([column, filterValue]: [string, any]) => {
+          const columnIndex = view.visibleColumns.indexOf(column);
+          if (columnIndex !== -1 && filterValue) {
+            console.log(`Applying filter for column ${column} (${columnIndex}):`, filterValue);
+            dataTableRef.current.column(columnIndex).search(filterValue).draw(false);
+          }
+        });
+        
         setColumnFilters(view.filters);
-        // Apply filters to Handsontable
-        if (hotTableRef.current) {
-          const hot = (hotTableRef.current as any).hotInstance;
-          if (hot && hot.getPlugin('filters')) {
-            console.log('Applying filters to Handsontable:', view.filters);
-            hot.getPlugin('filters').clearConditions();
-            
-            Object.entries(view.filters).forEach(([column, conditions]: [string, any]) => {
-              const columnIndex = view.visibleColumns.indexOf(column);
-              if (columnIndex !== -1 && conditions && Array.isArray(conditions)) {
-                conditions.forEach((condition: any) => {
-                  try {
-                    if (condition.type) {
-                      console.log(`Adding condition for column ${column} (index ${columnIndex}):`, condition);
-                      const args = condition.args || [];
-                      hot.getPlugin('filters').addCondition(columnIndex, condition.type, args);
-                    }
-                  } catch (error) {
-                    console.warn(`Failed to add condition for column ${column}:`, error);
-                  }
-                });
-              }
-            });
-            
-            hot.getPlugin('filters').filter();
-            console.log('Filters applied successfully');
-          }
-        }
-      } else {
-        // Clear any existing filters if no filters in the saved view
-        if (hotTableRef.current) {
-          const hot = (hotTableRef.current as any).hotInstance;
-          if (hot && hot.getPlugin('filters')) {
-            hot.getPlugin('filters').clearConditions();
-            hot.getPlugin('filters').filter();
-          }
-        }
+        console.log('Filters applied successfully');
+      } else if (dataTableRef.current) {
+        // Clear filters if no filters in the saved view
+        dataTableRef.current.search('').columns().search('').draw();
         setColumnFilters({});
       }
     }, 100);
   };
 
   const getCurrentFilters = () => {
-    if (hotTableRef.current) {
-      const hot = (hotTableRef.current as any).hotInstance;
-      if (hot && hot.getPlugin('filters')) {
-        const filters: Record<string, any> = {};
-        const filtersPlugin = hot.getPlugin('filters');
+    const filters: Record<string, any> = {};
+    
+    if (dataTableRef.current) {
+      try {
+        // Get search values from each column
+        visibleColumns.forEach((column, index) => {
+          const searchValue = dataTableRef.current.column(index).search();
+          if (searchValue && searchValue.trim() !== '') {
+            filters[column] = searchValue.trim();
+          }
+        });
         
-        try {
-          // Try different approaches to get filter conditions
-          console.log('Attempting to get filter conditions...');
-          
-          // Method 1: Try getConditions() with column index
-          for (let i = 0; i < visibleColumns.length; i++) {
-            try {
-              const conditions = filtersPlugin.getConditions(i);
-              if (conditions && conditions.length > 0) {
-                const column = visibleColumns[i];
-                console.log(`Found conditions for column ${column} (${i}):`, conditions);
-                filters[column] = conditions.map((condition: any) => ({
-                  type: condition.name || condition.type || condition.func,
-                  args: condition.args || [condition.value] || []
-                }));
-              }
-            } catch (e) {
-              // Continue to next column
-            }
-          }
-
-          // Method 2: Try to access internal filter state
-          if (Object.keys(filters).length === 0) {
-            try {
-              const filterState = (filtersPlugin as any).conditionCollection;
-              if (filterState && filterState.conditions) {
-                filterState.conditions.forEach((columnConditions: any, columnIndex: number) => {
-                  if (columnConditions && columnConditions.length > 0 && columnIndex < visibleColumns.length) {
-                    const column = visibleColumns[columnIndex];
-                    console.log(`Found internal conditions for column ${column}:`, columnConditions);
-                    filters[column] = columnConditions.map((condition: any) => ({
-                      type: condition.name || condition.type,
-                      args: condition.args || []
-                    }));
-                  }
-                });
-              }
-            } catch (e) {
-              console.warn('Method 2 failed:', e);
-            }
-          }
-
-          // Method 3: Check if there are any active filters at all
-          if (Object.keys(filters).length === 0) {
-            try {
-              const hasFilters = filtersPlugin.getFilters && filtersPlugin.getFilters().length > 0;
-              console.log('Has any filters:', hasFilters);
-            } catch (e) {
-              console.warn('Method 3 failed:', e);
-            }
-          }
-          
-        } catch (error) {
-          console.warn('Error getting filter conditions:', error);
+        // Also get global search
+        const globalSearch = dataTableRef.current.search();
+        if (globalSearch && globalSearch.trim() !== '') {
+          filters['_global'] = globalSearch.trim();
         }
         
         console.log('Current filters captured:', filters);
-        return filters;
+      } catch (error) {
+        console.warn('Error getting filter conditions:', error);
       }
     }
-    return {};
+    
+    return filters;
   };
   
   const { data: deals = [], isLoading, refetch } = useQuery<Deal[]>({
@@ -308,12 +245,80 @@ export default function DealsTable() {
     });
   }, [deals, salespersons, dealPeopleMap]);
 
-  // Force table re-render when data changes
+  // Initialize DataTable when data changes
   useEffect(() => {
-    if (hotTableRef.current?.hotInstance && tableData.length > 0) {
-      hotTableRef.current.hotInstance.loadData(tableData);
+    if (tableRef.current && tableDataWithPersonIds.length > 0) {
+      // Destroy existing DataTable if it exists
+      if (dataTableRef.current) {
+        dataTableRef.current.destroy();
+      }
+
+      // Initialize new DataTable
+      dataTableRef.current = $(tableRef.current).DataTable({
+        data: tableDataWithPersonIds,
+        columns: visibleColumns.map(colKey => {
+          const col = availableColumns.find(c => c.key === colKey);
+          return {
+            title: col?.label || colKey,
+            data: colKey,
+            width: col?.width ? `${col.width}px` : undefined,
+            render: (data: any, type: string, row: any) => {
+              // Special rendering for different column types
+              if (colKey === 'title') {
+                return `<a href="/deals/${row.id}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">${data}</a>`;
+              }
+              if (colKey === 'primaryContact' && row.primaryContact) {
+                return `<a href="/people/${row.primaryPersonId || ''}" class="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">${data}</a>`;
+              }
+              return data || '';
+            }
+          };
+        }),
+        pageLength: 25,
+        responsive: true,
+        dom: 'frtip',
+        scrollX: true,
+        initComplete: function() {
+          // Add individual column filters
+          this.api().columns().every(function() {
+            const column = this;
+            const title = column.header().textContent;
+            
+            const input = document.createElement('input');
+            input.placeholder = `Filter ${title}`;
+            input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
+            
+            $(input).on('keyup change clear', function() {
+              if (column.search() !== (this as HTMLInputElement).value) {
+                column.search((this as HTMLInputElement).value).draw();
+                // Update our filters state
+                setColumnFilters(getCurrentFilters());
+              }
+            });
+            
+            $(column.header()).append($('<div>').append(input));
+          });
+        }
+      });
+
+      // Handle row clicks for navigation
+      $(tableRef.current).on('click', 'a', function(e) {
+        e.preventDefault();
+        const href = $(this).attr('href');
+        if (href) {
+          window.history.pushState({}, '', href);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }
+      });
     }
-  }, [tableData]);
+
+    return () => {
+      if (dataTableRef.current) {
+        dataTableRef.current.destroy();
+        dataTableRef.current = null;
+      }
+    };
+  }, [tableDataWithPersonIds, visibleColumns]);
   
   const columns = useMemo(() => {
     return availableColumns

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Custom z-index layering for proper dialog stacking */
-.handsontable {
+.dataTables_wrapper {
   z-index: 1000 !important;
 }
 
@@ -30,52 +30,68 @@
   z-index: 10001 !important;
 }
 
-/* Custom Handsontable styling to match app design */
-.handsontable {
+/* Custom DataTables styling to match app design */
+.dataTables_wrapper {
+  font-family: inherit !important;
+}
+
+.dataTables_wrapper table.dataTable {
   border: 1px solid hsl(var(--border)) !important;
   border-radius: 8px !important;
   overflow: hidden !important;
-  font-family: inherit !important;
   background: hsl(var(--background)) !important;
 }
 
-.handsontable th,
-.handsontable td {
-  border-right: 1px solid hsl(var(--border)) !important;
-  border-bottom: 1px solid hsl(var(--border)) !important;
-  padding: 8px 12px !important;
-  font-size: 14px !important;
-  box-sizing: border-box !important;
-}
-
-.handsontable th {
+.dataTables_wrapper table.dataTable thead th,
+.dataTables_wrapper table.dataTable thead td {
   background: hsl(var(--muted)) !important;
   color: hsl(var(--foreground)) !important;
   font-weight: 600 !important;
+  border-bottom: 1px solid hsl(var(--border)) !important;
+  padding: 8px 12px !important;
 }
 
-.handsontable td {
+.dataTables_wrapper table.dataTable tbody th,
+.dataTables_wrapper table.dataTable tbody td {
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-bottom: 1px solid hsl(var(--border)) !important;
+  padding: 8px 12px !important;
+}
+
+.dataTables_wrapper table.dataTable.stripe tbody tr.odd,
+.dataTables_wrapper table.dataTable.display tbody tr.odd {
+  background-color: hsl(var(--muted) / 0.3) !important;
+}
+
+.dataTables_wrapper table.dataTable tbody tr:hover {
+  background-color: hsl(var(--muted) / 0.5) !important;
+}
+
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 4px !important;
+  padding: 4px 8px !important;
   background: hsl(var(--background)) !important;
   color: hsl(var(--foreground)) !important;
 }
 
-.handsontable tbody tr:nth-child(even) td {
-  background: hsl(var(--muted) / 0.3) !important;
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  border: 1px solid hsl(var(--border)) !important;
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
-.handsontable tbody tr:hover td {
-  background: hsl(var(--muted) / 0.5) !important;
-}
-
-/* Ensure proper alignment */
-.handsontable .wtHolder {
-  border-radius: 8px !important;
-}
-
-.handsontable .ht_clone_top,
-.handsontable .ht_clone_left,
-.handsontable .ht_clone_top_left_corner {
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover {
   background: hsl(var(--muted)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+  background: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border: 1px solid hsl(var(--primary)) !important;
 }
 
 .handsontable .ht_clone_top th,
