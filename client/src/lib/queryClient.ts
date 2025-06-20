@@ -22,7 +22,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
-): Promise<any> {
+): Promise<Response> {
   // Normalize the URL to ensure we're always accessing the current server
   const apiUrl = getApiUrl(url);
   
@@ -34,6 +34,17 @@ export async function apiRequest(
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
+
+  return res;
+}
+
+// Legacy function for backwards compatibility with existing code
+export async function apiRequestLegacy(
+  method: string,
+  url: string,
+  data?: unknown | undefined,
+): Promise<any> {
+  const res = await apiRequest(method, url, data);
 
   // Special handling for Gmail API which may return a successful status
   // but have issues with JSON parsing

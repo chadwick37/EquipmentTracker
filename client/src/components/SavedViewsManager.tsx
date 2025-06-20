@@ -47,12 +47,17 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
       console.log("Response status:", res.status, "OK:", res.ok);
       
       if (!res.ok) {
-        let errorText;
+        let errorText = `HTTP ${res.status}`;
         try {
-          const errorJson = await res.json();
-          errorText = errorJson.error || errorJson.message || `HTTP ${res.status}`;
-        } catch {
-          errorText = await res.text() || `HTTP ${res.status}`;
+          const contentType = res.headers.get('content-type');
+          if (contentType && contentType.includes('application/json')) {
+            const errorJson = await res.json();
+            errorText = errorJson.error || errorJson.message || errorText;
+          } else {
+            errorText = await res.text() || errorText;
+          }
+        } catch (parseError) {
+          console.error("Error parsing error response:", parseError);
         }
         console.error("Error response:", errorText);
         throw new Error(errorText);
@@ -84,6 +89,10 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
   const deleteViewMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await apiRequest("DELETE", `/api/saved-views/${id}`);
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || `HTTP ${res.status}`);
+      }
       return await res.json();
     },
     onSuccess: () => {
