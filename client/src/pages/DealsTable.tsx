@@ -74,9 +74,13 @@ export default function DealsTable() {
               const columnIndex = view.visibleColumns.indexOf(column);
               if (columnIndex !== -1 && conditions && Array.isArray(conditions)) {
                 conditions.forEach((condition: any) => {
-                  if (condition.type && condition.args) {
-                    console.log(`Adding condition for column ${column} (index ${columnIndex}):`, condition);
-                    hot.getPlugin('filters').addCondition(columnIndex, condition.type, condition.args);
+                  try {
+                    if (condition.type && condition.args) {
+                      console.log(`Adding condition for column ${column} (index ${columnIndex}):`, condition);
+                      hot.getPlugin('filters').addCondition(columnIndex, condition.type, condition.args);
+                    }
+                  } catch (error) {
+                    console.warn(`Failed to add condition for column ${column}:`, error);
                   }
                 });
               }
@@ -107,18 +111,23 @@ export default function DealsTable() {
         const filters: Record<string, any> = {};
         const filtersPlugin = hot.getPlugin('filters');
         
-        // Get all conditions from the filters plugin
-        const conditionCollection = filtersPlugin.getConditions();
-        if (conditionCollection && conditionCollection.conditions) {
-          conditionCollection.conditions.forEach((conditionsByColumn: any, columnIndex: number) => {
-            if (conditionsByColumn && conditionsByColumn.length > 0 && columnIndex < visibleColumns.length) {
-              const column = visibleColumns[columnIndex];
-              filters[column] = conditionsByColumn.map((condition: any) => ({
-                type: condition.name,
-                args: condition.args
-              }));
+        try {
+          // Check each column for filter conditions
+          visibleColumns.forEach((column, index) => {
+            try {
+              const conditions = filtersPlugin.getConditions(index);
+              if (conditions && conditions.length > 0) {
+                filters[column] = conditions.map((condition: any) => ({
+                  type: condition.name || condition.type,
+                  args: condition.args || condition.value
+                }));
+              }
+            } catch (e) {
+              // Skip if column doesn't have conditions
             }
           });
+        } catch (error) {
+          console.warn('Error getting filter conditions:', error);
         }
         
         console.log('Current filters captured:', filters);
@@ -355,9 +364,13 @@ export default function DealsTable() {
     dropdownMenu: ['filter_by_condition', 'filter_by_value', 'filter_action_bar'],
     afterFilter: () => {
       // Update column filters state when filters change
-      console.log('Filter changed, updating state');
-      const newFilters = getCurrentFilters();
-      setColumnFilters(newFilters);
+      try {
+        console.log('Filter changed, updating state');
+        const newFilters = getCurrentFilters();
+        setColumnFilters(newFilters);
+      } catch (error) {
+        console.warn('Error updating filter state:', error);
+      }
     },
     columnSorting: {
       indicator: true,
