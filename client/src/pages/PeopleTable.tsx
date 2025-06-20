@@ -18,6 +18,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { SavedViewsManager } from "@/components/SavedViewsManager";
+import type { SavedTableView } from "@shared/schema";
 
 // Register Handsontable's modules
 registerAllModules();

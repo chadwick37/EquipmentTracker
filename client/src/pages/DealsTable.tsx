@@ -19,6 +19,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { SavedViewsManager } from "@/components/SavedViewsManager";
+import type { SavedTableView } from "@shared/schema";
 
 // Register Handsontable's modules
 registerAllModules();
@@ -51,6 +53,11 @@ export default function DealsTable() {
   const hotTableRef = useRef(null);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
+
+  const handleLoadView = (view: SavedTableView) => {
+    setVisibleColumns(view.visibleColumns);
+    // TODO: Apply filters and sort config when Handsontable filtering is implemented
+  };
   
   const { data: deals = [], isLoading, refetch } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],
