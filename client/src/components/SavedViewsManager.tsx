@@ -180,7 +180,6 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
 
   return (
     <div className="flex gap-2">
-      <div className="text-xs text-gray-500">Views: {savedViews.length}</div>
       {savedViews.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
