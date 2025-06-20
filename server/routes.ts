@@ -1496,7 +1496,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid view data", details: error.errors });
       }
-      res.status(503).text("Database connectivity issues. Please try again later.");
+      res.status(503).send("Database connectivity issues. Please try again later.");
     }
   });
 
