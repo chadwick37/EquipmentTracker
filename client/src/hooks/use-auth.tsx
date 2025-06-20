@@ -63,8 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
       try {
-        // apiRequest now returns the JSON directly
-        return await apiRequest("GET", "/api/auth/user");
+        const res = await apiRequest("GET", "/api/auth/user");
+        if (res.status === 401) {
+          return { authenticated: false };
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return await res.json();
       } catch (err) {
         // If we get a 401, just return not authenticated
         if (err instanceof Error && err.message.includes("401")) {
@@ -87,8 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle login
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
-      // apiRequest now returns the JSON directly
-      return await apiRequest("POST", "/api/auth/login", credentials);
+      const res = await apiRequest("POST", "/api/auth/login", credentials);
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || `HTTP ${res.status}`);
+      }
+      return await res.json();
     },
     onSuccess: (data) => {
       console.log("Login successful:", data);
@@ -121,8 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle register
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterData) => {
-      // apiRequest now returns the JSON directly
-      return await apiRequest("POST", "/api/auth/register", data);
+      const res = await apiRequest("POST", "/api/auth/register", data);
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || `HTTP ${res.status}`);
+      }
+      return await res.json();
     },
     onSuccess: (data) => {
       console.log("Registration successful:", data);
@@ -156,7 +170,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
-        await apiRequest("POST", "/api/auth/logout");
+        const res = await apiRequest("POST", "/api/auth/logout");
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(errorText || `HTTP ${res.status}`);
+        }
         return true;
       } catch (error) {
         console.error("Logout API error:", error);
