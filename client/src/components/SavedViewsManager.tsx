@@ -105,7 +105,32 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
     },
   });
 
-
+  const deleteViewMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/saved-views/${id}`);
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || `HTTP ${res.status}`);
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/saved-views", tableType] });
+      setIsDeleteDialogOpen(false);
+      setViewToDelete(null);
+      toast({
+        title: "View deleted",
+        description: "The saved view has been deleted.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const updateViewMutation = useMutation({
     mutationFn: async (data: { id: number; name: string; tableType: string; visibleColumns: string[] }) => {
