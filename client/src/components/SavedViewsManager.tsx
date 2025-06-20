@@ -42,12 +42,25 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
 
   const saveViewMutation = useMutation({
     mutationFn: async (data: { name: string; tableType: string; visibleColumns: string[] }) => {
+      console.log("Saving view with data:", data);
       const res = await apiRequest("POST", "/api/saved-views", data);
+      console.log("Response status:", res.status, "OK:", res.ok);
+      
       if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText || `HTTP ${res.status}`);
+        let errorText;
+        try {
+          const errorJson = await res.json();
+          errorText = errorJson.error || errorJson.message || `HTTP ${res.status}`;
+        } catch {
+          errorText = await res.text() || `HTTP ${res.status}`;
+        }
+        console.error("Error response:", errorText);
+        throw new Error(errorText);
       }
-      return await res.json();
+      
+      const result = await res.json();
+      console.log("Successfully saved view:", result);
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/saved-views", tableType] });

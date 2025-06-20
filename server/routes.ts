@@ -1481,6 +1481,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { db } = await import("./db");
       const { savedTableViews, insertSavedTableViewSchema } = await import("@shared/schema");
       
+      console.log("Saving view with data:", req.body);
+      
       const validatedData = insertSavedTableViewSchema.parse({
         ...req.body,
         userId: req.user!.id
@@ -1490,13 +1492,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .values(validatedData)
         .returning();
 
+      console.log("Successfully saved view:", savedView);
       res.status(201).json(savedView);
     } catch (error) {
       console.error("Error saving table view:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid view data", details: error.errors });
       }
-      res.status(503).send("Database connectivity issues. Please try again later.");
+      res.status(503).json({ error: "Database connectivity issues. Please try again later." });
     }
   });
 
