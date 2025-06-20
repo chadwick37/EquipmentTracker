@@ -37,10 +37,11 @@ import { useToast } from "@/hooks/use-toast";
 interface SavedViewsManagerProps {
   tableType: 'deals' | 'people';
   currentColumns: string[];
+  currentFilters?: Record<string, any>;
   onLoadView: (view: SavedTableView) => void;
 }
 
-export function SavedViewsManager({ tableType, currentColumns, onLoadView }: SavedViewsManagerProps) {
+export function SavedViewsManager({ tableType, currentColumns, currentFilters = {}, onLoadView }: SavedViewsManagerProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [viewToDelete, setViewToDelete] = useState<{ id: number; name: string } | null>(null);
@@ -60,7 +61,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
   });
 
   const saveViewMutation = useMutation({
-    mutationFn: async (data: { name: string; tableType: string; visibleColumns: string[] }) => {
+    mutationFn: async (data: { name: string; tableType: string; visibleColumns: string[]; filters?: Record<string, any> }) => {
       console.log("Saving view with data:", data);
       const res = await apiRequest("POST", "/api/saved-views", data);
       console.log("Response status:", res.status, "OK:", res.ok);
@@ -133,11 +134,12 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
   });
 
   const updateViewMutation = useMutation({
-    mutationFn: async (data: { id: number; name: string; tableType: string; visibleColumns: string[] }) => {
+    mutationFn: async (data: { id: number; name: string; tableType: string; visibleColumns: string[]; filters?: Record<string, any> }) => {
       const res = await apiRequest("PUT", `/api/saved-views/${data.id}`, {
         name: data.name,
         tableType: data.tableType,
         visibleColumns: data.visibleColumns,
+        filters: data.filters,
       });
       if (!res.ok) {
         let errorText = `HTTP ${res.status}`;
@@ -189,6 +191,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
       name: viewName.trim(),
       tableType,
       visibleColumns: currentColumns,
+      filters: currentFilters,
     });
   };
 
@@ -206,6 +209,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
       name: view.name,
       tableType,
       visibleColumns: currentColumns,
+      filters: currentFilters,
     });
   };
 
@@ -243,6 +247,7 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
                     <span className="font-medium">{view.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {view.visibleColumns.length} columns
+                      {view.filters && Object.keys(view.filters).length > 0 && `, ${Object.keys(view.filters).length} filters`}
                     </span>
                   </div>
                 </button>

@@ -53,10 +53,45 @@ export default function DealsTable() {
   const hotTableRef = useRef(null);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
+  const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
 
   const handleLoadView = (view: SavedTableView) => {
     setVisibleColumns(view.visibleColumns);
-    // TODO: Apply filters and sort config when Handsontable filtering is implemented
+    if (view.filters) {
+      setColumnFilters(view.filters);
+      // Apply filters to Handsontable
+      if (hotTableRef.current) {
+        const hot = (hotTableRef.current as any).hotInstance;
+        if (hot) {
+          hot.getPlugin('filters').clearConditions();
+          Object.entries(view.filters).forEach(([column, condition]) => {
+            const columnIndex = visibleColumns.indexOf(column);
+            if (columnIndex !== -1 && condition) {
+              hot.getPlugin('filters').addCondition(columnIndex, condition.type, condition.args);
+            }
+          });
+          hot.getPlugin('filters').filter();
+        }
+      }
+    }
+  };
+
+  const getCurrentFilters = () => {
+    if (hotTableRef.current) {
+      const hot = (hotTableRef.current as any).hotInstance;
+      if (hot && hot.getPlugin('filters')) {
+        const filters: Record<string, any> = {};
+        const filtersPlugin = hot.getPlugin('filters');
+        visibleColumns.forEach((column, index) => {
+          const conditions = filtersPlugin.getConditions(index);
+          if (conditions && conditions.length > 0) {
+            filters[column] = conditions[0]; // Store the first condition
+          }
+        });
+        return filters;
+      }
+    }
+    return {};
   };
   
   const { data: deals = [], isLoading, refetch } = useQuery<Deal[]>({
