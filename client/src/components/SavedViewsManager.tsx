@@ -21,6 +21,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { BookmarkIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,6 +42,8 @@ interface SavedViewsManagerProps {
 
 export function SavedViewsManager({ tableType, currentColumns, onLoadView }: SavedViewsManagerProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [viewToDelete, setViewToDelete] = useState<{ id: number; name: string } | null>(null);
   const [viewName, setViewName] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -173,8 +185,13 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
   };
 
   const handleDeleteView = (id: number, name: string) => {
-    if (confirm(`Are you sure you want to delete the saved view "${name}"?`)) {
-      deleteViewMutation.mutate(id);
+    setViewToDelete({ id, name });
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDeleteView = () => {
+    if (viewToDelete) {
+      deleteViewMutation.mutate(viewToDelete.id);
     }
   };
 
@@ -267,6 +284,27 @@ export function SavedViewsManager({ tableType, currentColumns, onLoadView }: Sav
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Saved View</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete the saved view "{viewToDelete?.name}"? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteView}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteViewMutation.isPending}
+            >
+              {deleteViewMutation.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
