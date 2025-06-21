@@ -50,6 +50,7 @@ const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'type
 export default function PeopleTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
+  const visibleColumnsChanged = useRef<boolean>(false);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
@@ -59,14 +60,9 @@ export default function PeopleTable() {
     
     // Set flag to prevent state loading
     (window as any).isLoadingView = true;
+    visibleColumnsChanged.current = true;
     
     setVisibleColumns(view.visibleColumns);
-    
-    // Destroy and recreate table with new columns when loading a view
-    if (dataTableRef.current) {
-      dataTableRef.current.destroy();
-      dataTableRef.current = null;
-    }
     
     // Apply filters to DataTable after recreation
     setTimeout(() => {
@@ -228,8 +224,8 @@ export default function PeopleTable() {
   // Initialize DataTable when data changes
   useEffect(() => {
     if (tableRef.current && tableData.length > 0) {
-      // Check if DataTable already exists
-      if (dataTableRef.current) {
+      // Check if DataTable already exists and columns haven't changed
+      if (dataTableRef.current && !visibleColumnsChanged.current) {
         // Update data without destroying the table to preserve state
         dataTableRef.current.clear();
         dataTableRef.current.rows.add(tableData);
@@ -237,7 +233,13 @@ export default function PeopleTable() {
         return;
       }
 
-      // Initialize new DataTable only if it doesn't exist
+      // Destroy existing table if columns changed
+      if (dataTableRef.current) {
+        dataTableRef.current.destroy();
+        dataTableRef.current = null;
+      }
+
+      // Initialize new DataTable
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
         columns: visibleColumns.map(colKey => {
@@ -263,7 +265,7 @@ export default function PeopleTable() {
         stateDuration: 60 * 60 * 24, // Save state for 24 hours
         stateLoadParams: function(settings, data) {
           // Only load state if no saved view is being applied
-          return !window.isLoadingView;
+          return !(window as any).isLoadingView;
         },
         initComplete: function() {
           // Add individual column filters
@@ -297,6 +299,9 @@ export default function PeopleTable() {
           window.dispatchEvent(new PopStateEvent('popstate'));
         }
       });
+
+      // Reset the columns changed flag
+      visibleColumnsChanged.current = false;
     }
 
     return () => {
@@ -305,7 +310,7 @@ export default function PeopleTable() {
         dataTableRef.current = null;
       }
     };
-  }, [tableData]);
+  }, [tableData, visibleColumns]);
   
   const columns = useMemo(() => {
     return availableColumns

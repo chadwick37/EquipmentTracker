@@ -49,6 +49,7 @@ const defaultVisibleColumns = ['title', 'product', 'value', 'stage', 'assignedTo
 export default function DealsTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
+  const visibleColumnsChanged = useRef<boolean>(false);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
@@ -58,14 +59,9 @@ export default function DealsTable() {
     
     // Set flag to prevent state loading
     (window as any).isLoadingView = true;
+    visibleColumnsChanged.current = true;
     
     setVisibleColumns(view.visibleColumns);
-    
-    // Destroy and recreate table with new columns when loading a view
-    if (dataTableRef.current) {
-      dataTableRef.current.destroy();
-      dataTableRef.current = null;
-    }
     
     // Apply filters to DataTable after recreation
     setTimeout(() => {
