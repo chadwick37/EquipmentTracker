@@ -55,9 +55,19 @@ export default function DealsTable() {
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
+    
+    // Set flag to prevent state loading
+    (window as any).isLoadingView = true;
+    
     setVisibleColumns(view.visibleColumns);
     
-    // Apply filters to DataTable
+    // Destroy and recreate table with new columns when loading a view
+    if (dataTableRef.current) {
+      dataTableRef.current.destroy();
+      dataTableRef.current = null;
+    }
+    
+    // Apply filters to DataTable after recreation
     setTimeout(() => {
       if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
         console.log('Applying filters to DataTable:', view.filters);
@@ -81,7 +91,10 @@ export default function DealsTable() {
         dataTableRef.current.search('').columns().search('').draw();
         setColumnFilters({});
       }
-    }, 100);
+      
+      // Clear the flag after applying the view
+      (window as any).isLoadingView = false;
+    }, 200);
   };
 
   const getCurrentFilters = () => {

@@ -56,9 +56,19 @@ export default function PeopleTable() {
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
+    
+    // Set flag to prevent state loading
+    (window as any).isLoadingView = true;
+    
     setVisibleColumns(view.visibleColumns);
     
-    // Apply filters to DataTable
+    // Destroy and recreate table with new columns when loading a view
+    if (dataTableRef.current) {
+      dataTableRef.current.destroy();
+      dataTableRef.current = null;
+    }
+    
+    // Apply filters to DataTable after recreation
     setTimeout(() => {
       if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
         console.log('Applying filters to DataTable:', view.filters);
@@ -82,7 +92,10 @@ export default function PeopleTable() {
         dataTableRef.current.search('').columns().search('').draw();
         setColumnFilters({});
       }
-    }, 100);
+      
+      // Clear the flag after applying the view
+      (window as any).isLoadingView = false;
+    }, 200);
   };
 
   const getCurrentFilters = () => {
@@ -215,12 +228,16 @@ export default function PeopleTable() {
   // Initialize DataTable when data changes
   useEffect(() => {
     if (tableRef.current && tableData.length > 0) {
-      // Destroy existing DataTable if it exists
+      // Check if DataTable already exists
       if (dataTableRef.current) {
-        dataTableRef.current.destroy();
+        // Update data without destroying the table to preserve state
+        dataTableRef.current.clear();
+        dataTableRef.current.rows.add(tableData);
+        dataTableRef.current.draw();
+        return;
       }
 
-      // Initialize new DataTable
+      // Initialize new DataTable only if it doesn't exist
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
         columns: visibleColumns.map(colKey => {
@@ -244,6 +261,10 @@ export default function PeopleTable() {
         scrollX: true,
         stateSave: true,
         stateDuration: 60 * 60 * 24, // Save state for 24 hours
+        stateLoadParams: function(settings, data) {
+          // Only load state if no saved view is being applied
+          return !window.isLoadingView;
+        },
         initComplete: function() {
           // Add individual column filters
           this.api().columns().every(function() {
@@ -284,7 +305,7 @@ export default function PeopleTable() {
         dataTableRef.current = null;
       }
     };
-  }, [tableData, visibleColumns]);
+  }, [tableData]);
   
   const columns = useMemo(() => {
     return availableColumns
