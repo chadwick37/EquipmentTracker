@@ -440,11 +440,28 @@ export default function PeopleTable() {
               No people found
             </div>
           ) : (
-            <div className="handsontable-container">
-              <HotTable
-                ref={hotTableRef}
-                settings={settings}
-              />
+            <div className="overflow-x-auto">
+              <table 
+                ref={tableRef} 
+                className="display nowrap w-full"
+                style={{ width: '100%' }}
+              >
+                <thead>
+                  <tr>
+                    {visibleColumns.map(colKey => {
+                      const col = availableColumns.find(c => c.key === colKey);
+                      return (
+                        <th key={colKey} style={{ width: col?.width ? `${col.width}px` : undefined }}>
+                          {col?.label || colKey}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {/* DataTable will populate this */}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>
