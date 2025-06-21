@@ -247,7 +247,7 @@ export default function DealsTable() {
 
   // Initialize DataTable when data changes
   useEffect(() => {
-    if (tableRef.current && tableDataWithPersonIds.length > 0) {
+    if (tableRef.current && tableData.length > 0) {
       // Destroy existing DataTable if it exists
       if (dataTableRef.current) {
         dataTableRef.current.destroy();
@@ -255,7 +255,7 @@ export default function DealsTable() {
 
       // Initialize new DataTable
       dataTableRef.current = $(tableRef.current).DataTable({
-        data: tableDataWithPersonIds,
+        data: tableData,
         columns: visibleColumns.map(colKey => {
           const col = availableColumns.find(c => c.key === colKey);
           return {
@@ -318,7 +318,7 @@ export default function DealsTable() {
         dataTableRef.current = null;
       }
     };
-  }, [tableDataWithPersonIds, visibleColumns]);
+  }, [tableData, visibleColumns]);
   
   const columns = useMemo(() => {
     return availableColumns
