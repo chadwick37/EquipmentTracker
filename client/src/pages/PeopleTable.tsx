@@ -242,6 +242,8 @@ export default function PeopleTable() {
         responsive: true,
         dom: 'frtip',
         scrollX: true,
+        stateSave: true,
+        stateDuration: 60 * 60 * 24, // Save state for 24 hours
         initComplete: function() {
           // Add individual column filters
           this.api().columns().every(function() {
