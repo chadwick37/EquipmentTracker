@@ -205,7 +205,7 @@ export default function PeopleTable() {
       pageLength: dtInfo.length
     };
     
-    console.log('Manually saving table state:', {
+    console.log('Saving people table state on blur:', {
       tableType: 'people',
       visibleColumns,
       filters: currentFilters,
@@ -386,8 +386,12 @@ export default function PeopleTable() {
               const inputValue = (this as HTMLInputElement).value;
               if (column.search() !== inputValue) {
                 column.search(inputValue).draw();
-                // Only filter - no React state updates or auto-saves
               }
+            });
+
+            // Save on blur to avoid focus loss during typing
+            $(input).on('blur', function() {
+              saveCurrentState();
             });
             
             $(column.header()).append($('<div>').append(input));
@@ -569,22 +573,8 @@ export default function PeopleTable() {
         <CardHeader className="p-6 border-b border-gray-200">
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-semibold text-[#1E293B]">All People</h2>
-            <div className="flex gap-2 items-center">
-              <div className="text-sm text-gray-500">
-                Use column filters and sorting for advanced search
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => {
-                  // Manual save current state
-                  if (dataTableRef.current) {
-                    saveCurrentState();
-                  }
-                }}
-              >
-                Save Filters
-              </Button>
+            <div className="text-sm text-gray-500">
+              Use column filters and sorting for advanced search
             </div>
           </div>
         </CardHeader>
