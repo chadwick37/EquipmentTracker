@@ -52,6 +52,38 @@ export default function DealsTable() {
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageLength, setPageLength] = useState(25);
+  const [sorting, setSorting] = useState<{ column: string; direction: 'asc' | 'desc' }[]>([]);
+
+  // Load saved table state
+  const { data: savedState } = useQuery({
+    queryKey: ["/api/table-state/deals"],
+    refetchOnWindowFocus: false,
+  });
+
+  // Save table state mutation
+  const saveStateMutation = useMutation({
+    mutationFn: async (state: any) => {
+      const res = await apiRequest("POST", "/api/table-state", state);
+      return await res.json();
+    },
+    onError: (error) => {
+      console.warn('Failed to save table state:', error);
+    }
+  });
+
+  // Apply saved state when loaded
+  useEffect(() => {
+    if (savedState) {
+      console.log('Loading saved table state:', savedState);
+      setVisibleColumns(savedState.visibleColumns || defaultVisibleColumns);
+      setColumnFilters(savedState.filters || {});
+      setCurrentPage(savedState.pagination?.currentPage || 0);
+      setPageLength(savedState.pagination?.pageLength || 25);
+      setSorting(savedState.sorting || []);
+    }
+  }, [savedState]);
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
@@ -81,6 +113,9 @@ export default function DealsTable() {
         dataTableRef.current.search('').columns().search('').draw();
         setColumnFilters({});
       }
+      
+      // Save the new state
+      saveCurrentState();
     }, 100);
   };
 
@@ -111,6 +146,62 @@ export default function DealsTable() {
     
     return filters;
   };
+
+  const getCurrentSorting = () => {
+    if (dataTableRef.current) {
+      try {
+        const orderInfo = dataTableRef.current.order();
+        return orderInfo.map(([columnIndex, direction]: [number, string]) => ({
+          column: visibleColumns[columnIndex] || '',
+          direction: direction as 'asc' | 'desc'
+        }));
+      } catch (error) {
+        console.warn('Error getting sorting info:', error);
+      }
+    }
+    return [];
+  };
+
+  const getCurrentPagination = () => {
+    if (dataTableRef.current) {
+      try {
+        const pageInfo = dataTableRef.current.page.info();
+        return {
+          currentPage: pageInfo.page,
+          pageLength: pageInfo.length
+        };
+      } catch (error) {
+        console.warn('Error getting pagination info:', error);
+      }
+    }
+    return { currentPage: 0, pageLength: 25 };
+  };
+
+  const saveCurrentState = () => {
+    const currentFilters = getCurrentFilters();
+    const currentSorting = getCurrentSorting();
+    const currentPagination = getCurrentPagination();
+    
+    const state = {
+      tableType: 'deals',
+      visibleColumns,
+      filters: currentFilters,
+      pagination: currentPagination,
+      sorting: currentSorting
+    };
+    
+    console.log('Saving table state:', state);
+    saveStateMutation.mutate(state);
+  };
+
+  // Debounced save state function
+  const debouncedSaveState = useMemo(() => {
+    let timeoutId: NodeJS.Timeout;
+    return () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(saveCurrentState, 1000); // Save after 1 second of inactivity
+    };
+  }, [visibleColumns, saveStateMutation]);
   
   const { data: deals = [], isLoading, refetch } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],
