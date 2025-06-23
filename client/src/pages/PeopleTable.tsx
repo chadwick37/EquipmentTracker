@@ -205,7 +205,7 @@ export default function PeopleTable() {
       pageLength: dtInfo.length
     };
     
-    console.log('Saving table state:', {
+    console.log('Manually saving table state:', {
       tableType: 'people',
       visibleColumns,
       filters: currentFilters,
@@ -222,11 +222,7 @@ export default function PeopleTable() {
     });
   };
 
-  // Debounced save function to avoid too many API calls
-  const debouncedSaveState = useMemo(
-    () => debounce(() => saveCurrentState(), 2000), // Increased debounce time
-    [saveCurrentState]
-  );
+  // Removed automatic save to prevent focus loss - only manual saves now
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
@@ -578,8 +574,22 @@ export default function PeopleTable() {
         <CardHeader className="p-6 border-b border-gray-200">
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-semibold text-[#1E293B]">All People</h2>
-            <div className="text-sm text-gray-500">
-              Use column filters and sorting for advanced search
+            <div className="flex gap-2 items-center">
+              <div className="text-sm text-gray-500">
+                Use column filters and sorting for advanced search
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  // Manual save current state
+                  if (dataTableRef.current) {
+                    saveCurrentState();
+                  }
+                }}
+              >
+                Save Filters
+              </Button>
             </div>
           </div>
         </CardHeader>
