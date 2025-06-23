@@ -377,12 +377,12 @@ export default function PeopleTable() {
               const inputValue = (this as HTMLInputElement).value;
               if (column.search() !== inputValue) {
                 column.search(inputValue).draw();
-                // Update our filters state and save with a small delay
-                setTimeout(() => {
-                  const filters = getCurrentFilters();
-                  setColumnFilters(filters);
-                  saveCurrentState();
-                }, 300);
+                // Update our filters state immediately but debounce the save
+                setColumnFilters(prev => ({
+                  ...prev,
+                  [columnName]: inputValue
+                }));
+                debouncedSaveState();
               }
             });
             
@@ -396,18 +396,8 @@ export default function PeopleTable() {
         }
       });
 
-      // Add event listeners for state changes
-      $(tableRef.current).on('page.dt', function() {
-        debouncedSaveState();
-      });
-
-      $(tableRef.current).on('length.dt', function() {
-        debouncedSaveState();
-      });
-
-      $(tableRef.current).on('order.dt', function() {
-        debouncedSaveState();
-      });
+      // Add event listeners for state changes (removed to prevent cascading saves)
+      // Pagination and sorting changes will be captured when user manually saves or navigates
 
       // Handle row clicks for navigation
       $(tableRef.current).on('click', 'a', function(e) {
@@ -430,7 +420,7 @@ export default function PeopleTable() {
 
   // Save state when visible columns change
   useEffect(() => {
-    if (savedState) { // Only save if we've loaded initial state
+    if (savedState && dataTableRef.current) { // Only save if we've loaded initial state and table is ready
       debouncedSaveState();
     }
   }, [visibleColumns]);

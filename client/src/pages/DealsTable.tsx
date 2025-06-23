@@ -130,28 +130,24 @@ export default function DealsTable() {
   const getCurrentFilters = () => {
     const filters: Record<string, any> = {};
     
-    if (dataTableRef.current) {
+    if (dataTableRef.current && tableRef.current) {
+      console.log("Getting current filters from DataTable");
       try {
-        // Get search values from each column
-        visibleColumns.forEach((column, index) => {
-          const searchValue = dataTableRef.current.column(index).search();
-          if (searchValue && searchValue.trim() !== '') {
-            filters[column] = searchValue.trim();
+        // Get filter values from the input elements in the table headers
+        $(tableRef.current).find('thead input').each(function(index) {
+          const filterValue = $(this).val() as string;
+          const columnKey = visibleColumns[index];
+          
+          if (filterValue && columnKey) {
+            filters[columnKey] = filterValue;
           }
         });
-        
-        // Also get global search
-        const globalSearch = dataTableRef.current.search();
-        if (globalSearch && globalSearch.trim() !== '') {
-          filters['_global'] = globalSearch.trim();
-        }
-        
-        console.log('Current filters captured:', filters);
       } catch (error) {
-        console.warn('Error getting filter conditions:', error);
+        console.warn("Error getting filter conditions:", error);
       }
     }
     
+    console.log("Current filters captured:", filters);
     return filters;
   };
 
@@ -405,12 +401,12 @@ export default function DealsTable() {
               const inputValue = (this as HTMLInputElement).value;
               if (column.search() !== inputValue) {
                 column.search(inputValue).draw();
-                // Update our filters state and save with a small delay
-                setTimeout(() => {
-                  const filters = getCurrentFilters();
-                  setColumnFilters(filters);
-                  saveCurrentState();
-                }, 300);
+                // Update our filters state immediately but debounce the save
+                setColumnFilters(prev => ({
+                  ...prev,
+                  [columnName]: inputValue
+                }));
+                // Don't auto-save on every keystroke to prevent clearing
               }
             });
             
