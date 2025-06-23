@@ -845,6 +845,98 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return updated;
   }
+
+  // Saved table views
+  async getSavedTableViews(userId: number, tableType: string): Promise<SavedTableView[]> {
+    return await db
+      .select()
+      .from(schema.savedTableViews)
+      .where(and(
+        eq(schema.savedTableViews.userId, userId),
+        eq(schema.savedTableViews.tableType, tableType)
+      ))
+      .orderBy(schema.savedTableViews.createdAt);
+  }
+
+  async createSavedTableView(data: InsertSavedTableView): Promise<SavedTableView> {
+    const [newView] = await db
+      .insert(schema.savedTableViews)
+      .values(data)
+      .returning();
+    return newView;
+  }
+
+  async updateSavedTableView(id: number, userId: number, data: Partial<InsertSavedTableView>): Promise<SavedTableView | null> {
+    const [updatedView] = await db
+      .update(schema.savedTableViews)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(
+        eq(schema.savedTableViews.id, id),
+        eq(schema.savedTableViews.userId, userId)
+      ))
+      .returning();
+
+    return updatedView || null;
+  }
+
+  async deleteSavedTableView(id: number, userId: number): Promise<boolean> {
+    const [deletedView] = await db
+      .delete(schema.savedTableViews)
+      .where(and(
+        eq(schema.savedTableViews.id, id),
+        eq(schema.savedTableViews.userId, userId)
+      ))
+      .returning();
+
+    return !!deletedView;
+  }
+
+  // User table states
+  async getUserTableState(userId: number, tableType: string): Promise<UserTableState | null> {
+    const [state] = await db
+      .select()
+      .from(schema.userTableStates)
+      .where(and(
+        eq(schema.userTableStates.userId, userId),
+        eq(schema.userTableStates.tableType, tableType)
+      ));
+
+    return state || null;
+  }
+
+  async saveUserTableState(data: InsertUserTableState): Promise<UserTableState> {
+    // Use upsert pattern - try to update first, then insert if not exists
+    const [existingState] = await db
+      .select()
+      .from(schema.userTableStates)
+      .where(and(
+        eq(schema.userTableStates.userId, data.userId),
+        eq(schema.userTableStates.tableType, data.tableType)
+      ));
+
+    if (existingState) {
+      const [updatedState] = await db
+        .update(schema.userTableStates)
+        .set({ 
+          ...data, 
+          updatedAt: new Date() 
+        })
+        .where(and(
+          eq(schema.userTableStates.userId, data.userId),
+          eq(schema.userTableStates.tableType, data.tableType)
+        ))
+        .returning();
+      
+      return updatedState;
+    } else {
+      const [newState] = await db
+        .insert(schema.userTableStates)
+        .values(data)
+        .returning();
+      
+      return newState;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
