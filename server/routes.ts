@@ -1563,6 +1563,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Table state management routes for DataTables persistence
+  app.get("/api/table-state/:tableType", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { db } = await import("./db");
+      const { tableStates } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      
+      const { tableType } = req.params;
+      const [state] = await db.select()
+        .from(tableStates)
+        .where(and(
+          eq(tableStates.userId, req.user!.id),
+          eq(tableStates.tableType, tableType)
+        ))
+        .limit(1);
+      
+      if (!state) {
+        return res.status(404).json({ error: "No saved state found" });
+      }
+      
+      res.json(state.stateData);
+    } catch (error) {
+      console.error("Error loading table state:", error);
+      res.status(404).json({ error: "No saved state found" });
+    }
+  });
+
+  app.post("/api/table-state/:tableType", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { db } = await import("./db");
+      const { tableStates } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      
+      const { tableType } = req.params;
+      const stateData = req.body;
+      
+      // Check if state already exists
+      const [existingState] = await db.select()
+        .from(tableStates)
+        .where(and(
+          eq(tableStates.userId, req.user!.id),
+          eq(tableStates.tableType, tableType)
+        ))
+        .limit(1);
+
+      if (existingState) {
+        // Update existing state
+        await db.update(tableStates)
+          .set({ 
+            stateData,
+            updatedAt: new Date()
+          })
+          .where(and(
+            eq(tableStates.userId, req.user!.id),
+            eq(tableStates.tableType, tableType)
+          ));
+      } else {
+        // Create new state
+        await db.insert(tableStates)
+          .values({
+            userId: req.user!.id,
+            tableType,
+            stateData
+          });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error saving table state:", error);
+      res.status(500).json({ error: "Failed to save table state" });
+    }
+  });
+
   // Apply authentication middleware to protect API routes that haven't been protected by setupAuth
   // Note: All /api/auth/* routes are handled separately in setupAuth
   app.use("/api", (req: Request, res: Response, next: NextFunction) => {

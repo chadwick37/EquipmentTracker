@@ -262,7 +262,7 @@ export default function DealsTable() {
         dataTableRef.current.destroy();
       }
 
-      // Initialize new DataTable
+      // Initialize new DataTable with server-side state persistence
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
         columns: visibleColumns.map(colKey => {
@@ -287,6 +287,55 @@ export default function DealsTable() {
         responsive: true,
         dom: 'frtip',
         scrollX: true,
+        stateSave: true,
+        stateDuration: -1, // Persist indefinitely
+        stateLoadCallback: function(settings, callback) {
+          // Load state from server unless applying a saved view
+          if ((window as any).isLoadingView) {
+            callback(null);
+            return;
+          }
+          
+          fetch('/api/table-state/deals', {
+            method: 'GET',
+            credentials: 'include'
+          })
+          .then(response => {
+            if (response.ok) {
+              return response.json();
+            }
+            return null;
+          })
+          .then(data => {
+            console.log('Loading saved table state:', data);
+            callback(data);
+          })
+          .catch(error => {
+            console.log('No saved state found, using defaults');
+            callback(null);
+          });
+        },
+        stateSaveCallback: function(settings, data) {
+          // Save state to server
+          if (!(window as any).isLoadingView) {
+            console.log('Saving table state:', data);
+            fetch('/api/table-state/deals', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              credentials: 'include',
+              body: JSON.stringify(data)
+            })
+            .catch(error => {
+              console.error('Error saving table state:', error);
+            });
+          }
+        },
+        stateLoadParams: function(settings, data) {
+          // Only load state if no saved view is being applied
+          return !(window as any).isLoadingView;
+        },
         initComplete: function() {
           // Add individual column filters
           this.api().columns().every(function() {
