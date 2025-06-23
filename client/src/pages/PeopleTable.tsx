@@ -386,12 +386,7 @@ export default function PeopleTable() {
               const inputValue = (this as HTMLInputElement).value;
               if (column.search() !== inputValue) {
                 column.search(inputValue).draw();
-                // Update our filters state immediately but debounce the save
-                setColumnFilters(prev => ({
-                  ...prev,
-                  [columnName]: inputValue
-                }));
-                debouncedSaveState();
+                // Only filter - no React state updates or auto-saves
               }
             });
             
