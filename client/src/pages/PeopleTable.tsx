@@ -222,7 +222,7 @@ export default function PeopleTable() {
     });
   };
 
-  // Removed automatic save to prevent focus loss - only manual saves now
+  // Using DataTables built-in state saving now
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
@@ -356,15 +356,19 @@ export default function PeopleTable() {
             }
           };
         }),
-        pageLength: pageLength,
-        displayStart: currentPage * pageLength,
-        order: sorting.map(sort => {
-          const columnIndex = visibleColumns.indexOf(sort.column);
-          return columnIndex !== -1 ? [columnIndex, sort.direction] : null;
-        }).filter(Boolean),
+        pageLength: 25,
         responsive: true,
         dom: 'frtip',
         scrollX: true,
+        stateSave: true,
+        stateLoadParams: function(settings: any, data: any) {
+          // Load custom state if available
+          return true;
+        },
+        stateSaveParams: function(settings: any, data: any) {
+          // Save additional custom state
+          return true;
+        },
         initComplete: function() {
           // Add individual column filters
           this.api().columns().every(function(index) {
@@ -387,11 +391,6 @@ export default function PeopleTable() {
               if (column.search() !== inputValue) {
                 column.search(inputValue).draw();
               }
-            });
-
-            // Save on blur to avoid focus loss during typing
-            $(input).on('blur', function() {
-              saveCurrentState();
             });
             
             $(column.header()).append($('<div>').append(input));

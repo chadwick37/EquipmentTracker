@@ -198,14 +198,7 @@ export default function DealsTable() {
     saveStateMutation.mutate(state);
   };
 
-  // Debounced save state function
-  const debouncedSaveState = useMemo(() => {
-    let timeoutId: NodeJS.Timeout;
-    return () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(saveCurrentState, 1000); // Save after 1 second of inactivity
-    };
-  }, [visibleColumns, saveStateMutation]);
+  // Using DataTables built-in state saving now
   
   const { data: deals = [], isLoading, refetch } = useQuery<Deal[]>({
     queryKey: ["/api/deals"],
@@ -380,6 +373,15 @@ export default function DealsTable() {
         responsive: true,
         dom: 'frtip',
         scrollX: true,
+        stateSave: true,
+        stateLoadParams: function(settings: any, data: any) {
+          // Load custom state if available
+          return true;
+        },
+        stateSaveParams: function(settings: any, data: any) {
+          // Save additional custom state
+          return true;
+        },
         initComplete: function() {
           // Add individual column filters
           this.api().columns().every(function(index) {
@@ -401,12 +403,6 @@ export default function DealsTable() {
               const inputValue = (this as HTMLInputElement).value;
               if (column.search() !== inputValue) {
                 column.search(inputValue).draw();
-                // Update our filters state immediately but debounce the save
-                setColumnFilters(prev => ({
-                  ...prev,
-                  [columnName]: inputValue
-                }));
-                // Don't auto-save on every keystroke to prevent clearing
               }
             });
             
