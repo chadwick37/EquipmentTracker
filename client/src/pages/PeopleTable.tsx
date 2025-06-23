@@ -84,78 +84,69 @@ export default function PeopleTable() {
     }
   });
 
-  // Apply saved state when loaded
+  // Apply saved state when loaded - only set state, don't trigger saves
   useEffect(() => {
     if (savedState) {
       console.log('Loading saved table state:', savedState);
       const columns = savedState.visibleColumns?.length > 0 ? savedState.visibleColumns : defaultVisibleColumns;
       setVisibleColumns(columns);
       setColumnFilters(savedState.filters || {});
-      setCurrentPage(savedState.pagination?.currentPage || 0);
-      setPageLength(savedState.pagination?.pageLength || 25);
-      setSorting(savedState.sorting || []);
+      // Don't set pagination/sorting state here to avoid triggering table reloads
     }
   }, [savedState, defaultVisibleColumns]);
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
-    setVisibleColumns(view.visibleColumns);
     
-    // Apply filters to DataTable
+    // Update state first - this will trigger table reinitialization
+    setVisibleColumns(view.visibleColumns);
+    setColumnFilters(view.filters || {});
+    
+    // Apply filters after a short delay to ensure table is reinitialized
     setTimeout(() => {
       if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
-        console.log('Applying filters to DataTable:', view.filters);
+        console.log('Applying saved view filters:', view.filters);
         
-        // Clear existing filters
-        dataTableRef.current.search('').columns().search('').draw();
-        
-        // Apply new filters
-        Object.entries(view.filters).forEach(([column, filterValue]: [string, any]) => {
-          const columnIndex = view.visibleColumns.indexOf(column);
+        // Apply filters to input elements and DataTable columns
+        Object.entries(view.filters).forEach(([columnKey, filterValue]: [string, any]) => {
+          const columnIndex = view.visibleColumns.indexOf(columnKey);
           if (columnIndex !== -1 && filterValue) {
-            console.log(`Applying filter for column ${column} (${columnIndex}):`, filterValue);
-            dataTableRef.current.column(columnIndex).search(filterValue).draw(false);
+            // Set the input value
+            $(tableRef.current!).find(`thead input:eq(${columnIndex})`).val(filterValue);
+            
+            // Apply filter to DataTable column
+            dataTableRef.current.column(columnIndex).search(filterValue);
           }
         });
         
-        setColumnFilters(view.filters);
-        console.log('Filters applied successfully');
-      } else if (dataTableRef.current) {
-        // Clear filters if no filters in the saved view
-        dataTableRef.current.search('').columns().search('').draw();
-        setColumnFilters({});
+        // Redraw the table
+        dataTableRef.current.draw();
+        console.log('Saved view filters applied successfully');
       }
-      
-      // Save the new state
-      saveCurrentState();
-    }, 100);
+    }, 500); // Increased delay to ensure table is fully initialized
   };
 
   const getCurrentFilters = () => {
     const filters: Record<string, any> = {};
     
-    if (dataTableRef.current) {
+    if (dataTableRef.current && tableRef.current) {
+      console.log("Getting current filters from DataTable");
       try {
-        // Get search values from each column
-        visibleColumns.forEach((column, index) => {
-          const searchValue = dataTableRef.current.column(index).search();
-          if (searchValue && searchValue.trim() !== '') {
-            filters[column] = searchValue.trim();
+        // Get filter values from the input elements in the table headers
+        $(tableRef.current).find('thead input').each(function(index) {
+          const filterValue = $(this).val() as string;
+          const columnKey = visibleColumns[index];
+          
+          if (filterValue && columnKey) {
+            filters[columnKey] = filterValue;
           }
         });
-        
-        // Also get global search
-        const globalSearch = dataTableRef.current.search();
-        if (globalSearch && globalSearch.trim() !== '') {
-          filters['_global'] = globalSearch.trim();
-        }
-        
-        console.log('Current filters captured:', filters);
       } catch (error) {
-        console.warn('Error getting filter conditions:', error);
+        console.warn("Error getting filter conditions:", error);
       }
     }
     
+    console.log("Current filters captured:", filters);
     return filters;
   };
 
@@ -190,30 +181,42 @@ export default function PeopleTable() {
   };
 
   const saveCurrentState = () => {
-    const currentFilters = getCurrentFilters();
-    const currentSorting = getCurrentSorting();
-    const currentPagination = getCurrentPagination();
+    // Don't save if the table is not ready
+    if (!dataTableRef.current || visibleColumns.length === 0) {
+      return;
+    }
     
-    const state = {
+    const currentFilters = getCurrentFilters();
+    
+    // Get current pagination from DataTable
+    const dtInfo = dataTableRef.current.page.info();
+    const currentPagination = {
+      currentPage: dtInfo.page,
+      pageLength: dtInfo.length
+    };
+    
+    console.log('Saving table state:', {
       tableType: 'people',
       visibleColumns,
       filters: currentFilters,
       pagination: currentPagination,
-      sorting: currentSorting
-    };
+      sorting
+    });
     
-    console.log('Saving table state:', state);
-    saveStateMutation.mutate(state);
+    saveStateMutation.mutate({
+      tableType: 'people',
+      visibleColumns,
+      filters: currentFilters,
+      pagination: currentPagination,
+      sorting
+    });
   };
 
-  // Debounced save state function
-  const debouncedSaveState = useMemo(() => {
-    let timeoutId: NodeJS.Timeout;
-    return () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(saveCurrentState, 1000); // Save after 1 second of inactivity
-    };
-  }, [visibleColumns, saveStateMutation]);
+  // Debounced save function to avoid too many API calls
+  const debouncedSaveState = useMemo(
+    () => debounce(() => saveCurrentState(), 2000), // Increased debounce time
+    [saveCurrentState]
+  );
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
@@ -418,12 +421,7 @@ export default function PeopleTable() {
     };
   }, [tableData, visibleColumns, pageLength, currentPage, sorting, columnFilters]);
 
-  // Save state when visible columns change
-  useEffect(() => {
-    if (savedState && dataTableRef.current) { // Only save if we've loaded initial state and table is ready
-      debouncedSaveState();
-    }
-  }, [visibleColumns]);
+  // Don't auto-save on column changes to prevent loops
   
   const columns = useMemo(() => {
     return availableColumns
