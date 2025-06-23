@@ -1587,11 +1587,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(defaultState);
       }
       
+      // Ensure we have visible columns, use defaults if empty
+      const visibleColumns = tableState.visibleColumns?.length > 0 
+        ? tableState.visibleColumns 
+        : (tableType === 'deals' 
+          ? ['title', 'product', 'value', 'stage', 'assignedTo', 'created']
+          : ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created']);
+
       res.json({
-        visibleColumns: tableState.visibleColumns,
-        filters: tableState.filters,
-        pagination: tableState.pagination,
-        sorting: tableState.sorting
+        visibleColumns,
+        filters: tableState.filters || {},
+        pagination: tableState.pagination || { pageLength: 25, currentPage: 0 },
+        sorting: tableState.sorting || []
       });
     } catch (error) {
       console.error("Error fetching table state:", error);
@@ -1620,11 +1627,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       console.log("Successfully saved table state:", tableState);
+      
+      // Ensure we return valid columns
+      const returnColumns = tableState.visibleColumns?.length > 0 
+        ? tableState.visibleColumns 
+        : (tableType === 'deals' 
+          ? ['title', 'product', 'value', 'stage', 'assignedTo', 'created']
+          : ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created']);
+
       res.json({
-        visibleColumns: tableState.visibleColumns,
-        filters: tableState.filters,
-        pagination: tableState.pagination,
-        sorting: tableState.sorting
+        visibleColumns: returnColumns,
+        filters: tableState.filters || {},
+        pagination: tableState.pagination || { pageLength: 25, currentPage: 0 },
+        sorting: tableState.sorting || []
       });
     } catch (error) {
       console.error("Error saving table state:", error);

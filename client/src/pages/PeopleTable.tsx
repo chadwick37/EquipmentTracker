@@ -51,6 +51,7 @@ export default function PeopleTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
   const queryClient = useQueryClient();
+  const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created'];
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
   const [currentPage, setCurrentPage] = useState(0);
@@ -60,6 +61,15 @@ export default function PeopleTable() {
   // Load saved table state
   const { data: savedState } = useQuery({
     queryKey: ["/api/table-state/people"],
+    queryFn: async () => {
+      const res = await apiRequest("GET", "/api/table-state/people");
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      console.log("Loading saved table state:", data);
+      return data;
+    },
     refetchOnWindowFocus: false,
   });
 
@@ -78,13 +88,14 @@ export default function PeopleTable() {
   useEffect(() => {
     if (savedState) {
       console.log('Loading saved table state:', savedState);
-      setVisibleColumns(savedState.visibleColumns || defaultVisibleColumns);
+      const columns = savedState.visibleColumns?.length > 0 ? savedState.visibleColumns : defaultVisibleColumns;
+      setVisibleColumns(columns);
       setColumnFilters(savedState.filters || {});
       setCurrentPage(savedState.pagination?.currentPage || 0);
       setPageLength(savedState.pagination?.pageLength || 25);
       setSorting(savedState.sorting || []);
     }
-  }, [savedState]);
+  }, [savedState, defaultVisibleColumns]);
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
