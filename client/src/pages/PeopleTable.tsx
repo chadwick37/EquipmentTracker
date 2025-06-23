@@ -259,7 +259,11 @@ export default function PeopleTable() {
 
       // Destroy existing table if columns changed
       if (dataTableRef.current) {
-        dataTableRef.current.destroy();
+        try {
+          dataTableRef.current.destroy();
+        } catch (error) {
+          console.warn('Error destroying DataTable:', error);
+        }
         dataTableRef.current = null;
       }
 
@@ -367,8 +371,13 @@ export default function PeopleTable() {
                 const toVal = toDate.value;
                 
                 if (fromVal || toVal) {
+                  // Remove any existing date filters first
+                  $.fn.dataTable.ext.search = $.fn.dataTable.ext.search.filter(function(fn) {
+                    return fn.toString().indexOf('dateRangeFilter') === -1;
+                  });
+                  
                   // Custom search function for date range
-                  $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                  $.fn.dataTable.ext.search.push(function dateRangeFilter(settings, data, dataIndex) {
                     if (settings.nTable !== column.table().node()) return true;
                     
                     const dateStr = data[index];
@@ -387,12 +396,14 @@ export default function PeopleTable() {
                 } else {
                   // Remove custom search function
                   $.fn.dataTable.ext.search = $.fn.dataTable.ext.search.filter(function(fn) {
-                    return fn.toString().indexOf('settings.nTable !== column.table().node()') === -1;
+                    return fn.toString().indexOf('dateRangeFilter') === -1;
                   });
                 }
                 
-                column.table().draw();
-                setColumnFilters(getCurrentFilters());
+                if (column.table && column.table()) {
+                  column.table().draw();
+                  setColumnFilters(getCurrentFilters());
+                }
               };
               
               $(fromDate).on('change', applyDateFilter);
@@ -523,7 +534,11 @@ export default function PeopleTable() {
 
     return () => {
       if (dataTableRef.current) {
-        dataTableRef.current.destroy();
+        try {
+          dataTableRef.current.destroy();
+        } catch (error) {
+          console.warn('Error destroying DataTable:', error);
+        }
         dataTableRef.current = null;
       }
     };
