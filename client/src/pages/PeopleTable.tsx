@@ -21,15 +21,6 @@ import $ from 'jquery';
 import 'datatables.net';
 import 'datatables.net-dt/css/dataTables.dataTables.css';
 
-// Simple debounce utility
-function debounce<T extends (...args: any[]) => any>(func: T, wait: number): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
-}
-
 interface PersonData {
   id: number;
   company: string;
@@ -59,170 +50,77 @@ const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'type
 export default function PeopleTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
+  const visibleColumnsChanged = useRef<boolean>(false);
   const queryClient = useQueryClient();
-  const isInitialized = useRef(false); // Track if we've loaded saved state
-  const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created'];
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
-  const [currentPage, setCurrentPage] = useState(0);
-  const [pageLength, setPageLength] = useState(25);
-  const [sorting, setSorting] = useState<{ column: string; direction: 'asc' | 'desc' }[]>([]);
-
-  // Load saved table state
-  const { data: savedState } = useQuery({
-    queryKey: ["/api/table-state/people"],
-    queryFn: async () => {
-      const res = await apiRequest("GET", "/api/table-state/people");
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      console.log("Loading saved table state:", data);
-      return data;
-    },
-    refetchOnWindowFocus: false,
-  });
-
-  // Save table state mutation
-  const saveStateMutation = useMutation({
-    mutationFn: async (state: any) => {
-      const res = await apiRequest("POST", "/api/table-state", state);
-      return await res.json();
-    },
-    onError: (error) => {
-      console.warn('Failed to save table state:', error);
-    }
-  });
-
-  // Apply saved state when loaded - only set initial state once
-  useEffect(() => {
-    if (savedState && !isInitialized.current) {
-      console.log('Loading saved table state:', savedState);
-      const columns = savedState.visibleColumns?.length > 0 ? savedState.visibleColumns : defaultVisibleColumns;
-      setVisibleColumns(columns);
-      setColumnFilters(savedState.filters || {});
-      isInitialized.current = true; // Prevent repeated initialization
-    }
-  }, [savedState, defaultVisibleColumns]);
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
     
-    // Update state first - this will trigger table reinitialization
-    setVisibleColumns(view.visibleColumns);
-    setColumnFilters(view.filters || {});
+    // Set flag to prevent state loading
+    (window as any).isLoadingView = true;
+    visibleColumnsChanged.current = true;
     
-    // Apply filters after a short delay to ensure table is reinitialized
+    setVisibleColumns(view.visibleColumns);
+    
+    // Apply filters to DataTable after recreation
     setTimeout(() => {
       if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
-        console.log('Applying saved view filters:', view.filters);
+        console.log('Applying filters to DataTable:', view.filters);
         
-        // Apply filters to input elements and DataTable columns
-        Object.entries(view.filters).forEach(([columnKey, filterValue]: [string, any]) => {
-          const columnIndex = view.visibleColumns.indexOf(columnKey);
+        // Clear existing filters
+        dataTableRef.current.search('').columns().search('').draw();
+        
+        // Apply new filters
+        Object.entries(view.filters).forEach(([column, filterValue]: [string, any]) => {
+          const columnIndex = view.visibleColumns.indexOf(column);
           if (columnIndex !== -1 && filterValue) {
-            // Set the input value
-            $(tableRef.current!).find(`thead input:eq(${columnIndex})`).val(filterValue);
-            
-            // Apply filter to DataTable column
-            dataTableRef.current.column(columnIndex).search(filterValue);
+            console.log(`Applying filter for column ${column} (${columnIndex}):`, filterValue);
+            dataTableRef.current.column(columnIndex).search(filterValue).draw(false);
           }
         });
         
-        // Redraw the table
-        dataTableRef.current.draw();
-        console.log('Saved view filters applied successfully');
+        setColumnFilters(view.filters);
+        console.log('Filters applied successfully');
+      } else if (dataTableRef.current) {
+        // Clear filters if no filters in the saved view
+        dataTableRef.current.search('').columns().search('').draw();
+        setColumnFilters({});
       }
-    }, 500); // Increased delay to ensure table is fully initialized
+      
+      // Clear the flag after applying the view
+      (window as any).isLoadingView = false;
+    }, 200);
   };
 
   const getCurrentFilters = () => {
     const filters: Record<string, any> = {};
     
-    if (dataTableRef.current && tableRef.current) {
-      console.log("Getting current filters from DataTable");
+    if (dataTableRef.current) {
       try {
-        // Get filter values from the input elements in the table headers
-        $(tableRef.current).find('thead input').each(function(index) {
-          const filterValue = $(this).val() as string;
-          const columnKey = visibleColumns[index];
-          
-          if (filterValue && columnKey) {
-            filters[columnKey] = filterValue;
+        // Get search values from each column
+        visibleColumns.forEach((column, index) => {
+          const searchValue = dataTableRef.current.column(index).search();
+          if (searchValue && searchValue.trim() !== '') {
+            filters[column] = searchValue.trim();
           }
         });
+        
+        // Also get global search
+        const globalSearch = dataTableRef.current.search();
+        if (globalSearch && globalSearch.trim() !== '') {
+          filters['_global'] = globalSearch.trim();
+        }
+        
+        console.log('Current filters captured:', filters);
       } catch (error) {
-        console.warn("Error getting filter conditions:", error);
+        console.warn('Error getting filter conditions:', error);
       }
     }
     
-    console.log("Current filters captured:", filters);
     return filters;
   };
-
-  const getCurrentSorting = () => {
-    if (dataTableRef.current) {
-      try {
-        const orderInfo = dataTableRef.current.order();
-        return orderInfo.map(([columnIndex, direction]: [number, string]) => ({
-          column: visibleColumns[columnIndex] || '',
-          direction: direction as 'asc' | 'desc'
-        }));
-      } catch (error) {
-        console.warn('Error getting sorting info:', error);
-      }
-    }
-    return [];
-  };
-
-  const getCurrentPagination = () => {
-    if (dataTableRef.current) {
-      try {
-        const pageInfo = dataTableRef.current.page.info();
-        return {
-          currentPage: pageInfo.page,
-          pageLength: pageInfo.length
-        };
-      } catch (error) {
-        console.warn('Error getting pagination info:', error);
-      }
-    }
-    return { currentPage: 0, pageLength: 25 };
-  };
-
-  const saveCurrentState = () => {
-    // Don't save if the table is not ready
-    if (!dataTableRef.current || visibleColumns.length === 0) {
-      return;
-    }
-    
-    const currentFilters = getCurrentFilters();
-    
-    // Get current pagination from DataTable
-    const dtInfo = dataTableRef.current.page.info();
-    const currentPagination = {
-      currentPage: dtInfo.page,
-      pageLength: dtInfo.length
-    };
-    
-    console.log('Saving people table state on blur:', {
-      tableType: 'people',
-      visibleColumns,
-      filters: currentFilters,
-      pagination: currentPagination,
-      sorting
-    });
-    
-    saveStateMutation.mutate({
-      tableType: 'people',
-      visibleColumns,
-      filters: currentFilters,
-      pagination: currentPagination,
-      sorting
-    });
-  };
-
-  // Using DataTables built-in state saving now
   
   const { data: people = [], isLoading, refetch } = useQuery<PersonData[]>({
     queryKey: ["/api/people"],
@@ -325,20 +223,23 @@ export default function PeopleTable() {
 
   // Initialize DataTable when data changes
   useEffect(() => {
-    if (tableRef.current && tableData.length > 0 && visibleColumns.length > 0) {
-      // Destroy existing DataTable if it exists
-      if (dataTableRef.current) {
-        try {
-          dataTableRef.current.destroy();
-          dataTableRef.current = null;
-        } catch (error) {
-          console.warn("Error destroying DataTable:", error);
-        }
+    if (tableRef.current && tableData.length > 0) {
+      // Check if DataTable already exists and columns haven't changed
+      if (dataTableRef.current && !visibleColumnsChanged.current) {
+        // Update data without destroying the table to preserve state
+        dataTableRef.current.clear();
+        dataTableRef.current.rows.add(tableData);
+        dataTableRef.current.draw();
+        return;
       }
 
-      // Clear the table HTML to prevent DOM conflicts
-      $(tableRef.current).empty();
+      // Destroy existing table if columns changed
+      if (dataTableRef.current) {
+        dataTableRef.current.destroy();
+        dataTableRef.current = null;
+      }
 
+      // Initialize new DataTable
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
         columns: visibleColumns.map(colKey => {
@@ -361,17 +262,14 @@ export default function PeopleTable() {
         dom: 'frtip',
         scrollX: true,
         stateSave: true,
-        stateLoadParams: function(settings: any, data: any) {
-          // Load custom state if available
-          return true;
-        },
-        stateSaveParams: function(settings: any, data: any) {
-          // Save additional custom state
-          return true;
+        stateDuration: 60 * 60 * 24, // Save state for 24 hours
+        stateLoadParams: function(settings, data) {
+          // Only load state if no saved view is being applied
+          return !(window as any).isLoadingView;
         },
         initComplete: function() {
           // Add individual column filters
-          this.api().columns().every(function(index) {
+          this.api().columns().every(function() {
             const column = this;
             const title = column.header().textContent;
             
@@ -379,32 +277,18 @@ export default function PeopleTable() {
             input.placeholder = `Filter ${title}`;
             input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
             
-            // Set initial filter value if exists
-            const columnName = visibleColumns[index];
-            if (columnFilters[columnName]) {
-              input.value = columnFilters[columnName];
-              column.search(columnFilters[columnName]);
-            }
-            
             $(input).on('keyup change clear', function() {
-              const inputValue = (this as HTMLInputElement).value;
-              if (column.search() !== inputValue) {
-                column.search(inputValue).draw();
+              if (column.search() !== (this as HTMLInputElement).value) {
+                column.search((this as HTMLInputElement).value).draw();
+                // Update our filters state
+                setColumnFilters(getCurrentFilters());
               }
             });
             
             $(column.header()).append($('<div>').append(input));
           });
-          
-          // Apply initial draw if we have filters
-          if (Object.keys(columnFilters).length > 0) {
-            this.api().draw();
-          }
         }
       });
-
-      // Add event listeners for state changes (removed to prevent cascading saves)
-      // Pagination and sorting changes will be captured when user manually saves or navigates
 
       // Handle row clicks for navigation
       $(tableRef.current).on('click', 'a', function(e) {
@@ -415,6 +299,9 @@ export default function PeopleTable() {
           window.dispatchEvent(new PopStateEvent('popstate'));
         }
       });
+
+      // Reset the columns changed flag
+      visibleColumnsChanged.current = false;
     }
 
     return () => {
@@ -423,9 +310,7 @@ export default function PeopleTable() {
         dataTableRef.current = null;
       }
     };
-  }, [tableData, visibleColumns, pageLength, currentPage, sorting, columnFilters]);
-
-  // Don't auto-save on column changes to prevent loops
+  }, [tableData, visibleColumns]);
   
   const columns = useMemo(() => {
     return availableColumns

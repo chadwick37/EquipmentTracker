@@ -11,7 +11,6 @@ import {
   insertActivitySchema,
   insertUserSchema,
   insertUserNotificationPreferencesSchema,
-  insertUserTableStateSchema,
   Deal
 } from "@shared/schema";
 import { z } from "zod";
@@ -1561,89 +1560,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting saved view:", error);
       res.status(500).json({ error: "Failed to delete saved view" });
-    }
-  });
-
-  // Table state persistence routes
-  app.get("/api/table-state/:tableType", isAuthenticated, async (req: Request, res: Response) => {
-    try {
-      const { tableType } = req.params;
-      const userId = req.user!.id;
-      
-      const tableState = await storage.getUserTableState(userId, tableType);
-      
-      if (!tableState) {
-        // Return default state with appropriate columns based on table type
-        const defaultColumns = tableType === 'deals' 
-          ? ['title', 'product', 'value', 'stage', 'assignedTo', 'created']
-          : ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created'];
-          
-        const defaultState = {
-          visibleColumns: defaultColumns,
-          filters: {},
-          pagination: { pageLength: 25, currentPage: 0 },
-          sorting: []
-        };
-        return res.json(defaultState);
-      }
-      
-      // Ensure we have visible columns, use defaults if empty
-      const visibleColumns = tableState.visibleColumns?.length > 0 
-        ? tableState.visibleColumns 
-        : (tableType === 'deals' 
-          ? ['title', 'product', 'value', 'stage', 'assignedTo', 'created']
-          : ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created']);
-
-      res.json({
-        visibleColumns,
-        filters: tableState.filters || {},
-        pagination: tableState.pagination || { pageLength: 25, currentPage: 0 },
-        sorting: tableState.sorting || []
-      });
-    } catch (error) {
-      console.error("Error fetching table state:", error);
-      res.status(500).json({ error: "Failed to fetch table state" });
-    }
-  });
-
-  app.post("/api/table-state", isAuthenticated, async (req: Request, res: Response) => {
-    try {
-      const { tableType, visibleColumns, filters, pagination, sorting } = req.body;
-      const userId = req.user!.id;
-      
-      console.log("Saving table state for user", userId, "tableType", tableType, "data:", req.body);
-      
-      if (!tableType || !visibleColumns) {
-        return res.status(400).json({ error: "Missing required fields: tableType and visibleColumns" });
-      }
-      
-      const tableState = await storage.saveUserTableState({
-        userId,
-        tableType,
-        visibleColumns: visibleColumns || [],
-        filters: filters || {},
-        pagination: pagination || { pageLength: 25, currentPage: 0 },
-        sorting: sorting || []
-      });
-      
-      console.log("Successfully saved table state:", tableState);
-      
-      // Ensure we return valid columns
-      const returnColumns = tableState.visibleColumns?.length > 0 
-        ? tableState.visibleColumns 
-        : (tableType === 'deals' 
-          ? ['title', 'product', 'value', 'stage', 'assignedTo', 'created']
-          : ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created']);
-
-      res.json({
-        visibleColumns: returnColumns,
-        filters: tableState.filters || {},
-        pagination: tableState.pagination || { pageLength: 25, currentPage: 0 },
-        sorting: tableState.sorting || []
-      });
-    } catch (error) {
-      console.error("Error saving table state:", error);
-      res.status(500).json({ error: "Failed to save table state", details: error.message });
     }
   });
 
