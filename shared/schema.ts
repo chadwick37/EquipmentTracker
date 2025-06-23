@@ -347,6 +347,22 @@ export type DealWithTasks = z.infer<typeof dealWithTasksSchema>;
 export type DealWithPeople = z.infer<typeof dealWithPeopleSchema>;
 export type DealWithActivities = z.infer<typeof dealWithActivitiesSchema>;
 
+// Table States - for DataTables state persistence
+export const tableStates = pgTable("table_states", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  tableType: text("table_type").notNull(), // 'deals' or 'people'
+  stateData: jsonb("state_data").$type<Record<string, any>>().notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertTableStateSchema = createInsertSchema(tableStates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Company Settings table
 export const companySettings = pgTable("company_settings", {
   id: serial("id").primaryKey(),
@@ -371,3 +387,6 @@ export const companySettingsSchema = createInsertSchema(companySettings).omit({
 });
 export type InsertCompanySettings = z.infer<typeof companySettingsSchema>;
 export type CompanySettings = typeof companySettings.$inferSelect;
+
+export type TableState = typeof tableStates.$inferSelect;
+export type InsertTableState = z.infer<typeof insertTableStateSchema>;
