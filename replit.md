@@ -105,6 +105,7 @@ BRIM CRM is a full-stack customer relationship management system designed specif
 - June 21, 2025. Added DataTables stateSave feature to persist table state (pagination, search, sorting) when users navigate between pages
 - June 23, 2025. Implemented server-side table state persistence for People and Deals tables using DataTables API - state now persists even after logout/cache clear
 - June 23, 2025. Enhanced saved views to also persist via DataTables state management - loaded views now maintain their state across sessions
+- June 23, 2025. Added advanced column filtering with dropdown search for categorical data, autocomplete suggestions for text fields, and date range pickers for date columns
 
 ## User Preferences
 

@@ -361,24 +361,174 @@ export default function DealsTable() {
           return !(window as any).isLoadingView;
         },
         initComplete: function() {
-          // Add individual column filters
-          this.api().columns().every(function() {
+          // Add advanced column filters
+          this.api().columns().every(function(index) {
             const column = this;
             const title = column.header().textContent;
+            const columnKey = visibleColumns[index];
             
-            const input = document.createElement('input');
-            input.placeholder = `Filter ${title}`;
-            input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
+            // Create filter container
+            const filterContainer = document.createElement('div');
+            filterContainer.className = 'mt-2';
             
-            $(input).on('keyup change clear', function() {
-              if (column.search() !== (this as HTMLInputElement).value) {
-                column.search((this as HTMLInputElement).value).draw();
-                // Update our filters state
+            // Check if this is a date column
+            if (columnKey === 'created' || columnKey === 'updated') {
+              // Create date range filter
+              const dateContainer = document.createElement('div');
+              dateContainer.className = 'flex gap-1';
+              
+              const fromDate = document.createElement('input');
+              fromDate.type = 'date';
+              fromDate.placeholder = 'From';
+              fromDate.className = 'w-1/2 px-1 py-1 text-xs border border-gray-300 rounded';
+              
+              const toDate = document.createElement('input');
+              toDate.type = 'date';
+              toDate.placeholder = 'To';
+              toDate.className = 'w-1/2 px-1 py-1 text-xs border border-gray-300 rounded';
+              
+              // Custom date range filtering
+              const applyDateFilter = () => {
+                const fromVal = fromDate.value;
+                const toVal = toDate.value;
+                
+                if (fromVal || toVal) {
+                  // Custom search function for date range
+                  $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                    if (settings.nTable !== column.table().node()) return true;
+                    
+                    const dateStr = data[index];
+                    if (!dateStr) return true;
+                    
+                    // Parse the date from the formatted string
+                    const rowDate = new Date(dateStr);
+                    const from = fromVal ? new Date(fromVal) : null;
+                    const to = toVal ? new Date(toVal + 'T23:59:59') : null;
+                    
+                    if (from && rowDate < from) return false;
+                    if (to && rowDate > to) return false;
+                    
+                    return true;
+                  });
+                } else {
+                  // Remove custom search function
+                  $.fn.dataTable.ext.search = $.fn.dataTable.ext.search.filter(function(fn) {
+                    return fn.toString().indexOf('settings.nTable !== column.table().node()') === -1;
+                  });
+                }
+                
+                column.table().draw();
                 setColumnFilters(getCurrentFilters());
-              }
-            });
+              };
+              
+              $(fromDate).on('change', applyDateFilter);
+              $(toDate).on('change', applyDateFilter);
+              
+              dateContainer.appendChild(fromDate);
+              dateContainer.appendChild(toDate);
+              filterContainer.appendChild(dateContainer);
+            } else if (columnKey === 'assignedTo' || columnKey === 'stage' || columnKey === 'type') {
+              // Create dropdown filter for categorical columns
+              const select = document.createElement('select');
+              select.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
+              
+              // Get unique values for this column
+              const uniqueValues = [...new Set(
+                column.data().toArray().filter(val => val && val.trim() !== '')
+              )].sort();
+              
+              // Add default option
+              const defaultOption = document.createElement('option');
+              defaultOption.value = '';
+              defaultOption.textContent = `All ${title}`;
+              select.appendChild(defaultOption);
+              
+              // Add unique values as options
+              uniqueValues.forEach(value => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = value;
+                select.appendChild(option);
+              });
+              
+              $(select).on('change', function() {
+                const val = (this as HTMLSelectElement).value;
+                column.search(val ? `^${val}$` : '', true, false).draw();
+                setColumnFilters(getCurrentFilters());
+              });
+              
+              filterContainer.appendChild(select);
+            } else {
+              // Create text input with search suggestions
+              const inputContainer = document.createElement('div');
+              inputContainer.className = 'relative';
+              
+              const input = document.createElement('input');
+              input.placeholder = `Filter ${title}`;
+              input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
+              
+              const suggestionsList = document.createElement('div');
+              suggestionsList.className = 'absolute top-full left-0 right-0 bg-white border border-gray-300 rounded-b max-h-40 overflow-y-auto z-50 hidden';
+              
+              // Get unique values for suggestions
+              const uniqueValues = [...new Set(
+                column.data().toArray()
+                  .filter(val => val && val.trim() !== '')
+                  .map(val => typeof val === 'string' ? val.toLowerCase() : String(val).toLowerCase())
+              )].sort();
+              
+              // Show suggestions on focus
+              $(input).on('input focus', function() {
+                const searchTerm = (this as HTMLInputElement).value.toLowerCase();
+                suggestionsList.innerHTML = '';
+                
+                if (searchTerm.length > 0) {
+                  const matches = uniqueValues.filter(val => 
+                    val.includes(searchTerm)
+                  ).slice(0, 10);
+                  
+                  if (matches.length > 0) {
+                    matches.forEach(match => {
+                      const item = document.createElement('div');
+                      item.className = 'px-2 py-1 cursor-pointer hover:bg-gray-100 text-sm';
+                      item.textContent = match;
+                      item.onclick = () => {
+                        input.value = match;
+                        column.search(match).draw();
+                        suggestionsList.classList.add('hidden');
+                        setColumnFilters(getCurrentFilters());
+                      };
+                      suggestionsList.appendChild(item);
+                    });
+                    suggestionsList.classList.remove('hidden');
+                  } else {
+                    suggestionsList.classList.add('hidden');
+                  }
+                } else {
+                  suggestionsList.classList.add('hidden');
+                }
+              });
+              
+              // Hide suggestions when clicking outside
+              $(document).on('click', function(e) {
+                if (!inputContainer.contains(e.target as Node)) {
+                  suggestionsList.classList.add('hidden');
+                }
+              });
+              
+              $(input).on('keyup change', function() {
+                if (column.search() !== (this as HTMLInputElement).value) {
+                  column.search((this as HTMLInputElement).value).draw();
+                  setColumnFilters(getCurrentFilters());
+                }
+              });
+              
+              inputContainer.appendChild(input);
+              inputContainer.appendChild(suggestionsList);
+              filterContainer.appendChild(inputContainer);
+            }
             
-            $(column.header()).append($('<div>').append(input));
+            $(column.header()).append(filterContainer);
           });
         }
       });
