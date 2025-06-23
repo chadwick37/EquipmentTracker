@@ -60,6 +60,7 @@ export default function PeopleTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
   const queryClient = useQueryClient();
+  const isInitialized = useRef(false); // Track if we've loaded saved state
   const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created'];
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
@@ -93,14 +94,14 @@ export default function PeopleTable() {
     }
   });
 
-  // Apply saved state when loaded - only set state, don't trigger saves
+  // Apply saved state when loaded - only set initial state once
   useEffect(() => {
-    if (savedState) {
+    if (savedState && !isInitialized.current) {
       console.log('Loading saved table state:', savedState);
       const columns = savedState.visibleColumns?.length > 0 ? savedState.visibleColumns : defaultVisibleColumns;
       setVisibleColumns(columns);
       setColumnFilters(savedState.filters || {});
-      // Don't set pagination/sorting state here to avoid triggering table reloads
+      isInitialized.current = true; // Prevent repeated initialization
     }
   }, [savedState, defaultVisibleColumns]);
 
