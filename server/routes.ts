@@ -11,6 +11,7 @@ import {
   insertActivitySchema,
   insertUserSchema,
   insertUserNotificationPreferencesSchema,
+  insertUserTableStateSchema,
   Deal
 } from "@shared/schema";
 import { z } from "zod";
