@@ -98,36 +98,13 @@ export default function DealsTable() {
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
-    setVisibleColumns(view.visibleColumns);
     
-    // Apply filters to DataTable
-    setTimeout(() => {
-      if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
-        console.log('Applying filters to DataTable:', view.filters);
-        
-        // Clear existing filters
-        dataTableRef.current.search('').columns().search('').draw();
-        
-        // Apply new filters
-        Object.entries(view.filters).forEach(([column, filterValue]: [string, any]) => {
-          const columnIndex = view.visibleColumns.indexOf(column);
-          if (columnIndex !== -1 && filterValue) {
-            console.log(`Applying filter for column ${column} (${columnIndex}):`, filterValue);
-            dataTableRef.current.column(columnIndex).search(filterValue).draw(false);
-          }
-        });
-        
-        setColumnFilters(view.filters);
-        console.log('Filters applied successfully');
-      } else if (dataTableRef.current) {
-        // Clear filters if no filters in the saved view
-        dataTableRef.current.search('').columns().search('').draw();
-        setColumnFilters({});
-      }
-      
-      // Save the new state
-      saveCurrentState();
-    }, 100);
+    // Update state first
+    setVisibleColumns(view.visibleColumns);
+    setColumnFilters(view.filters || {});
+    
+    // Don't try to apply filters immediately - let the table reinitialize with new columns first
+    // The filters will be applied when the table rebuilds with the new column configuration
   };
 
   const getCurrentFilters = () => {
@@ -349,17 +326,19 @@ export default function DealsTable() {
 
   // Initialize DataTable when data changes
   useEffect(() => {
-    if (tableRef.current && tableData.length > 0) {
+    if (tableRef.current && tableData.length > 0 && visibleColumns.length > 0) {
       // Destroy existing DataTable if it exists
       if (dataTableRef.current) {
-        dataTableRef.current.destroy();
+        try {
+          dataTableRef.current.destroy();
+          dataTableRef.current = null;
+        } catch (error) {
+          console.warn("Error destroying DataTable:", error);
+        }
       }
 
-      // Initialize new DataTable with proper columns
-      if (visibleColumns.length === 0) {
-        console.warn("No visible columns defined, using defaults");
-        return;
-      }
+      // Clear the table HTML to prevent DOM conflicts
+      $(tableRef.current).empty();
 
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
@@ -387,7 +366,7 @@ export default function DealsTable() {
         scrollX: true,
         initComplete: function() {
           // Add individual column filters
-          this.api().columns().every(function() {
+          this.api().columns().every(function(index) {
             const column = this;
             const title = column.header().textContent;
             
@@ -395,16 +374,32 @@ export default function DealsTable() {
             input.placeholder = `Filter ${title}`;
             input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
             
+            // Set initial filter value if exists
+            const columnName = visibleColumns[index];
+            if (columnFilters[columnName]) {
+              input.value = columnFilters[columnName];
+              column.search(columnFilters[columnName]);
+            }
+            
             $(input).on('keyup change clear', function() {
               if (column.search() !== (this as HTMLInputElement).value) {
                 column.search((this as HTMLInputElement).value).draw();
-                // Update our filters state
-                setColumnFilters(getCurrentFilters());
+                // Update our filters state with a small delay
+                setTimeout(() => {
+                  const filters = getCurrentFilters();
+                  setColumnFilters(filters);
+                  saveCurrentState();
+                }, 100);
               }
             });
             
             $(column.header()).append($('<div>').append(input));
           });
+          
+          // Apply initial draw if we have filters
+          if (Object.keys(columnFilters).length > 0) {
+            this.api().draw();
+          }
         }
       });
 

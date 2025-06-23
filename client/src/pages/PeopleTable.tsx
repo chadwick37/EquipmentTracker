@@ -316,17 +316,19 @@ export default function PeopleTable() {
 
   // Initialize DataTable when data changes
   useEffect(() => {
-    if (tableRef.current && tableData.length > 0) {
+    if (tableRef.current && tableData.length > 0 && visibleColumns.length > 0) {
       // Destroy existing DataTable if it exists
       if (dataTableRef.current) {
-        dataTableRef.current.destroy();
+        try {
+          dataTableRef.current.destroy();
+          dataTableRef.current = null;
+        } catch (error) {
+          console.warn("Error destroying DataTable:", error);
+        }
       }
 
-      // Initialize new DataTable with proper columns
-      if (visibleColumns.length === 0) {
-        console.warn("No visible columns defined, using defaults");
-        return;
-      }
+      // Clear the table HTML to prevent DOM conflicts
+      $(tableRef.current).empty();
 
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
@@ -356,7 +358,7 @@ export default function PeopleTable() {
         scrollX: true,
         initComplete: function() {
           // Add individual column filters
-          this.api().columns().every(function() {
+          this.api().columns().every(function(index) {
             const column = this;
             const title = column.header().textContent;
             
@@ -364,26 +366,29 @@ export default function PeopleTable() {
             input.placeholder = `Filter ${title}`;
             input.className = 'w-full px-2 py-1 text-sm border border-gray-300 rounded';
             
-            // Set saved filter value if available
-            const columnKey = visibleColumns[column.index()];
-            if (columnFilters[columnKey]) {
-              input.value = columnFilters[columnKey];
-              column.search(columnFilters[columnKey]);
+            // Set initial filter value if exists
+            const columnName = visibleColumns[index];
+            if (columnFilters[columnName]) {
+              input.value = columnFilters[columnName];
+              column.search(columnFilters[columnName]);
             }
             
             $(input).on('keyup change clear', function() {
               if (column.search() !== (this as HTMLInputElement).value) {
                 column.search((this as HTMLInputElement).value).draw();
-                // Update our filters state and save
-                setColumnFilters(getCurrentFilters());
-                debouncedSaveState();
+                // Update our filters state with a small delay
+                setTimeout(() => {
+                  const filters = getCurrentFilters();
+                  setColumnFilters(filters);
+                  saveCurrentState();
+                }, 100);
               }
             });
             
             $(column.header()).append($('<div>').append(input));
           });
-
-          // Apply saved filters after initialization
+          
+          // Apply initial draw if we have filters
           if (Object.keys(columnFilters).length > 0) {
             this.api().draw();
           }

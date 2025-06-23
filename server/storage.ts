@@ -905,36 +905,55 @@ export class DatabaseStorage implements IStorage {
   }
 
   async saveUserTableState(data: InsertUserTableState): Promise<UserTableState> {
-    // Use upsert pattern - try to update first, then insert if not exists
-    const [existingState] = await db
-      .select()
-      .from(schema.userTableStates)
-      .where(and(
-        eq(schema.userTableStates.userId, data.userId),
-        eq(schema.userTableStates.tableType, data.tableType)
-      ));
-
-    if (existingState) {
-      const [updatedState] = await db
-        .update(schema.userTableStates)
-        .set({ 
-          ...data, 
-          updatedAt: new Date() 
+    // Use proper upsert with ON CONFLICT
+    try {
+      const [upsertedState] = await db
+        .insert(schema.userTableStates)
+        .values(data)
+        .onConflictDoUpdate({
+          target: [schema.userTableStates.userId, schema.userTableStates.tableType],
+          set: {
+            visibleColumns: data.visibleColumns,
+            filters: data.filters,
+            pagination: data.pagination,
+            sorting: data.sorting,
+            updatedAt: new Date()
+          }
         })
+        .returning();
+      
+      return upsertedState;
+    } catch (error) {
+      console.error("Error in saveUserTableState:", error);
+      // Fallback to manual update if upsert fails
+      const [existingState] = await db
+        .select()
+        .from(schema.userTableStates)
         .where(and(
           eq(schema.userTableStates.userId, data.userId),
           eq(schema.userTableStates.tableType, data.tableType)
-        ))
-        .returning();
-      
-      return updatedState;
-    } else {
-      const [newState] = await db
-        .insert(schema.userTableStates)
-        .values(data)
-        .returning();
-      
-      return newState;
+        ));
+
+      if (existingState) {
+        const [updatedState] = await db
+          .update(schema.userTableStates)
+          .set({ 
+            visibleColumns: data.visibleColumns,
+            filters: data.filters,
+            pagination: data.pagination,
+            sorting: data.sorting,
+            updatedAt: new Date() 
+          })
+          .where(and(
+            eq(schema.userTableStates.userId, data.userId),
+            eq(schema.userTableStates.tableType, data.tableType)
+          ))
+          .returning();
+        
+        return updatedState;
+      } else {
+        throw error; // Re-throw if it's not a duplicate key error
+      }
     }
   }
 }
