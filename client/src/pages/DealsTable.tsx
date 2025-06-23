@@ -99,12 +99,32 @@ export default function DealsTable() {
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
     
-    // Update state first
+    // Update state first - this will trigger table reinitialization
     setVisibleColumns(view.visibleColumns);
     setColumnFilters(view.filters || {});
     
-    // Don't try to apply filters immediately - let the table reinitialize with new columns first
-    // The filters will be applied when the table rebuilds with the new column configuration
+    // Apply filters after a short delay to ensure table is reinitialized
+    setTimeout(() => {
+      if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
+        console.log('Applying saved view filters:', view.filters);
+        
+        // Apply filters to input elements and DataTable columns
+        Object.entries(view.filters).forEach(([columnKey, filterValue]: [string, any]) => {
+          const columnIndex = view.visibleColumns.indexOf(columnKey);
+          if (columnIndex !== -1 && filterValue) {
+            // Set the input value
+            $(tableRef.current!).find(`thead input:eq(${columnIndex})`).val(filterValue);
+            
+            // Apply filter to DataTable column
+            dataTableRef.current.column(columnIndex).search(filterValue);
+          }
+        });
+        
+        // Redraw the table
+        dataTableRef.current.draw();
+        console.log('Saved view filters applied successfully');
+      }
+    }, 500); // Increased delay to ensure table is fully initialized
   };
 
   const getCurrentFilters = () => {
@@ -382,14 +402,15 @@ export default function DealsTable() {
             }
             
             $(input).on('keyup change clear', function() {
-              if (column.search() !== (this as HTMLInputElement).value) {
-                column.search((this as HTMLInputElement).value).draw();
-                // Update our filters state with a small delay
+              const inputValue = (this as HTMLInputElement).value;
+              if (column.search() !== inputValue) {
+                column.search(inputValue).draw();
+                // Update our filters state and save with a small delay
                 setTimeout(() => {
                   const filters = getCurrentFilters();
                   setColumnFilters(filters);
                   saveCurrentState();
-                }, 100);
+                }, 300);
               }
             });
             

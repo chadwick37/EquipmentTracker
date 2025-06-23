@@ -374,14 +374,15 @@ export default function PeopleTable() {
             }
             
             $(input).on('keyup change clear', function() {
-              if (column.search() !== (this as HTMLInputElement).value) {
-                column.search((this as HTMLInputElement).value).draw();
-                // Update our filters state with a small delay
+              const inputValue = (this as HTMLInputElement).value;
+              if (column.search() !== inputValue) {
+                column.search(inputValue).draw();
+                // Update our filters state and save with a small delay
                 setTimeout(() => {
                   const filters = getCurrentFilters();
                   setColumnFilters(filters);
                   saveCurrentState();
-                }, 100);
+                }, 300);
               }
             });
             
