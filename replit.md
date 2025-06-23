@@ -102,7 +102,6 @@ BRIM CRM is a full-stack customer relationship management system designed specif
 - June 20, 2025. Implemented saved table views feature with create, read, update, and delete functionality for custom column configurations
 - June 20, 2025. Enhanced saved views to include column filter states - investigating Handsontable filters API for proper capture and restoration
 - June 20, 2025. Replaced Handsontable with DataTables for better filter control and more reliable table state management
-- June 21, 2025. Added DataTables stateSave feature to persist table state (pagination, search, sorting) when users navigate between pages
 
 ## User Preferences
 

@@ -49,21 +49,15 @@ const defaultVisibleColumns = ['title', 'product', 'value', 'stage', 'assignedTo
 export default function DealsTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
-  const visibleColumnsChanged = useRef<boolean>(false);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
-    
-    // Set flag to prevent state loading
-    (window as any).isLoadingView = true;
-    visibleColumnsChanged.current = true;
-    
     setVisibleColumns(view.visibleColumns);
     
-    // Apply filters to DataTable after recreation
+    // Apply filters to DataTable
     setTimeout(() => {
       if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
         console.log('Applying filters to DataTable:', view.filters);
@@ -87,10 +81,7 @@ export default function DealsTable() {
         dataTableRef.current.search('').columns().search('').draw();
         setColumnFilters({});
       }
-      
-      // Clear the flag after applying the view
-      (window as any).isLoadingView = false;
-    }, 200);
+    }, 100);
   };
 
   const getCurrentFilters = () => {

@@ -50,21 +50,15 @@ const defaultVisibleColumns = ['company', 'contactName', 'email', 'phone', 'type
 export default function PeopleTable() {
   const tableRef = useRef<HTMLTableElement>(null);
   const dataTableRef = useRef<any>(null);
-  const visibleColumnsChanged = useRef<boolean>(false);
   const queryClient = useQueryClient();
   const [visibleColumns, setVisibleColumns] = useState<string[]>(defaultVisibleColumns);
   const [columnFilters, setColumnFilters] = useState<Record<string, any>>({});
 
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
-    
-    // Set flag to prevent state loading
-    (window as any).isLoadingView = true;
-    visibleColumnsChanged.current = true;
-    
     setVisibleColumns(view.visibleColumns);
     
-    // Apply filters to DataTable after recreation
+    // Apply filters to DataTable
     setTimeout(() => {
       if (dataTableRef.current && view.filters && Object.keys(view.filters).length > 0) {
         console.log('Applying filters to DataTable:', view.filters);
@@ -88,10 +82,7 @@ export default function PeopleTable() {
         dataTableRef.current.search('').columns().search('').draw();
         setColumnFilters({});
       }
-      
-      // Clear the flag after applying the view
-      (window as any).isLoadingView = false;
-    }, 200);
+    }, 100);
   };
 
   const getCurrentFilters = () => {
@@ -224,19 +215,9 @@ export default function PeopleTable() {
   // Initialize DataTable when data changes
   useEffect(() => {
     if (tableRef.current && tableData.length > 0) {
-      // Check if DataTable already exists and columns haven't changed
-      if (dataTableRef.current && !visibleColumnsChanged.current) {
-        // Update data without destroying the table to preserve state
-        dataTableRef.current.clear();
-        dataTableRef.current.rows.add(tableData);
-        dataTableRef.current.draw();
-        return;
-      }
-
-      // Destroy existing table if columns changed
+      // Destroy existing DataTable if it exists
       if (dataTableRef.current) {
         dataTableRef.current.destroy();
-        dataTableRef.current = null;
       }
 
       // Initialize new DataTable
@@ -261,12 +242,6 @@ export default function PeopleTable() {
         responsive: true,
         dom: 'frtip',
         scrollX: true,
-        stateSave: true,
-        stateDuration: 60 * 60 * 24, // Save state for 24 hours
-        stateLoadParams: function(settings, data) {
-          // Only load state if no saved view is being applied
-          return !(window as any).isLoadingView;
-        },
         initComplete: function() {
           // Add individual column filters
           this.api().columns().every(function() {
@@ -299,9 +274,6 @@ export default function PeopleTable() {
           window.dispatchEvent(new PopStateEvent('popstate'));
         }
       });
-
-      // Reset the columns changed flag
-      visibleColumnsChanged.current = false;
     }
 
     return () => {
