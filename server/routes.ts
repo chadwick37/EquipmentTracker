@@ -1573,9 +1573,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tableState = await storage.getUserTableState(userId, tableType);
       
       if (!tableState) {
-        // Return default state if none exists
+        // Return default state with appropriate columns based on table type
+        const defaultColumns = tableType === 'deals' 
+          ? ['title', 'product', 'value', 'stage', 'assignedTo', 'created']
+          : ['company', 'contactName', 'email', 'phone', 'assignedTo', 'created'];
+          
         const defaultState = {
-          visibleColumns: [],
+          visibleColumns: defaultColumns,
           filters: {},
           pagination: { pageLength: 25, currentPage: 0 },
           sorting: []

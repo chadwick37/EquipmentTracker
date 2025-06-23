@@ -311,7 +311,12 @@ export default function PeopleTable() {
         dataTableRef.current.destroy();
       }
 
-      // Initialize new DataTable
+      // Initialize new DataTable with proper columns
+      if (visibleColumns.length === 0) {
+        console.warn("No visible columns defined, using defaults");
+        return;
+      }
+
       dataTableRef.current = $(tableRef.current).DataTable({
         data: tableData,
         columns: visibleColumns.map(colKey => {
