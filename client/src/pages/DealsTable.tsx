@@ -57,7 +57,7 @@ export default function DealsTable() {
   const handleLoadView = (view: SavedTableView) => {
     console.log('Loading view:', view.name, 'with filters:', view.filters);
     
-    // Set flag to prevent state loading
+    // Set flag to prevent state loading during view application
     (window as any).isLoadingView = true;
     visibleColumnsChanged.current = true;
     
@@ -88,8 +88,32 @@ export default function DealsTable() {
         setColumnFilters({});
       }
       
-      // Clear the flag after applying the view
-      (window as any).isLoadingView = false;
+      // After applying the view, save it as the current table state for persistence
+      setTimeout(() => {
+        if (dataTableRef.current) {
+          console.log('Saving loaded view as current table state');
+          const currentState = dataTableRef.current.state();
+          if (currentState) {
+            fetch('/api/table-state/deals', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              credentials: 'include',
+              body: JSON.stringify(currentState)
+            })
+            .then(() => {
+              console.log('Saved view state persisted successfully');
+            })
+            .catch(error => {
+              console.error('Error persisting saved view state:', error);
+            });
+          }
+        }
+        
+        // Clear the flag after everything is complete
+        (window as any).isLoadingView = false;
+      }, 100);
     }, 200);
   };
 
