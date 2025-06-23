@@ -176,10 +176,36 @@ export const savedTableViews = pgTable("saved_table_views", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const userTableStates = pgTable("user_table_states", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tableType: text("table_type").notNull(), // 'people' or 'deals'
+  visibleColumns: jsonb("visible_columns").$type<string[]>().notNull(),
+  filters: jsonb("filters").$type<Record<string, any>>().default({}),
+  pagination: jsonb("pagination").$type<{
+    pageLength: number;
+    currentPage: number;
+  }>().default({ pageLength: 25, currentPage: 0 }),
+  sorting: jsonb("sorting").$type<{
+    column: string;
+    direction: 'asc' | 'desc';
+  }[]>().default([]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+}, (table) => ({
+  uniqueUserTable: unique().on(table.userId, table.tableType)
+}));
+
 export const insertSavedTableViewSchema = createInsertSchema(savedTableViews).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertUserTableStateSchema = createInsertSchema(userTableStates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
 });
 
 // Activities table
@@ -302,6 +328,8 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type SavedTableView = typeof savedTableViews.$inferSelect;
 export type InsertSavedTableView = z.infer<typeof insertSavedTableViewSchema>;
+export type UserTableState = typeof userTableStates.$inferSelect;
+export type InsertUserTableState = z.infer<typeof insertUserTableStateSchema>;
 
 export type UserNotificationPreferences = typeof userNotificationPreferences.$inferSelect;
 export type InsertUserNotificationPreferences = z.infer<typeof insertUserNotificationPreferencesSchema>;
@@ -372,51 +400,4 @@ export const companySettingsSchema = createInsertSchema(companySettings).omit({
 export type InsertCompanySettings = z.infer<typeof companySettingsSchema>;
 export type CompanySettings = typeof companySettings.$inferSelect;
 
-// Saved table views table
-export const savedTableViews = pgTable("saved_table_views", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  tableType: text("table_type").notNull(), // 'people' or 'deals'
-  visibleColumns: jsonb("visible_columns").$type<string[]>().notNull(),
-  filters: jsonb("filters").$type<Record<string, any>>(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull()
-});
 
-export const userTableStates = pgTable("user_table_states", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  tableType: text("table_type").notNull(), // 'people' or 'deals'
-  visibleColumns: jsonb("visible_columns").$type<string[]>().notNull(),
-  filters: jsonb("filters").$type<Record<string, any>>().default({}),
-  pagination: jsonb("pagination").$type<{
-    pageLength: number;
-    currentPage: number;
-  }>().default({ pageLength: 25, currentPage: 0 }),
-  sorting: jsonb("sorting").$type<{
-    column: string;
-    direction: 'asc' | 'desc';
-  }[]>().default([]),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull()
-}, (table) => ({
-  uniqueUserTable: unique().on(table.userId, table.tableType)
-}));
-
-export const insertSavedTableViewSchema = createInsertSchema(savedTableViews).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true
-});
-
-export const insertUserTableStateSchema = createInsertSchema(userTableStates).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true
-});
-
-export type SavedTableView = typeof savedTableViews.$inferSelect;
-export type InsertSavedTableView = z.infer<typeof insertSavedTableViewSchema>;
-export type UserTableState = typeof userTableStates.$inferSelect;
-export type InsertUserTableState = z.infer<typeof insertUserTableStateSchema>;

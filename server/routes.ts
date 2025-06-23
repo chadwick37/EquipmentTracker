@@ -1564,6 +1564,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Table state persistence routes
+  app.get("/api/table-state/:tableType", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { tableType } = req.params;
+      const userId = req.user!.id;
+      
+      const tableState = await storage.getUserTableState(userId, tableType);
+      
+      if (!tableState) {
+        // Return default state if none exists
+        const defaultState = {
+          visibleColumns: [],
+          filters: {},
+          pagination: { pageLength: 25, currentPage: 0 },
+          sorting: []
+        };
+        return res.json(defaultState);
+      }
+      
+      res.json({
+        visibleColumns: tableState.visibleColumns,
+        filters: tableState.filters,
+        pagination: tableState.pagination,
+        sorting: tableState.sorting
+      });
+    } catch (error) {
+      console.error("Error fetching table state:", error);
+      res.status(500).json({ error: "Failed to fetch table state" });
+    }
+  });
+
+  app.post("/api/table-state", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { tableType, visibleColumns, filters, pagination, sorting } = req.body;
+      const userId = req.user!.id;
+      
+      console.log("Saving table state for user", userId, "tableType", tableType, "data:", req.body);
+      
+      if (!tableType || !visibleColumns) {
+        return res.status(400).json({ error: "Missing required fields: tableType and visibleColumns" });
+      }
+      
+      const tableState = await storage.saveUserTableState({
+        userId,
+        tableType,
+        visibleColumns: visibleColumns || [],
+        filters: filters || {},
+        pagination: pagination || { pageLength: 25, currentPage: 0 },
+        sorting: sorting || []
+      });
+      
+      console.log("Successfully saved table state:", tableState);
+      res.json({
+        visibleColumns: tableState.visibleColumns,
+        filters: tableState.filters,
+        pagination: tableState.pagination,
+        sorting: tableState.sorting
+      });
+    } catch (error) {
+      console.error("Error saving table state:", error);
+      res.status(500).json({ error: "Failed to save table state", details: error.message });
+    }
+  });
+
   // Apply authentication middleware to protect API routes that haven't been protected by setupAuth
   // Note: All /api/auth/* routes are handled separately in setupAuth
   app.use("/api", (req: Request, res: Response, next: NextFunction) => {
